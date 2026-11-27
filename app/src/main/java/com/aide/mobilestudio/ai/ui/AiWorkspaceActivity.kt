@@ -1035,10 +1035,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         thinkChip = AiUiKit.actionChip(this, thinkChipLabel()) { _ -> toggleThinkMode() }
         row.addView(thinkChip)
         row.addView(TextView(this).apply {
-            text = t(
-                "States the approach before acting",
-                "Explains the approach before acting",
-            )
+            text = t("States the approach before acting")
             setTextColor(p.muted)
             textSize = 10f
             setPadding(dp(8), 0, 0, 0)
@@ -1056,10 +1053,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         Toast.makeText(
             this,
             if (engine.thinkMode) {
-                t(
-                    "Think mode on: the model explains its approach and any reasoning stream is shown in full.",
-                    "Think mode on: the model explains its approach first, and the reasoning stream is shown as a full card.",
-                )
+                t("Think mode on: the model explains its approach and any reasoning stream is shown in full.")
             } else {
                 t("Think mode off.")
             },
@@ -1086,30 +1080,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
      */
     private fun buildQuickActions(): View {
         val actions = listOf(
-            t("Create project") to t(
-                "Create a new project here. Ask me for the details you need first.",
-                "Create a new project here. Ask me for the information you need first.",
-            ),
-            t("Fix problems") to t(
-                "Check the current diagnostics and fix the errors and warnings.",
-                "Check the current diagnostic errors and warnings and fix them.",
-            ),
-            t("Refactor") to t(
-                "Refactor this project. Propose a plan first and wait for my approval.",
-                "Refactor this project. Present a plan first and proceed after approval.",
-            ),
-            t("New file") to t(
-                "Create a new file. Ask me what to create first.",
-                "Create a new file. Ask me what to make first.",
-            ),
-            t("Analyze project") to t(
-                "Analyze the project structure, dependencies and build setup, then summarise it.",
-                "Analyze and summarize the project structure, dependencies, and build settings.",
-            ),
-            t("Write tests") to t(
-                "Write unit tests for the core code of this project.",
-                "Write unit tests for this project's core code.",
-            ),
+            t("Create project") to t("Create a new project here. Ask me for the details you need first."),
+            t("Fix problems") to t("Check the current diagnostics and fix the errors and warnings."),
+            t("Refactor") to t("Refactor this project. Propose a plan first and wait for my approval."),
+            t("New file") to t("Create a new file. Ask me what to create first."),
+            t("Analyze project") to t("Analyze the project structure, dependencies and build setup, then summarise it."),
+            t("Write tests") to t("Write unit tests for the core code of this project."),
         )
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1365,10 +1341,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 if (knownTemplate) false else {
                     input.setText("")
                     addSystemBubble(
-                        t(
-                            "Unknown command: /${invocation.name} — type / to see commands.",
-                            "Unknown command: /${invocation.name} — type / to see commands.",
-                        ),
+                        t("Unknown command: /${invocation.name} — type / to see commands."),
                     )
                     true
                 }
@@ -1491,10 +1464,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         themedDialog()
             .setTitle(t("Clear conversation?"))
             .setMessage(
-                t(
-                    "This clears the visible conversation and starts a new session. The previous session stays in Sessions.",
-                    "Clears the conversation on screen and starts a new session. The previous session remains in the session list.",
-                ),
+                t("This clears the visible conversation and starts a new session. The previous session stays in Sessions."),
             )
             .setPositiveButton(t("Clear")) { _, _ ->
                 newChat()
@@ -2162,10 +2132,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         column.addView(vScroll)
         column.addView(TextView(this).apply {
-            text = t(
-                "This is the exact content the tool will write.",
-                "This is what the tool will actually record.",
-            )
+            text = t("This is the exact content the tool will write.")
             setTextColor(p.muted)
             textSize = 10f
             setPadding(0, dp(6), 0, 0)
@@ -2353,10 +2320,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         val requested = argument.split(',', ' ', '\n', '\t').map { it.trim() }.filter { it.isNotEmpty() }
         if (requested.isEmpty()) {
             addSystemBubble(
-                t(
-                    "Tools (${names.size}) — names only. Type /tools <name> for its full usage.",
-                    "${names.size} tools — names only. See usage with /tools <name>.",
-                ) + "\n\n" + names.joinToString("\n") { "• $it" },
+                t("Tools (${names.size}) — names only. Type /tools <name> for its full usage.") + "\n\n" + names.joinToString("\n") { "• $it" },
             )
             return
         }
@@ -2372,7 +2336,6 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 if (isNotEmpty()) append("\n\n")
                 append(
                     t(
-                        "Unknown tool: ${missing.joinToString(", ")}",
                         "Unknown tool: ${missing.joinToString(", ")}",
                     ),
                 )
@@ -2866,10 +2829,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             column.addView(AiUiKit.ghostButton(this, t("+ Add step")) { _ -> promptAddTodo() })
             column.addView(AiUiKit.ghostButton(this, t("Edit plan")) { _ ->
                 engine.sendMessage(
-                    t(
-                        "Revise the plan: add, remove, or reorder steps as needed, then show the updated todo list.",
-                        "Revise the plan: add, remove, or reorder steps as needed, and show the updated todo list.",
-                    ),
+                    t("Revise the plan: add, remove, or reorder steps as needed, then show the updated todo list."),
                 )
                 showTab(Tab.CHAT)
             })
@@ -2879,10 +2839,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             isAllCaps = false
             setOnClickListener {
                 engine.sendMessage(
-                    t(
-                        "Break this task into a short, ordered plan with a todo list, then wait for approval.",
-                        "Break this task into a short, ordered plan with a todo list, and wait for approval.",
-                    ),
+                    t("Break this task into a short, ordered plan with a todo list, then wait for approval."),
                 )
                 showTab(Tab.CHAT)
             }
@@ -2899,18 +2856,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setPadding(dp(12), dp(12), dp(12), dp(24))
         }
         column.addView(sectionTitle(t("Agents / multi-model tasks")))
-        column.addView(AiUiKit.body(this, t(
-            "The main model proposes delegated tasks. The orchestrator validates them, chooses a local or API model using capabilities, memory, success history and budget, and runs only the tools the task needs. A subagent never receives an API key or permission to call another provider.",
-            "The main model proposes delegated tasks. The orchestrator validates them, chooses a local or API model based on capabilities, memory, success history, and budget, and allows only the tools needed for the task. Sub-agents do not receive API keys or permission to call other providers.",
-        )))
+        column.addView(AiUiKit.body(this, t("The main model proposes delegated tasks. The orchestrator validates them, chooses a local or API model using capabilities, memory, success history and budget, and runs only the tools the task needs. A subagent never receives an API key or permission to call another provider.")))
         column.addView(buildAgentLimitsCard())
 
         val snapshot = runCatching { engine.latestOrchestratorSnapshot() }.getOrNull()
         if (snapshot == null) {
-            column.addView(AiUiKit.emptyState(this, "🧭", t(
-                "No delegated batch yet. Ask the main agent to split a task, or use the delegate tool.",
-                "No delegated task bundles yet. Ask the main agent to split the work, or use the delegate tool.",
-            )))
+            column.addView(AiUiKit.emptyState(this, "🧭", t("No delegated batch yet. Ask the main agent to split a task, or use the delegate tool.")))
             return ScrollView(this).apply { addView(column) }
         }
 
@@ -2946,10 +2897,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         val budget = snapshot.budget
         val cost = budget.costUsd?.let { String.format(Locale.US, "~$%.4f", it) }
             ?: t("unknown")
-        summary.addView(AiUiKit.body(this, t(
-            "API calls ${budget.apiCalls}/${budget.maxApiCalls} · tokens ~${budget.totalTokens}/${budget.maxTokens} · cost $cost",
-            "API calls ${budget.apiCalls}/${budget.maxApiCalls} · Tokens ~${budget.totalTokens}/${budget.maxTokens} · Cost $cost",
-        )).apply { setPadding(0, dp(4), 0, 0) })
+        summary.addView(AiUiKit.body(this, t("API calls ${budget.apiCalls}/${budget.maxApiCalls} · tokens ~${budget.totalTokens}/${budget.maxTokens} · cost $cost")).apply { setPadding(0, dp(4), 0, 0) })
         snapshot.verification?.let {
             summary.addView(AiUiKit.body(this, t("Verification: ") + it).apply {
                 setPadding(0, dp(4), 0, 0)
@@ -3013,9 +2961,6 @@ class AiWorkspaceActivity : AppCompatActivity() {
             "API calls ${settings.orchestratorApiCallBudget} · token budget ${settings.orchestratorTokenBudget} · cost cap " +
                 if (settings.orchestratorCostBudgetUsd > 0f) String.format(Locale.US, "$%.4f", settings.orchestratorCostBudgetUsd)
                 else t("not set"),
-            "API calls ${settings.orchestratorApiCallBudget} · Token budget ${settings.orchestratorTokenBudget} · Cost cap " +
-                if (settings.orchestratorCostBudgetUsd > 0f) String.format(Locale.US, "$%.4f", settings.orchestratorCostBudgetUsd)
-                else t("Not set"),
         )).apply { setPadding(0, dp(6), 0, 0) })
         card.addView(AiUiKit.actionChip(this, t("Edit budgets")) { _ -> editOrchestratorBudgets() })
         return card
@@ -3173,10 +3118,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         column.addView(sectionTitle(t("Results")))
         val snapshot = runCatching { engine.latestOrchestratorSnapshot() }.getOrNull()
         if (snapshot == null) {
-            column.addView(AiUiKit.emptyState(this, "📋", t(
-                "No delegated results yet.",
-                "No delegated results yet.",
-            )))
+            column.addView(AiUiKit.emptyState(this, "📋", t("No delegated results yet.")))
             return ScrollView(this).apply { addView(column) }
         }
         column.addView(AiUiKit.body(this, snapshot.summary).apply { setPadding(0, 0, 0, dp(8)) })
@@ -3272,10 +3214,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         column.addView(AiUiKit.ghostButton(this, t("Refresh")) { _ -> showTab(Tab.LOGS) })
         val logs = runCatching { engine.orchestratorLogs() }.getOrDefault(emptyList())
         if (logs.isEmpty()) {
-            column.addView(AiUiKit.emptyState(this, "📜", t(
-                "No orchestration log yet.",
-                "No orchestration logs yet.",
-            )))
+            column.addView(AiUiKit.emptyState(this, "📜", t("No orchestration log yet.")))
         } else {
             column.addView(TextView(this).apply {
                 text = logs.takeLast(300).joinToString("\n")
@@ -3646,10 +3585,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             )
             .setPositiveButton(t("Ask AI to fix")) { _, _ ->
                 engine.sendMessage(
-                    t(
-                        "Fix this problem:\n${d.file}:${d.line}:${d.column}: ${d.message}",
-                        "Fix this issue:\n${d.file}:${d.line}:${d.column}: ${d.message}",
-                    ),
+                    t("Fix this problem:\n${d.file}:${d.line}:${d.column}: ${d.message}"),
                 )
                 showTab(Tab.CHAT)
             }
@@ -3806,10 +3742,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     1 -> {
                         showTab(Tab.CHAT)
                         submit(
-                            t(
-                                "Read ${relativePath(file.absolutePath)} and explain what it does.",
-                                "Read the file ${relativePath(file.absolutePath)} and explain what it does.",
-                            ),
+                            t("Read ${relativePath(file.absolutePath)} and explain what it does."),
                         )
                     }
                     2 -> {
@@ -3817,10 +3750,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                         // Prefill instead of sending: the user still needs to
                         // describe what to change.
                         input.setText(
-                            t(
-                                "Change ${relativePath(file.absolutePath)} as follows: ",
-                                "Modify the file ${relativePath(file.absolutePath)} as follows: ",
-                            ),
+                            t("Change ${relativePath(file.absolutePath)} as follows: "),
                         )
                         input.requestFocus()
                     }
@@ -3967,8 +3897,6 @@ class AiWorkspaceActivity : AppCompatActivity() {
             t(
                 "Tap a tool for its full description and parameter schema. Destructive actions require approval. " +
                     "Read-only tools may run in parallel when already permitted.",
-                "Tapping a tool shows its full description and parameter schema. Destructive actions require approval, and " +
-                    "Already-approved read-only tools can run in parallel.",
             ),
         ))
         return ScrollView(this).apply { addView(column) }
@@ -4524,10 +4452,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setPadding(0, 0, 0, dp(6))
         })
         column.addView(TextView(this).apply {
-            text = t(
-                "Reasoning effort — only sent to models that support it",
-                "Reasoning strength — only passed to models that support it",
-            )
+            text = t("Reasoning effort — only sent to models that support it")
             setTextColor(p.textSoft)
             textSize = 12f
         })
@@ -4611,10 +4536,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setTypeface(null, Typeface.BOLD)
         })
         card.addView(TextView(this).apply {
-            text = t(
-                "Browse popular models or pick a family — Qwen, DeepSeek, Llama and more. Any owner/repo works too. Complete split GGUF sets are supported; projectors and adapters are skipped.",
-                "Browse popular models or pick a family — Qwen, DeepSeek, Llama, and more. You can also enter an owner/repo directly. Complete split GGUF sets are supported; projector and adapter files are excluded.",
-            )
+            text = t("Browse popular models or pick a family — Qwen, DeepSeek, Llama and more. Any owner/repo works too. Complete split GGUF sets are supported; projectors and adapters are skipped.")
             setTextColor(p.textSoft)
             textSize = 11f
             setPadding(0, dp(2), 0, dp(6))
@@ -4821,8 +4743,6 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 text = t(
                     "Downloads keep running while the app is in the background (with a notification). " +
                         "If the app is force-stopped they pause and can be resumed later.",
-                    "Downloads continue while the app is in the background (notification shown). " +
-                        "If you force-close the app, downloads pause and can be resumed later.",
                 )
                 setTextColor(StudioUi.palette.muted)
                 textSize = 11f
@@ -4832,10 +4752,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
     private fun pickerEmptyText(filter: ModelFilter): String {
         if (filter.tab == ModelTab.DOWNLOAD) {
-            return t(
-                "No downloadable models yet. Tap ‘Popular’ or a family above, or search by name.",
-                "No models to download yet. Tap ‘Popular’ or a family above, or search by name.",
-            )
+            return t("No downloadable models yet. Tap ‘Popular’ or a family above, or search by name.")
         }
         return ModelQuery.emptyReason(filter)
     }
@@ -5095,10 +5012,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         clearQueryOnSuccess: Boolean = false,
     ) {
         if (query.isBlank() && !popular) {
-            pickerMessage = t(
-                "Type a model name to search Hugging Face, or tap a GGUF shortcut above.",
-                "Enter a model name to search on Hugging Face, or tap a GGUF shortcut above.",
-            )
+            pickerMessage = t("Type a model name to search Hugging Face, or tap a GGUF shortcut above.")
             renderModelList()
             return
         }
@@ -5124,10 +5038,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     pickerRemote = result.entries
                     pickerMessage = if (result.entries.isEmpty()) {
                         if (popular) {
-                            t(
-                                "Hugging Face returned no complete GGUF models. Try another family or a repository URL.",
-                                "Hugging Face did not return a complete GGUF model. Try another family or repository URL.",
-                            )
+                            t("Hugging Face returned no complete GGUF models. Try another family or a repository URL.")
                         } else {
                             t("No GGUF repositories found for “$query”.")
                         }
@@ -5169,10 +5080,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         themedDialog()
             .setTitle(t("Download from Hugging Face"))
             .setMessage(
-                t(
-                    "Paste any Hugging Face GGUF repository ID or URL (for example unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF). The real file list is fetched, then you choose a quantisation; split sets are downloaded together.",
-                    "Paste a Hugging Face GGUF repository ID or URL (e.g. unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF). The actual file list is fetched before you choose a quantization, and split models download their shards together.",
-                ),
+                t("Paste any Hugging Face GGUF repository ID or URL (for example unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF). The real file list is fetched, then you choose a quantisation; split sets are downloaded together."),
             )
             .setView(wrapper)
             .setPositiveButton(t("Fetch files")) { _, _ ->
@@ -5180,10 +5088,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 val repo = HuggingFaceApi.parseRepoId(raw)
                 if (repo == null) {
                     pickerTab = ModelTab.DOWNLOAD
-                    pickerMessage = t(
-                        "Enter owner/repo or a Hugging Face model URL.",
-                        "Enter an owner/repo or Hugging Face model URL.",
-                    )
+                    pickerMessage = t("Enter owner/repo or a Hugging Face model URL.")
                     renderPickerTabs()
                     renderModelList()
                 } else {
@@ -5212,15 +5117,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 is ModelCatalog.SearchResult.Ok -> {
                     pickerRemote = result.entries
                     pickerMessage = if (result.entries.isEmpty()) {
-                        t(
-                            "No complete GGUF models in $repo.",
-                            "No complete GGUF model in ${repo}.",
-                        )
+                        t("No complete GGUF models in $repo.")
                     } else {
-                        "$repo · " + t(
-                            "${result.entries.size} models",
-                            "${result.entries.size} models",
-                        )
+                        "$repo · " + t("${result.entries.size} models")
                     }
                 }
                 is ModelCatalog.SearchResult.Failure -> pickerMessage = result.message
@@ -5303,10 +5202,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             previous?.let { engine.setModel(it) }
             updateModelLabel()
             addSystemBubble(
-                "⚠ " + t(
-                    "Could not switch to $ref — keeping the previous model. Check the API key in Settings.",
-                    "Could not switch to $ref — keeping the previous model. Check your API key in Settings.",
-                ),
+                "⚠ " + t("Could not switch to $ref — keeping the previous model. Check the API key in Settings."),
             )
         } else {
             updateModelLabel()
@@ -5496,10 +5392,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 .apply { setMargins(dp(8), dp(4), dp(8), dp(4)) }
         }
         card.addView(TextView(this).apply {
-            text = t(
-                "The request failed. Retrying sends the same message once — it is never duplicated.",
-                "The request failed. Retrying sends the same message only once more, without duplicating it.",
-            )
+            text = t("The request failed. Retrying sends the same message once — it is never duplicated.")
             setTextColor(p.text)
             textSize = 12f
         })
@@ -5603,10 +5496,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             column.addView(v.second)
         }
         val autoTune = CheckBox(this).apply {
-            text = t(
-                "Auto-tune CPU/GPU (recommended)",
-                "Automatic CPU/GPU Optimization (Recommended)",
-            )
+            text = t("Auto-tune CPU/GPU (recommended)")
             isChecked = settings.autoTuneLocal
         }
         fun syncTuneFields() {
@@ -5622,9 +5512,6 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 "Detected ${topology.cores} CPU cores, ${topology.performanceThreads} performance threads. " +
                     "Auto-tune asks llama.cpp for every GPU layer and uses the performance cores for CPU " +
                     "layers; if the model does not fit, offload is lowered and the largest working value is cached.",
-                "Detected a CPU with ${topology.cores} cores, ${topology.performanceThreads} performance threads. " +
-                    "Automatic optimization requests GPU offload for all layers and handles CPU layers on performance cores. " +
-                    "If the model does not fully fit in GPU memory, offload is reduced and the highest successful value is cached.",
             ),
         ))
         val autoApply = CheckBox(this).apply { text = t("Auto-apply edits"); isChecked = settings.autoApplyChanges }
@@ -5662,9 +5549,6 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 "GPU layers: 99 (or -1) puts every layer the model has on the Vulkan GPU, 0 keeps it on the CPU. " +
                     "A device that cannot hold the model lowers the offload on its own; the layers actually " +
                     "offloaded are reported by llama.cpp in the log.",
-                "GPU layers: 99 (or -1) offloads all model layers to the Vulkan GPU, and 0 uses CPU only. " +
-                    "On low-memory devices, the offload level lowers itself. The number of layers actually offloaded is " +
-                    "is logged by llama.cpp.",
             ),
         ))
 
@@ -5681,8 +5565,6 @@ class AiWorkspaceActivity : AppCompatActivity() {
             t(
                 "Free ${mem.availableMb}MB · heap ${(mem.heapUsedFraction * 100).toInt()}% · " +
                     "parallel tasks ≤ ${decision.count} (${decision.reason})",
-                "Free ${mem.availableMb}MB · Heap ${(mem.heapUsedFraction * 100).toInt()}% · " +
-                    "Parallel tasks ≤ ${decision.count} (${decision.reason})",
             ),
         ))
 

@@ -1141,10 +1141,6 @@ Long press: Toggle Shell panel"""
             .show()
     }
 
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
     override fun onPause() {
         super.onPause()
         saveCurrentFile()

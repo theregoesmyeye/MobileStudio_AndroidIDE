@@ -115,5 +115,3 @@ class BuildBootActivity : AppCompatActivity() {
         finish()
     }
 }
-
-/**
