@@ -112,9 +112,9 @@ class KotlinCompiler(
         val nativeLibDir = context.applicationInfo.nativeLibraryDir
         val execRedirect = File(nativeLibDir, "libexec_redirect.so")
 
-        // [TRY 3] Java 직접 실행 via NativeExec (SELinux exec bypass)
-        // SELinux가 app_data_file에서 shell 스크립트 실행을 차단하므로
-        // memfd_fexecve 방식의 NativeExec로 Java를 직접 실행합니다.
+        // [TRY 3] Run Java directly via NativeExec (SELinux exec bypass)
+        // SELinux blocks shell script execution from app_data_file, so
+        // run Java directly with the memfd_fexecve-based NativeExec.
         val javaBin = findJavaBin(context)
         val compilerJar = findKotlinCompilerJar(context)
         if (javaBin != null && compilerJar != null) {
@@ -162,7 +162,7 @@ class KotlinCompiler(
             Log.w("KotlinCompiler", "NativeExec start failed: ${NativeExec.getLastError()}")
         }
 
-        // [Fallback] kotlinc wrapper ??크립트 ??도
+        // [Fallback] kotlinc wrapper script too
         val kotlinc = findKotlinc() ?: return CompilerResult(
             diagnostics = listOf(
                 Diagnostic(

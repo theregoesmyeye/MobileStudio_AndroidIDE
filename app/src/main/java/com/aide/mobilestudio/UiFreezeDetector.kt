@@ -698,12 +698,7 @@ object RunMarkerLogic {
      * One-line user notice for an abnormal previous run. Pure so it can be
      * unit-tested.
      */
-    fun abnormalExitNotice(isKorean: Boolean, latestCrashLogName: String?): String =
-        if (isKorean) {
-            if (latestCrashLogName != null) "이전 실행이 비정상 종료되었습니다. 로그: $latestCrashLogName"
-            else "이전 실행이 비정상 종료되었습니다. 기록된 크래시 로그가 없습니다."
-        } else {
-            if (latestCrashLogName != null) "Previous run terminated unexpectedly — crash log: $latestCrashLogName"
-            else "Previous run terminated unexpectedly. No crash log was recorded."
-        }
+    fun abnormalExitNotice(latestCrashLogName: String?): String =
+        if (latestCrashLogName != null) "Previous run terminated unexpectedly — crash log: $latestCrashLogName"
+        else "Previous run terminated unexpectedly. No crash log was recorded."
 }

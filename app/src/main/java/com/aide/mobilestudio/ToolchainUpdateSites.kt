@@ -20,16 +20,16 @@ class ToolchainUpdateSites(private val context: Context) {
     private val prefs = context.getSharedPreferences("toolchain_update_sites", Context.MODE_PRIVATE)
 
     fun sites(kind: ToolchainManager.Kind): List<String> {
-        // 고정???데?트 ?이?만 ?용 (커스? ?이??비활?화)
+        // Use only the fixed update sites (custom sites disabled)
         return defaultSites(kind)
     }
 
     fun addSite(kind: ToolchainManager.Kind, url: String) {
-        // 커스? ?이??추? 비활?화
+        // Adding custom sites is disabled
     }
 
     fun replaceSite(kind: ToolchainManager.Kind, oldUrl: String, newUrl: String) {
-        // 커스? ?이??교체 비활?화
+        // Replacing custom sites is disabled
     }
 
     fun removeSite(kind: ToolchainManager.Kind, url: String) {

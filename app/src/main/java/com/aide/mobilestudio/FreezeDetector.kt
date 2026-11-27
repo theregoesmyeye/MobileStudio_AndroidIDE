@@ -54,13 +54,13 @@ class FreezeDetector(private val activity: Activity, private val freezeThreshold
             if (activity.isFinishing) return@post
             currentDialog?.dismiss()
             currentDialog = AlertDialog.Builder(activity)
-                .setTitle("MobileStudio가 응답하지 않습니다")
-                .setMessage("앱이 약 ${frozenSeconds}초 동안 응답하지 않고 있습니다.")
-                .setPositiveButton("재시작") { _, _ ->
+                .setTitle("MobileStudio is not responding")
+                .setMessage("The app has not responded for about ${frozenSeconds} seconds.")
+                .setPositiveButton("Restart") { _, _ ->
                     dialogShown = false
                     activity.recreate()
                 }
-                .setNegativeButton("대기") { _, _ ->
+                .setNegativeButton("Wait") { _, _ ->
                     dialogShown = false
                 }
                 .setCancelable(false)

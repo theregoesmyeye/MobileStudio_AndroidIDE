@@ -85,19 +85,19 @@ class ModelDownloadService : Service() {
             .setContentIntent(openWorkspaceIntent())
 
         if (first == null) {
-            builder.setContentTitle("모델 다운로드")
-                .setContentText("준비 중…")
+            builder.setContentTitle("Download Model")
+                .setContentText("Preparing…")
                 .setProgress(0, 0, true)
         } else {
-            val name = first.spec.displayName.ifBlank { "모델" }
+            val name = first.spec.displayName.ifBlank { "Model" }
             val total = if (first.totalBytes > 0) first.totalBytes else -1L
             val text = if (total > 0) {
                 "${DownloadEngine.humanBytes(first.progress)} / ${DownloadEngine.humanBytes(total)}"
             } else {
                 DownloadEngine.humanBytes(first.progress)
             }
-            builder.setContentTitle("다운로드 중: $name")
-                .setContentText(if (active.size > 1) "$text · 외 ${active.size - 1}개" else text)
+            builder.setContentTitle("Downloading: $name")
+                .setContentText(if (active.size > 1) "$text · ${active.size - 1} more" else text)
                 .setProgress(
                     if (total > 0) 1000 else 0,
                     if (total > 0) ((first.progress.toDouble() / total) * 1000).toInt() else 0,
@@ -105,12 +105,12 @@ class ModelDownloadService : Service() {
                 )
                 .addAction(
                     android.R.drawable.ic_media_pause,
-                    "일시정지",
+                    "Pause",
                     actionIntent(ACTION_PAUSE, first.id, 1),
                 )
                 .addAction(
                     android.R.drawable.ic_menu_close_clear_cancel,
-                    "취소",
+                    "Cancel",
                     actionIntent(ACTION_CANCEL, first.id, 2),
                 )
         }
@@ -141,8 +141,8 @@ class ModelDownloadService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "모델 다운로드", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "GGUF 모델 다운로드 진행률을 표시합니다"
+            NotificationChannel(CHANNEL_ID, "Download Model", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Shows GGUF model download progress"
             }
         )
     }

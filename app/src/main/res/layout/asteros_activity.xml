@@ -10,7 +10,7 @@
         android:id="@+id/asteros_status"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="AsterOS 대기 중 - 바이너리 파일을 선택하세요"
+        android:text="AsterOS waiting — select a binary file"
         android:textSize="16sp"
         android:textColor="#333333"
         android:layout_marginBottom="8dp"/>
@@ -19,7 +19,7 @@
         android:id="@+id/asteros_file_path"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="파일을 선택하지 않았습니다"
+        android:text="No file selected"
         android:textSize="14sp"
         android:textColor="#666666"
         android:layout_marginBottom="8dp"/>
@@ -28,7 +28,7 @@
         android:id="@+id/asteros_analyze_button"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Macho 분석 시작"
+        android:text="Start Mach-O analysis"
         android:layout_marginBottom="8dp"/>
 
     <TextView
@@ -36,7 +36,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:text="분석 결과는 여기에 표시됩니다"
+        android:text="Analysis results will appear here"
         android:textSize="14sp"
         android:textColor="#333333"
         android:background="#f0f0f0"
@@ -46,7 +46,7 @@
         android:id="@+id/asteros_log"
         android:layout_width="match_parent"
         android:layout_height="80dp"
-        android:text="로그:"
+        android:text="Logs:"
         android:textSize="12sp"
         android:textColor="#555555"
         android:background="#e0e0e0"

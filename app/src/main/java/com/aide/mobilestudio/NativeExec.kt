@@ -4,14 +4,14 @@ import android.content.Context
 import android.util.Log
 
 /**
- * libgradle_exec.so ??JNI ?터?이??
+ * JNI interface to libgradle_exec.so
  *
- * gradle_exec.c 가 구현?는 ??가지 exec ?략:
- *   1. 직접 execve()           ??Termux java / 권한 ?린 기기
- *   2. memfd_create + fexecve  ??noexec ?티???전 ?회 (Android 커널 3.17+)
- *   3. codeCacheDir 복사 + execve ??최후 ?단
+ * The three exec strategies implemented by gradle_exec.c:
+ *   1. Direct execve()           — Termux java / rooted devices
+ *   2. memfd_create + fexecve  — bypasses noexec mounts (Android kernel 3.17+)
+ *   3. codeCacheDir copy + execve — last resort
  *
- * ?용 ??
+ * Usage:
  *   val handle = NativeExec.start(javaBin, codeCacheDir, args, envp, cwd)
  *   while (true) { val line = NativeExec.readLine(handle) ?: break; ... }
  *   val code = NativeExec.waitFor(handle)
@@ -35,7 +35,7 @@ object NativeExec {
         args:          Array<String>,
         envp:          Array<String>,
         cwd:           String
-    ): Long   // 0 = ?패, ???= ExecHandle ?인??
+    ): Long   // 0 = failure, otherwise an ExecHandle
 
     @JvmStatic
     private external fun nativeReadLine(handle: Long): String?
@@ -61,17 +61,17 @@ object NativeExec {
     @JvmStatic
     private external fun nativeGetLastError(): String
 
-    // ?? 공개 API ???????????????????????????????????????????????????????????
+    // Public API
 
     /**
-     * java ?로?스??작?다.
+     * Starts a java process.
      *
-     * @param javaBin      java 바이?리 ?? 경로
+     * @param javaBin      Path to the java binary
      * @param codeCacheDir context.codeCacheDir.absolutePath
-     * @param args         ?체 argv (args[0] = java 경로)
-     * @param envp         "KEY=VALUE" ?태???경변??배열
-     * @param cwd          ?로?스 ?업 ?렉?리
-     * @return ?들 (0?면 ?패)
+     * @param args         Full argv (args[0] = java path)
+     * @param envp         Environment variable array in "KEY=VALUE" form
+     * @param cwd          Process working directory
+     * @return Handle (0 on failure)
      */
     fun start(
         javaBin:      String,
@@ -91,8 +91,8 @@ object NativeExec {
     }
 
     /**
-     * ?이?에??????기 (blocking).
-     * EOF ?는 ?로?스 종료 ??null 반환.
+     * Reads a line from the pipe (blocking).
+     * Returns null on EOF or process exit.
      */
     fun readLine(handle: Long): String? {
         if (handle == 0L) return null
@@ -100,9 +100,9 @@ object NativeExec {
     }
 
     /**
-     * ?이?에??????기 (timeout).
-     * - timeout ?안 출력???으??문자??"") 반환
-     * - EOF/?로?스 종료?null 반환
+     * Reads a line from the pipe (timeout).
+     * - Returns an empty string ("") if there is no output within the timeout
+     * - Returns null on EOF/process exit
      */
     fun readLine(handle: Long, timeoutMs: Int): String? {
         if (handle == 0L) return null
@@ -110,9 +110,9 @@ object NativeExec {
     }
 
     /**
-     * ?이?에??출력 ? ?기 (timeout).
-     * - timeout ?안 출력???으??문자??"") 반환
-     * - EOF/?로?스 종료?null 반환
+     * Waits for output from the pipe (timeout).
+     * - Returns an empty string ("") if there is no output within the timeout
+     * - Returns null on EOF/process exit
      */
     fun readChunk(handle: Long, timeoutMs: Int): String? {
         if (handle == 0L) return null
@@ -120,23 +120,23 @@ object NativeExec {
     }
 
     /**
-     * ?로?스 종료 ?? 종료 코드 반환 (blocking).
-     * ?로?스가 ?? 종료??경우 즉시 반환.
+     * Returns the exit code after the process exits (blocking).
+     * Returns immediately if the process has already exited.
      */
     fun waitFor(handle: Long): Int {
         if (handle == 0L) return -1
         return nativeWait(handle)
     }
 
-    /** ?로?스 강제 종료 (SIGKILL). */
+    /* Forcibly terminates the process (SIGKILL). */
     fun kill(handle: Long) {
         if (handle == 0L) return
         nativeKill(handle)
     }
 
     /**
-     * ?들 ?제. 반드??waitFor() ?는 kill() ???출.
-     * ?제 ??handle ???시 ?용?면 undefined behavior.
+     * Frees the handle. Must be called after waitFor() or kill().
+     * Using the handle after freeing it is undefined behavior.
      */
     fun free(handle: Long) {
         if (handle == 0L) return
@@ -144,8 +144,8 @@ object NativeExec {
     }
 
     /**
-     * ?떤 exec ?략???용 가?한지 ?인 (?버?출력).
-     * ?? "direct_execve=NO memfd_fexecve=YES"
+     * Checks which exec strategy is available (debug output).
+     * Example: "direct_execve=NO memfd_fexecve=YES"
      */
     fun checkExecStrategy(javaBin: String): String =
         nativeCheckExecStrategy(javaBin)

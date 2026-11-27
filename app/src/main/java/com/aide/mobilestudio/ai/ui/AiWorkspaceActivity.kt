@@ -182,37 +182,37 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
     }
 
-    private enum class Tab(val label: String, val labelKo: String) {
-        FILES("Files", "프로젝트"),
-        CHAT("Chat", "채팅"),
-        PLAN("Plan", "계획"),
-        AGENTS("Agents", "에이전트"),
-        RESULTS("Results", "결과"),
-        LOGS("Logs", "로그"),
-        CHANGES("Changes", "변경"),
-        SEARCH("Search", "검색"),
-        GIT("Git", "Git"),
-        DIAGNOSTICS("Diagnostics", "진단"),
-        TOOLS("Tools", "도구"),
-        BUILD("Build", "빌드"),
-        RESOURCES("Resources", "자원"),
-        SESSIONS("Sessions", "세션"),
-        MODELS("Models", "모델"),
-        SETTINGS("Settings", "설정"),
-        TERMINAL("Terminal", "터미널"),
+    private enum class Tab(val label: String) {
+        FILES("Files"),
+        CHAT("Chat"),
+        PLAN("Plan"),
+        AGENTS("Agents"),
+        RESULTS("Results"),
+        LOGS("Logs"),
+        CHANGES("Changes"),
+        SEARCH("Search"),
+        GIT("Git"),
+        DIAGNOSTICS("Diagnostics"),
+        TOOLS("Tools"),
+        BUILD("Build"),
+        RESOURCES("Resources"),
+        SESSIONS("Sessions"),
+        MODELS("Models"),
+        SETTINGS("Settings"),
+        TERMINAL("Terminal"),
     }
 
     /**
-     * The five destinations of the left navigation rail (프로젝트 / 검색 / Git /
-     * AI 어시스턴트 / 설정). Several [Tab]s share one rail destination; the AI and
+     * The five destinations of the left navigation rail (Files / Search / Git /
+     * AI Assistant / Settings). Several [Tab]s share one rail destination; the AI and
      * settings destinations show a segmented sub-bar to switch between them.
      */
-    private enum class Screen(val label: String, val labelKo: String, val icon: String) {
-        PROJECT("Files", "프로젝트", "🗂"),
-        SEARCH("Search", "검색", "🔍"),
-        GIT("Git", "Git", "⑂"),
-        AI("AI", "AI", "✦"),
-        SETTINGS("Settings", "설정", "⚙"),
+    private enum class Screen(val label: String, val icon: String) {
+        PROJECT("Files", "🗂"),
+        SEARCH("Search", "🔍"),
+        GIT("Git", "⑂"),
+        AI("AI", "✦"),
+        SETTINGS("Settings", "⚙"),
     }
 
     private fun screenOf(tab: Tab): Screen = when (tab) {
@@ -262,7 +262,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
     private lateinit var agentChip: TextView
     private lateinit var modelChip: TextView
 
-    // project file browser (프로젝트 rail destination)
+    // project file browser (project rail destination)
     private var browseDir: File? = null
     private lateinit var filesList: LinearLayout
 
@@ -422,7 +422,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         resumeLatestSessionOrStartNew()
         renderSessionHistory()
         resumedSessionTitle?.let {
-            addSystemBubble(t("Resumed previous conversation", "이전 대화를 복원했습니다") + ": " + it)
+            addSystemBubble(t("Resumed previous conversation") + ": " + it)
         }
         showTab(Tab.CHAT)
         updateModelLabel()
@@ -506,13 +506,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
     private fun updateStatusBar() {
         if (!::statusBar.isInitialized) return
         val state = when (engineState) {
-            OcEngine.AgentState.THINKING -> t("Thinking", "생각 중")
-            OcEngine.AgentState.GENERATING -> t("Writing", "작성 중")
-            OcEngine.AgentState.EXECUTING_TOOL, OcEngine.AgentState.PROCESSING_TOOL_RESULT -> t("Working", "작업 중")
-            OcEngine.AgentState.WAITING_TOOL_APPROVAL -> t("Approval", "승인 대기")
-            OcEngine.AgentState.ERROR -> t("Error", "오류")
-            OcEngine.AgentState.CANCELLED -> t("Cancelled", "취소")
-            else -> t("Ready", "준비")
+            OcEngine.AgentState.THINKING -> t("Thinking")
+            OcEngine.AgentState.GENERATING -> t("Writing")
+            OcEngine.AgentState.EXECUTING_TOOL, OcEngine.AgentState.PROCESSING_TOOL_RESULT -> t("Working")
+            OcEngine.AgentState.WAITING_TOOL_APPROVAL -> t("Approval")
+            OcEngine.AgentState.ERROR -> t("Error")
+            OcEngine.AgentState.CANCELLED -> t("Cancelled")
+            else -> t("Ready")
         }
         statusBar.text = "$state  ·  ${engine.estimateTokens()} tok  ·  ${engine.currentModelLabel()}  ·  UTF-8"
     }
@@ -527,7 +527,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         row.addView(AiUiKit.circle(this, "AI", p.accent, p.onAccent, 30))
         titleText = TextView(this).apply {
-            text = t("AI Workspace", "AI 작업공간")
+            text = t("AI Workspace")
             setTextColor(p.text)
             textSize = StudioUi.TypeHeading
             setTypeface(null, Typeface.BOLD)
@@ -537,7 +537,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         projectText = AiUiKit.pill(this, "", p.surface2, p.textSoft)
         row.addView(titleText)
         row.addView(projectText)
-        // Quick navigation + build actions, as in the IDE design (검색 / 실행 / 정리).
+        // Quick navigation + build actions, as in the IDE design (search / run / clean).
         row.addView(
             AiUiKit.actionChip(this, "🔍") { _ -> showTab(Tab.SEARCH) },
             LinearLayout.LayoutParams(
@@ -566,7 +566,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         // session store, so reopening the workspace resumes it (see
         // resumeLatestSessionOrStartNew) and scrolls to the bottom.
         row.addView(
-            AiUiKit.actionChip(this, t("‹ Editor", "‹ 편집기")) { _ -> finish() },
+            AiUiKit.actionChip(this, t("‹ Editor")) { _ -> finish() },
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -592,7 +592,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             typeface = Typeface.MONOSPACE
             setPadding(dp(6), 0, dp(8), 0)
         }
-        statusPill = AiUiKit.pill(this, t("Ready", "대기"), p.surface2, p.textSoft)
+        statusPill = AiUiKit.pill(this, t("Ready"), p.surface2, p.textSoft)
         row2.addView(modelText)
         row2.addView(tokenCounter)
         row2.addView(statusPill)
@@ -605,7 +605,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
     }
 
     private fun updateProjectChip() {
-        val name = projectDir?.name ?: t("No project", "프로젝트 없음")
+        val name = projectDir?.name ?: t("No project")
         val file = currentFile?.name
         projectText.text = if (file != null) "$name · $file" else name
     }
@@ -645,7 +645,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
             })
             item.addView(TextView(this).apply {
-                text = t(screen.label, screen.labelKo)
+                text = t(screen.label)
                 textSize = 9f
                 gravity = Gravity.CENTER
                 setTextColor(p.textSoft)
@@ -718,7 +718,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setPadding(dp(12), dp(10), dp(12), dp(4))
         }
         row.addView(TextView(this).apply {
-            text = t("AI Assistant", "AI 어시스턴트")
+            text = t("AI Assistant")
             setTextColor(p.text)
             textSize = 15f
             setTypeface(null, Typeface.BOLD)
@@ -727,7 +727,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         // Start a fresh conversation without hunting through the Sessions tab.
         row.addView(
             AiUiKit.actionChip(this, "＋") { _ -> newChat() }.apply {
-                contentDescription = t("New chat", "새 대화")
+                contentDescription = t("New chat")
             },
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -746,12 +746,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
         )
         // On-demand conversation compaction.
         row.addView(
-            AiUiKit.actionChip(this, t("Compact", "압축")) { _ ->
+            AiUiKit.actionChip(this, t("Compact")) { _ ->
                 scope.launch {
                     val ok = runCatching { engine.compactNow() }.getOrDefault(false)
                     Toast.makeText(
                         this@AiWorkspaceActivity,
-                        if (ok) t("Conversation compacted", "대화를 압축했습니다") else t("Compaction unavailable", "압축을 사용할 수 없습니다"),
+                        if (ok) t("Conversation compacted") else t("Compaction unavailable"),
                         Toast.LENGTH_SHORT,
                     ).show()
                 }
@@ -770,20 +770,20 @@ class AiWorkspaceActivity : AppCompatActivity() {
     private fun showAgentPicker() {
         val agents = runCatching { engine.listAgents() }.getOrDefault(emptyList())
         if (agents.isEmpty()) {
-            Toast.makeText(this, t("No agents available", "사용 가능한 에이전트가 없습니다"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t("No agents available"), Toast.LENGTH_SHORT).show()
             return
         }
         val names = agents.map { it.name }.toTypedArray()
         val current = engine.currentAgentName()
         themedDialog()
-            .setTitle(t("Agent", "에이전트"))
+            .setTitle(t("Agent"))
             .setSingleChoiceItems(names, names.indexOf(current)) { dialog, which ->
                 engine.setAgent(names[which])
                 if (::agentChip.isInitialized) agentChip.text = engine.currentAgentName()
                 dialog.dismiss()
                 showTab(Tab.CHAT)
             }
-            .setNegativeButton(t("Cancel", "취소"), null)
+            .setNegativeButton(t("Cancel"), null)
             .show()
     }
 
@@ -837,7 +837,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
     }
 
-    /** AI destination: header + (채팅/계획/프로젝트/도구) segmented bar + content. */
+    /* AI destination: header + (Chat/Plan/Project/Tools) segmented bar + content. */
     private fun aiScreen(tab: Tab): View {
         val p = StudioUi.palette
         val group = aiGroupOf(tab)
@@ -849,14 +849,14 @@ class AiWorkspaceActivity : AppCompatActivity() {
         column.addView(
             segmentedRow(
                 listOf(
-                    Triple(t("Chat", "채팅"), group == AiGroup.CHAT) { showTab(Tab.CHAT) },
-                    Triple(t("Plan", "계획"), group == AiGroup.PLAN) { showTab(Tab.PLAN) },
+                    Triple(t("Chat"), group == AiGroup.CHAT) { showTab(Tab.CHAT) },
+                    Triple(t("Plan"), group == AiGroup.PLAN) { showTab(Tab.PLAN) },
                     Triple(
-                        t("Project", "프로젝트"),
+                        t("Project"),
                         group == AiGroup.PROJECT,
                     ) { showTab(if (tab == Tab.DIAGNOSTICS) Tab.DIAGNOSTICS else Tab.CHANGES) },
                     Triple(
-                        t("Tools", "도구"),
+                        t("Tools"),
                         group == AiGroup.TOOLS,
                     ) { showTab(if (tab == Tab.TERMINAL) Tab.TERMINAL else Tab.TOOLS) },
                 ),
@@ -866,28 +866,28 @@ class AiWorkspaceActivity : AppCompatActivity() {
             AiGroup.PLAN -> column.addView(
                 segmentedRow(
                     listOf(
-                        Triple(t("Plan", "계획"), tab == Tab.PLAN) { showTab(Tab.PLAN) },
-                        Triple(t("Agents", "에이전트"), tab == Tab.AGENTS) { showTab(Tab.AGENTS) },
-                        Triple(t("Results", "결과"), tab == Tab.RESULTS) { showTab(Tab.RESULTS) },
-                        Triple(t("Logs", "로그"), tab == Tab.LOGS) { showTab(Tab.LOGS) },
+                        Triple(t("Plan"), tab == Tab.PLAN) { showTab(Tab.PLAN) },
+                        Triple(t("Agents"), tab == Tab.AGENTS) { showTab(Tab.AGENTS) },
+                        Triple(t("Results"), tab == Tab.RESULTS) { showTab(Tab.RESULTS) },
+                        Triple(t("Logs"), tab == Tab.LOGS) { showTab(Tab.LOGS) },
                     ),
                 ),
             )
             AiGroup.PROJECT -> column.addView(
                 segmentedRow(
                     listOf(
-                        Triple(t("Changes", "변경"), tab == Tab.CHANGES) { showTab(Tab.CHANGES) },
-                        Triple(t("Diagnostics", "진단"), tab == Tab.DIAGNOSTICS) { showTab(Tab.DIAGNOSTICS) },
+                        Triple(t("Changes"), tab == Tab.CHANGES) { showTab(Tab.CHANGES) },
+                        Triple(t("Diagnostics"), tab == Tab.DIAGNOSTICS) { showTab(Tab.DIAGNOSTICS) },
                     ),
                 ),
             )
             AiGroup.TOOLS -> column.addView(
                 segmentedRow(
                     listOf(
-                        Triple(t("Tools", "도구"), tab == Tab.TOOLS) { showTab(Tab.TOOLS) },
-                        Triple(t("Build", "빌드"), tab == Tab.BUILD) { showTab(Tab.BUILD) },
-                        Triple(t("Resources", "자원"), tab == Tab.RESOURCES) { showTab(Tab.RESOURCES) },
-                        Triple(t("Terminal", "터미널"), tab == Tab.TERMINAL) { showTab(Tab.TERMINAL) },
+                        Triple(t("Tools"), tab == Tab.TOOLS) { showTab(Tab.TOOLS) },
+                        Triple(t("Build"), tab == Tab.BUILD) { showTab(Tab.BUILD) },
+                        Triple(t("Resources"), tab == Tab.RESOURCES) { showTab(Tab.RESOURCES) },
+                        Triple(t("Terminal"), tab == Tab.TERMINAL) { showTab(Tab.TERMINAL) },
                     ),
                 ),
             )
@@ -914,7 +914,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         return column
     }
 
-    /** Settings destination: (설정/세션/모델) segmented bar + content. */
+    /* Settings destination: (Settings/Session/Model) segmented bar + content. */
     private fun settingsScreen(tab: Tab): View {
         val p = StudioUi.palette
         val column = LinearLayout(this).apply {
@@ -924,9 +924,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
         column.addView(
             segmentedRow(
                 listOf(
-                    Triple(t("Settings", "설정"), tab == Tab.SETTINGS) { showTab(Tab.SETTINGS) },
-                    Triple(t("Sessions", "세션"), tab == Tab.SESSIONS) { showTab(Tab.SESSIONS) },
-                    Triple(t("Models", "모델"), tab == Tab.MODELS) { showTab(Tab.MODELS) },
+                    Triple(t("Settings"), tab == Tab.SETTINGS) { showTab(Tab.SETTINGS) },
+                    Triple(t("Sessions"), tab == Tab.SESSIONS) { showTab(Tab.SESSIONS) },
+                    Triple(t("Models"), tab == Tab.MODELS) { showTab(Tab.MODELS) },
                 ),
             ),
         )
@@ -1037,7 +1037,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         row.addView(TextView(this).apply {
             text = t(
                 "States the approach before acting",
-                "행동 전에 접근 방식을 먼저 설명합니다",
+                "Explains the approach before acting",
             )
             setTextColor(p.muted)
             textSize = 10f
@@ -1048,7 +1048,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
     }
 
     private fun thinkChipLabel(): String =
-        if (engine.thinkMode) t("🧠 Think: on", "🧠 Think: 켜짐") else t("🧠 Think: off", "🧠 Think: 꺼짐")
+        if (engine.thinkMode) t("🧠 Think: on") else t("🧠 Think: off")
 
     private fun toggleThinkMode() {
         engine.setThinkMode(!engine.thinkMode)
@@ -1058,10 +1058,10 @@ class AiWorkspaceActivity : AppCompatActivity() {
             if (engine.thinkMode) {
                 t(
                     "Think mode on: the model explains its approach and any reasoning stream is shown in full.",
-                    "Think 모드 켜짐: 모델이 접근 방식을 먼저 설명하고, 추론 스트림은 전체 카드로 표시됩니다.",
+                    "Think mode on: the model explains its approach first, and the reasoning stream is shown as a full card.",
                 )
             } else {
-                t("Think mode off.", "Think 모드 꺼짐.")
+                t("Think mode off.")
             },
             Toast.LENGTH_SHORT,
         ).show()
@@ -1081,34 +1081,34 @@ class AiWorkspaceActivity : AppCompatActivity() {
     }
 
     /**
-     * One-tap prompts under the assistant header (프로젝트 생성 / 문제 해결 /
-     * 리팩토링 / 파일 생성 / 분석 / 테스트), matching the IDE design.
+     * One-tap prompts under the assistant header (Create project / Solve problem /
+     * Refactor / Create file / Analyze / Test), matching the IDE design.
      */
     private fun buildQuickActions(): View {
         val actions = listOf(
-            t("Create project", "프로젝트 생성하기") to t(
+            t("Create project") to t(
                 "Create a new project here. Ask me for the details you need first.",
-                "여기에 새 프로젝트를 만들어줘. 필요한 정보를 먼저 물어봐줘.",
+                "Create a new project here. Ask me for the information you need first.",
             ),
-            t("Fix problems", "문제 해결하기") to t(
+            t("Fix problems") to t(
                 "Check the current diagnostics and fix the errors and warnings.",
-                "현재 진단 오류와 경고를 확인하고 수정해줘.",
+                "Check the current diagnostic errors and warnings and fix them.",
             ),
-            t("Refactor", "리팩토링하기") to t(
+            t("Refactor") to t(
                 "Refactor this project. Propose a plan first and wait for my approval.",
-                "이 프로젝트를 리팩토링해줘. 먼저 계획을 제시하고 승인을 받은 뒤 진행해줘.",
+                "Refactor this project. Present a plan first and proceed after approval.",
             ),
-            t("New file", "파일 생성하기") to t(
+            t("New file") to t(
                 "Create a new file. Ask me what to create first.",
-                "새 파일을 만들어줘. 무엇을 만들지 먼저 물어봐줘.",
+                "Create a new file. Ask me what to make first.",
             ),
-            t("Analyze project", "프로젝트 분석하기") to t(
+            t("Analyze project") to t(
                 "Analyze the project structure, dependencies and build setup, then summarise it.",
-                "프로젝트 구조, 의존성, 빌드 설정을 분석하고 요약해줘.",
+                "Analyze and summarize the project structure, dependencies, and build settings.",
             ),
-            t("Write tests", "테스트 작성하기") to t(
+            t("Write tests") to t(
                 "Write unit tests for the core code of this project.",
-                "이 프로젝트의 핵심 코드에 대한 단위 테스트를 작성해줘.",
+                "Write unit tests for this project's core code.",
             ),
         )
         val column = LinearLayout(this).apply {
@@ -1146,7 +1146,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
         input = EditText(this).apply {
-            hint = t("Ask the agent…", "에이전트에게 요청…")
+            hint = t("Ask the agent…")
             setHintTextColor(p.muted)
             setTextColor(p.text)
             textSize = StudioUi.TypeBody
@@ -1182,7 +1182,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             })
         }
         sendButton = Button(this).apply {
-            text = t("Send", "전송")
+            text = t("Send")
             isAllCaps = false
             setTextColor(p.onAccent)
             background = AiUiKit.rippleContent(this@AiWorkspaceActivity, p.accent, dp(14))
@@ -1229,11 +1229,11 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (slashText.startsWith("/") && image == null && handleSlashInput(slashText)) return
         input.setText("")
         pendingImageBase64 = null
-        addUserBubble(if (image != null) "🖼 " + text.ifBlank { t("(image attached)", "(이미지 첨부)") } else text)
+        addUserBubble(if (image != null) "🖼 " + text.ifBlank { t("(image attached)") } else text)
         streamingView = null
         streamingCard = null
         engine.sendMessage(
-            text.ifBlank { t("What is in this image?", "이 이미지에는 무엇이 있나요?") },
+            text.ifBlank { t("What is in this image?") },
             imageBase64 = image,
         )
     }
@@ -1248,7 +1248,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         runCatching { startActivityForResult(intent, REQUEST_ATTACHMENT) }
             .onFailure {
-                Toast.makeText(this, t("No file picker available", "파일 선택기를 사용할 수 없습니다"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, t("No file picker available"), Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -1261,34 +1261,34 @@ class AiWorkspaceActivity : AppCompatActivity() {
             if (mime.startsWith("image/")) {
                 val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
                 if (bytes == null) {
-                    Toast.makeText(this, t("Could not read file", "파일을 읽을 수 없습니다"), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, t("Could not read file"), Toast.LENGTH_SHORT).show()
                     return@runCatching
                 }
                 pendingImageBase64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
-                Toast.makeText(this, t("Image attached", "이미지 첨부됨"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, t("Image attached"), Toast.LENGTH_SHORT).show()
             } else {
                 val text = contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() }
                 if (text == null) {
-                    Toast.makeText(this, t("Could not read file", "파일을 읽을 수 없습니다"), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, t("Could not read file"), Toast.LENGTH_SHORT).show()
                     return@runCatching
                 }
                 val excerpt = text.take(4000)
                 val label = uri.lastPathSegment ?: "file"
                 input.setText(
                     input.text?.toString().orEmpty() + "\n\n" +
-                        t("[Attached $label]", "[첨부 $label]") + "\n```\n$excerpt\n```",
+                        t("[Attached $label]") + "\n```\n$excerpt\n```",
                 )
-                Toast.makeText(this, t("File attached", "파일 첨부됨"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, t("File attached"), Toast.LENGTH_SHORT).show()
             }
         }.onFailure {
-            Toast.makeText(this, t("Attach failed: ${it.message}", "첨부 실패: ${it.message}"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t("Attach failed: ${it.message}"), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun startVoiceInput() {
         val available = runCatching { android.speech.SpeechRecognizer.isRecognitionAvailable(this) }.getOrDefault(false)
         if (!available) {
-            Toast.makeText(this, t("Speech recognition is not available", "음성 인식을 사용할 수 없습니다"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t("Speech recognition is not available"), Toast.LENGTH_SHORT).show()
             return
         }
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) !=
@@ -1308,7 +1308,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         recognizer.setRecognitionListener(object : android.speech.RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
-                Toast.makeText(this@AiWorkspaceActivity, t("Listening…", "듣는 중…"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AiWorkspaceActivity, t("Listening…"), Toast.LENGTH_SHORT).show()
             }
 
             override fun onBeginningOfSpeech() {}
@@ -1316,7 +1316,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {}
             override fun onError(error: Int) {
-                Toast.makeText(this@AiWorkspaceActivity, t("Voice input failed", "음성 입력 실패"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AiWorkspaceActivity, t("Voice input failed"), Toast.LENGTH_SHORT).show()
                 recognizer.destroy()
             }
 
@@ -1459,13 +1459,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
             runOnUiThread {
                 if (finalModels.isEmpty()) {
                     themedDialog()
-                        .setTitle(t("Models", "모델"))
-                        .setMessage(t("No models returned (check the key and endpoint).", "모델을 가져오지 못했습니다 (키/엔드포인트 확인)."))
+                        .setTitle(t("Models"))
+                        .setMessage(t("No models returned (check the key and endpoint)."))
                         .setPositiveButton("OK", null)
                         .show()
                 } else {
                     themedDialog()
-                        .setTitle(t("Available models (${finalModels.size})", "사용 가능한 모델 (${finalModels.size})"))
+                        .setTitle(t("Available models (${finalModels.size})"))
                         .setMessage(finalModels.joinToString("\n"))
                         .setPositiveButton("OK", null)
                         .show()
@@ -1479,9 +1479,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
         engine.setAgentMode(if (enabling) "plan" else "build")
         addSystemBubble(
             if (enabling) {
-                t("Plan mode ON — the agent can only read and plan.", "계획 모드 켜짐 — 에이전트는 읽기와 계획만 할 수 있습니다.")
+                t("Plan mode ON — the agent can only read and plan.")
             } else {
-                t("Plan mode OFF — back to build.", "계획 모드 꺼짐 — 빌드 모드로 돌아갑니다.")
+                t("Plan mode OFF — back to build.")
             },
         )
         if (enabling) showTab(Tab.PLAN)
@@ -1489,18 +1489,18 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
     private fun confirmClearConversation() {
         themedDialog()
-            .setTitle(t("Clear conversation?", "대화를 지울까요?"))
+            .setTitle(t("Clear conversation?"))
             .setMessage(
                 t(
                     "This clears the visible conversation and starts a new session. The previous session stays in Sessions.",
-                    "화면의 대화를 지우고 새 세션을 시작합니다. 이전 세션은 세션 목록에 남아 있습니다.",
+                    "Clears the conversation on screen and starts a new session. The previous session remains in the session list.",
                 ),
             )
-            .setPositiveButton(t("Clear", "지우기")) { _, _ ->
+            .setPositiveButton(t("Clear")) { _, _ ->
                 newChat()
-                addSystemBubble(t("Conversation cleared.", "대화가 지워졌습니다."))
+                addSystemBubble(t("Conversation cleared."))
             }
-            .setNegativeButton(t("Cancel", "취소"), null)
+            .setNegativeButton(t("Cancel"), null)
             .show()
     }
 
@@ -1509,19 +1509,19 @@ class AiWorkspaceActivity : AppCompatActivity() {
         scope.launch {
             val deltas = withContext(Dispatchers.IO) { engine.pendingUndoDeltas() }
             if (deltas.isEmpty()) {
-                addSystemBubble(t("Nothing to undo.", "되돌릴 변경이 없습니다."))
+                addSystemBubble(t("Nothing to undo."))
                 return@launch
             }
             val listing = deltas.joinToString("\n") { d ->
                 val sign = if (d.lineDelta >= 0) "+" else ""
-                val created = if (d.existedBefore) "" else t(" (created)", " (새 파일)")
+                val created = if (d.existedBefore) "" else t(" (created)")
                 "${relativePath(d.path)}  ($sign${d.lineDelta} lines)$created"
             }
             themedDialog()
-                .setTitle(t("Undo the agent's last change?", "에이전트의 마지막 변경을 되돌릴까요?"))
+                .setTitle(t("Undo the agent's last change?"))
                 .setMessage(listing)
-                .setPositiveButton(t("Undo", "되돌리기")) { _, _ -> performUndo() }
-                .setNegativeButton(t("Cancel", "취소"), null)
+                .setPositiveButton(t("Undo")) { _, _ -> performUndo() }
+                .setNegativeButton(t("Cancel"), null)
                 .show()
         }
     }
@@ -1530,13 +1530,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
         scope.launch {
             when (val outcome = withContext(Dispatchers.IO) { engine.undoLastTurn() }) {
                 is CheckpointOutcome.Undone ->
-                    addSystemBubble(t("Undid ${outcome.files.size} file(s).", "${outcome.files.size}개 파일을 되돌렸습니다."))
+                    addSystemBubble(t("Undid ${outcome.files.size} file(s)."))
                 CheckpointOutcome.NothingToUndo ->
-                    addSystemBubble(t("Nothing to undo.", "되돌릴 변경이 없습니다."))
+                    addSystemBubble(t("Nothing to undo."))
                 CheckpointOutcome.NothingToRedo -> {}
                 is CheckpointOutcome.Redone -> {}
                 is CheckpointOutcome.Failed ->
-                    addSystemBubble("⚠ " + t("Undo failed: ", "되돌리기 실패: ") + outcome.message)
+                    addSystemBubble("⚠ " + t("Undo failed: ") + outcome.message)
             }
         }
     }
@@ -1545,13 +1545,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
         scope.launch {
             when (val outcome = withContext(Dispatchers.IO) { engine.redoLastTurn() }) {
                 is CheckpointOutcome.Redone ->
-                    addSystemBubble(t("Re-applied ${outcome.files.size} file(s).", "${outcome.files.size}개 파일을 다시 적용했습니다."))
+                    addSystemBubble(t("Re-applied ${outcome.files.size} file(s)."))
                 CheckpointOutcome.NothingToRedo ->
-                    addSystemBubble(t("Nothing to redo.", "다시 적용할 변경이 없습니다."))
+                    addSystemBubble(t("Nothing to redo."))
                 CheckpointOutcome.NothingToUndo -> {}
                 is CheckpointOutcome.Undone -> {}
                 is CheckpointOutcome.Failed ->
-                    addSystemBubble("⚠ " + t("Redo failed: ", "다시 적기 실패: ") + outcome.message)
+                    addSystemBubble("⚠ " + t("Redo failed: ") + outcome.message)
             }
         }
     }
@@ -1739,7 +1739,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(AiUiKit.circle(this, "AI", AiUiKit.withAlpha(p.accent, 0.22f), p.accent, 22))
         header.addView(TextView(this).apply {
-            text = t("Agent", "에이전트")
+            text = t("Agent")
             setTextColor(p.textSoft)
             textSize = 11f
             setTypeface(null, Typeface.BOLD)
@@ -1751,13 +1751,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(6), 0, 0)
         }
-        footer.addView(AiUiKit.actionChip(this, t("Copy", "복사")) { _ ->
+        footer.addView(AiUiKit.actionChip(this, t("Copy")) { _ ->
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
             cm.setPrimaryClip(android.content.ClipData.newPlainText("message", content.text))
-            Toast.makeText(this@AiWorkspaceActivity, t("Copied", "복사됨"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@AiWorkspaceActivity, t("Copied"), Toast.LENGTH_SHORT).show()
         })
-        footer.addView(AiUiKit.actionChip(this, t("Regenerate", "다시 생성")) { _ ->
-            engine.sendMessage(t("Continue and improve the previous answer.", "이전 답변을 이어서 더 개선해줘."))
+        footer.addView(AiUiKit.actionChip(this, t("Regenerate")) { _ ->
+            engine.sendMessage(t("Continue and improve the previous answer."))
         })
         card.addView(footer)
         chatMessages.addView(card)
@@ -1893,7 +1893,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         return buildString {
             append(icon).append(' ').append(holder.name)
             if (summary.isNotBlank()) append(" · ").append(summary)
-            if (!running && lines != null) append("  · ").append(t("$lines lines", "${lines}줄"))
+            if (!running && lines != null) append("  · ").append(t("$lines lines"))
             append("  ›")
         }
     }
@@ -1923,7 +1923,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
     private fun toolResultPreview(result: String): String =
         result.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(180)
-            ?: t("(no output)", "(출력 없음)")
+            ?: t("(no output)")
 
     private fun showToolResultDialog(holder: LiveToolCard) {
         val p = StudioUi.palette
@@ -1948,7 +1948,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (path.isNotBlank()) {
             val resolved = if (File(path).isAbsolute) File(path) else File(projectDir ?: File("."), path)
             if (resolved.isFile) {
-                val open = AiUiKit.actionChip(this, t("Open in editor", "편집기에서 열기")) {
+                val open = AiUiKit.actionChip(this, t("Open in editor")) {
                     openInEditor(resolved.absolutePath)
                 }
                 column.addView(open, LinearLayout.LayoutParams(
@@ -1957,7 +1957,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 ).apply { setMargins(0, 0, 0, dp(8)) })
             }
         }
-        val fullText = holder.result?.takeIf { it.isNotBlank() } ?: t("(no output)", "(출력 없음)")
+        val fullText = holder.result?.takeIf { it.isNotBlank() } ?: t("(no output)")
         val fullLines = fullText.lineSequence().filter { it.isNotBlank() }.toList()
         var expanded = false
         val visibleText =
@@ -1973,7 +1973,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         if (fullLines.size > SHOW_MORE_LINES) {
             column.addView(TextView(this).apply {
-                text = if (expanded) t("Show less", "접기") else t("Show more", "더 보기")
+                text = if (expanded) t("Show less") else t("Show more")
                 setTextColor(p.accent)
                 textSize = 12f
                 setPadding(0, dp(6), 0, 0)
@@ -1994,13 +1994,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height),
         )
         val dialog = themedDialog()
-            .setTitle(if (holder.isError) t("${holder.name} · error", "${holder.name} · 오류") else holder.name)
+            .setTitle(if (holder.isError) t("${holder.name} · error") else holder.name)
             .setView(column)
-            .setPositiveButton(t("Close", "닫기"), null)
-            .setNeutralButton(t("Copy", "복사")) { _, _ ->
+            .setPositiveButton(t("Close"), null)
+            .setNeutralButton(t("Copy")) { _, _ ->
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 cm.setPrimaryClip(android.content.ClipData.newPlainText(holder.name, holder.result.orEmpty()))
-                Toast.makeText(this@AiWorkspaceActivity, t("Copied", "복사됨"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AiWorkspaceActivity, t("Copied"), Toast.LENGTH_SHORT).show()
             }
             .create()
         dialog.show()
@@ -2056,7 +2056,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         val view = reasoningView ?: createReasoningView().also { reasoningView = it }
         val shown = if (text.length > REASONING_MAX_CHARS) {
             text.take(REASONING_MAX_CHARS) + "\n… " +
-                t("reasoning truncated", "추론이 잘렸습니다")
+                t("reasoning truncated")
         } else {
             text
         }
@@ -2091,9 +2091,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
     private fun paintReasoning(view: ReasoningView) {
         view.header.text = buildString {
             append("🧠 ")
-            append(if (view.live) t("Thinking", "생각 중") else t("Thought", "사고"))
+            append(if (view.live) t("Thinking") else t("Thought"))
             append(" · ").append(view.chars)
-            append(if (view.live) t(" chars", "자") else t(" chars · tap to expand/collapse", "자 · 탭하여 접기/펼치기"))
+            append(if (view.live) t(" chars") else t(" chars · tap to expand/collapse"))
         }
         view.body.visibility = if (view.expanded) View.VISIBLE else View.GONE
     }
@@ -2119,7 +2119,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             AiDiff.preview(preview.before, preview.after, maxLines = 400)
         }
         val summary = if (patch != null) {
-            t("${lines.size} patch lines", "패치 ${lines.size}줄")
+            t("${lines.size} patch lines")
         } else {
             val stats = AiDiff.stats(preview.before, preview.after)
             "+${stats.added}  −${stats.removed}"
@@ -2164,18 +2164,18 @@ class AiWorkspaceActivity : AppCompatActivity() {
         column.addView(TextView(this).apply {
             text = t(
                 "This is the exact content the tool will write.",
-                "도구가 실제로 기록할 내용입니다.",
+                "This is what the tool will actually record.",
             )
             setTextColor(p.muted)
             textSize = 10f
             setPadding(0, dp(6), 0, 0)
         })
         val dialog = themedDialog()
-            .setTitle(t("Review change", "변경 검토") + " · " + preview.tool)
+            .setTitle(t("Review change") + " · " + preview.tool)
             .setView(column)
-            .setPositiveButton(t("Apply", "적용"), null)
-            .setNeutralButton(t("Always allow", "항상 허용"), null)
-            .setNegativeButton(t("Cancel", "취소")) { _, _ -> onApproval(false, false) }
+            .setPositiveButton(t("Apply"), null)
+            .setNeutralButton(t("Always allow"), null)
+            .setNegativeButton(t("Cancel")) { _, _ -> onApproval(false, false) }
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -2316,9 +2316,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
             })
         }
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        actions.addView(AiUiKit.actionChip(this, t("View diff", "차이 보기")) { _ -> showDiff(path) })
+        actions.addView(AiUiKit.actionChip(this, t("View diff")) { _ -> showDiff(path) })
         actions.addView(
-            AiUiKit.actionChip(this, t("Open", "열기")) { _ -> openInEditor(path) },
+            AiUiKit.actionChip(this, t("Open")) { _ -> openInEditor(path) },
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -2334,7 +2334,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         themedDialog()
             .setTitle(name)
             .setMessage(detail)
-            .setPositiveButton(t("Close", "닫기"), null)
+            .setPositiveButton(t("Close"), null)
             .show()
     }
 
@@ -2347,7 +2347,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
     private fun showToolUsage(argument: String) {
         val names = runCatching { engine.toolNames() }.getOrDefault(emptyList()).sorted()
         if (names.isEmpty()) {
-            addSystemBubble(t("No tools are registered.", "등록된 도구가 없습니다."))
+            addSystemBubble(t("No tools are registered."))
             return
         }
         val requested = argument.split(',', ' ', '\n', '\t').map { it.trim() }.filter { it.isNotEmpty() }
@@ -2355,7 +2355,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             addSystemBubble(
                 t(
                     "Tools (${names.size}) — names only. Type /tools <name> for its full usage.",
-                    "도구 ${names.size}개 — 이름만 표시합니다. 사용법은 /tools <이름>으로 확인하세요.",
+                    "${names.size} tools — names only. See usage with /tools <name>.",
                 ) + "\n\n" + names.joinToString("\n") { "• $it" },
             )
             return
@@ -2373,11 +2373,11 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 append(
                     t(
                         "Unknown tool: ${missing.joinToString(", ")}",
-                        "알 수 없는 도구: ${missing.joinToString(", ")}",
+                        "Unknown tool: ${missing.joinToString(", ")}",
                     ),
                 )
                 append("\n")
-                append(t("Available: ", "사용 가능: "))
+                append(t("Available: "))
                 append(names.joinToString(", "))
             }
         }
@@ -2520,17 +2520,17 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
             override fun onToolStart(name: String, args: JSONObject) = runOnUiThread {
                 thinkingView.visibility = View.VISIBLE
-                thinkingView.text = "⚙ " + t("Running", "실행 중") + ": $name"
+                thinkingView.text = "⚙ " + t("Running") + ": $name"
                 startToolCard(name, args)
             }
 
             override fun onToolEnd(name: String, result: String) = runOnUiThread {
-                thinkingView.text = "⚙ " + t("Done", "완료") + ": $name"
+                thinkingView.text = "⚙ " + t("Done") + ": $name"
                 finishToolCard(name, null, result, isError = false)
             }
 
             override fun onToolEnd(name: String, args: JSONObject, result: String, isError: Boolean) = runOnUiThread {
-                thinkingView.text = "⚙ " + t("Done", "완료") + ": $name"
+                thinkingView.text = "⚙ " + t("Done") + ": $name"
                 finishToolCard(name, args, result, isError)
             }
 
@@ -2574,18 +2574,18 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     if (::tokenCounter.isInitialized) updateTokenCount()
                 }
                 sendButton.text = if (state == OcEngine.AgentState.GENERATING || state == OcEngine.AgentState.THINKING)
-                    t("Stop", "중지") else t("Send", "전송")
+                    t("Stop") else t("Send")
                 val p = StudioUi.palette
                 val (label, color) = when (state) {
-                    OcEngine.AgentState.THINKING -> t("Thinking…", "생각 중…") to p.info
-                    OcEngine.AgentState.GENERATING -> t("Writing…", "응답 생성 중…") to p.accent
-                    OcEngine.AgentState.EXECUTING_TOOL -> t("Running tool…", "도구 실행 중…") to p.info
-                    OcEngine.AgentState.WAITING_TOOL_APPROVAL -> t("Waiting for approval", "승인 대기") to p.warning
-                    OcEngine.AgentState.PROCESSING_TOOL_RESULT -> t("Processing result…", "결과 처리 중…") to p.info
-                    OcEngine.AgentState.COMPLETED -> t("Completed", "완료") to p.success
-                    OcEngine.AgentState.ERROR -> t("Error", "오류") to p.error
-                    OcEngine.AgentState.CANCELLED -> t("Cancelled", "취소됨") to p.muted
-                    OcEngine.AgentState.IDLE -> t("Ready", "대기") to p.textSoft
+                    OcEngine.AgentState.THINKING -> t("Thinking…") to p.info
+                    OcEngine.AgentState.GENERATING -> t("Writing…") to p.accent
+                    OcEngine.AgentState.EXECUTING_TOOL -> t("Running tool…") to p.info
+                    OcEngine.AgentState.WAITING_TOOL_APPROVAL -> t("Waiting for approval") to p.warning
+                    OcEngine.AgentState.PROCESSING_TOOL_RESULT -> t("Processing result…") to p.info
+                    OcEngine.AgentState.COMPLETED -> t("Completed") to p.success
+                    OcEngine.AgentState.ERROR -> t("Error") to p.error
+                    OcEngine.AgentState.CANCELLED -> t("Cancelled") to p.muted
+                    OcEngine.AgentState.IDLE -> t("Ready") to p.textSoft
                 }
                 updateStatusPill(label, color)
                 if (state == OcEngine.AgentState.IDLE || state == OcEngine.AgentState.COMPLETED ||
@@ -2657,11 +2657,11 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     retryTickToken++
                     return@runOnUiThread
                 }
-                val label = status.error?.reasonLabel() ?: t("transient error", "일시적 오류")
+                val label = status.error?.reasonLabel() ?: t("transient error")
                 retryView.visibility = View.VISIBLE
                 val next = status.nextAttemptAtMs
                 if (next == null) {
-                    retryView.text = "🔁 " + t("Retrying", "재시도") +
+                    retryView.text = "🔁 " + t("Retrying") +
                         " ${status.attempt}/${status.maxRetries} · $label"
                     return@runOnUiThread
                 }
@@ -2672,12 +2672,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
                         if (token != retryTickToken) return
                         val remain = next - System.currentTimeMillis()
                         if (remain <= 0) {
-                            retryView.text = "🔁 " + t("Retrying now…", "지금 재시도…") +
+                            retryView.text = "🔁 " + t("Retrying now…") +
                                 " (${status.attempt}/${status.maxRetries})"
                             return
                         }
                         val seconds = String.format(Locale.US, "%.1f", remain / 1000.0)
-                        retryView.text = "🔁 " + t("Retry", "재시도") +
+                        retryView.text = "🔁 " + t("Retry") +
                             " ${status.attempt}/${status.maxRetries} · $label · ${seconds}s"
                         handler.postDelayed(this, 200)
                     }
@@ -2698,11 +2698,11 @@ class AiWorkspaceActivity : AppCompatActivity() {
     ) {
         val detail = args.toString(2).take(1500)
         themedDialog()
-            .setTitle(t("Approval required", "승인 필요") + " · $name")
-            .setMessage("${t("Risk", "위험도")}: ${risk.name}\n\n$detail")
-            .setPositiveButton(t("Allow once", "1회 허용")) { _, _ -> onApproval(true, false) }
-            .setNeutralButton(t("Always", "항상 허용")) { _, _ -> onApproval(true, true) }
-            .setNegativeButton(t("Deny", "거부")) { _, _ -> onApproval(false, false) }
+            .setTitle(t("Approval required") + " · $name")
+            .setMessage("${t("Risk")}: ${risk.name}\n\n$detail")
+            .setPositiveButton(t("Allow once")) { _, _ -> onApproval(true, false) }
+            .setNeutralButton(t("Always")) { _, _ -> onApproval(true, true) }
+            .setNegativeButton(t("Deny")) { _, _ -> onApproval(false, false) }
             .setOnCancelListener { onApproval(false, false) }
             .show()
     }
@@ -2734,7 +2734,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 textSize = StudioUi.TypeBody
             })
             if (options == null || options.length() == 0) {
-                val et = EditText(this).apply { hint = t("Your answer", "답변 입력") }
+                val et = EditText(this).apply { hint = t("Your answer") }
                 column.addView(et)
                 providers.add { et.text.toString().trim().takeIf { s -> s.isNotEmpty() }?.let { JSONObject().put("answer", it) } }
             } else {
@@ -2761,7 +2761,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 // this field a question whose options do not fit had no way
                 // to be answered at all.
                 val custom = EditText(this).apply {
-                    hint = t("Type your own answer (optional)", "직접 입력 (선택)")
+                    hint = t("Type your own answer (optional)")
                     setHintTextColor(StudioUi.palette.muted)
                     setTextColor(StudioUi.palette.text)
                 }
@@ -2775,14 +2775,14 @@ class AiWorkspaceActivity : AppCompatActivity() {
             }
         }
         themedDialog()
-            .setTitle(t("Agent question", "에이전트 질문"))
+            .setTitle(t("Agent question"))
             .setView(scroll)
-            .setPositiveButton(t("Answer", "답변")) { _, _ ->
+            .setPositiveButton(t("Answer")) { _, _ ->
                 val answers = JSONArray()
                 for (provider in providers) provider()?.let { answers.put(it) }
                 answerOnce(if (answers.length() == 0) null else answers)
             }
-            .setNegativeButton(t("Dismiss", "취소")) { _, _ -> answerOnce(null) }
+            .setNegativeButton(t("Dismiss")) { _, _ -> answerOnce(null) }
             .setOnCancelListener { answerOnce(null) }
             .show()
     }
@@ -2832,10 +2832,10 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
-        column.addView(sectionTitle(t("Plan / Tasks", "계획 / 작업")))
+        column.addView(sectionTitle(t("Plan / Tasks")))
         val todos = engine.currentTodos()
         if (todos.length() == 0) {
-            column.addView(AiUiKit.emptyState(this, "🗒️", t("No plan yet. Ask the agent to plan a change.", "아직 계획이 없습니다. 에이전트에게 계획을 요청하세요.")))
+            column.addView(AiUiKit.emptyState(this, "🗒️", t("No plan yet. Ask the agent to plan a change.")))
         } else {
             for (i in 0 until todos.length()) {
                 val todo = todos.optJSONObject(i) ?: continue
@@ -2856,32 +2856,32 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     textSize = StudioUi.TypeBody
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 })
-                row.addView(AiUiKit.actionChip(this, t("Retry", "재시도")) { _ ->
-                    engine.sendMessage(t("Retry this step: $content", "다음 단계를 다시 시도해줘: $content"))
+                row.addView(AiUiKit.actionChip(this, t("Retry")) { _ ->
+                    engine.sendMessage(t("Retry this step: $content"))
                     showTab(Tab.CHAT)
                 })
                 row.setOnLongClickListener { showTodoActions(i, content); true }
                 column.addView(row)
             }
-            column.addView(AiUiKit.ghostButton(this, t("+ Add step", "+ 단계 추가")) { _ -> promptAddTodo() })
-            column.addView(AiUiKit.ghostButton(this, t("Edit plan", "계획 편집")) { _ ->
+            column.addView(AiUiKit.ghostButton(this, t("+ Add step")) { _ -> promptAddTodo() })
+            column.addView(AiUiKit.ghostButton(this, t("Edit plan")) { _ ->
                 engine.sendMessage(
                     t(
                         "Revise the plan: add, remove, or reorder steps as needed, then show the updated todo list.",
-                        "계획을 수정해줘: 필요하면 단계를 추가/삭제/순서 변경하고, 갱신된 todo 목록을 보여줘.",
+                        "Revise the plan: add, remove, or reorder steps as needed, and show the updated todo list.",
                     ),
                 )
                 showTab(Tab.CHAT)
             })
         }
         column.addView(Button(this).apply {
-            text = t("Ask the agent to plan", "에이전트에게 계획 요청")
+            text = t("Ask the agent to plan")
             isAllCaps = false
             setOnClickListener {
                 engine.sendMessage(
                     t(
                         "Break this task into a short, ordered plan with a todo list, then wait for approval.",
-                        "이 작업을 짧고 순서가 있는 계획과 todo 목록으로 나눠서 작성하고 승인을 기다려줘.",
+                        "Break this task into a short, ordered plan with a todo list, and wait for approval.",
                     ),
                 )
                 showTab(Tab.CHAT)
@@ -2898,10 +2898,10 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(24))
         }
-        column.addView(sectionTitle(t("Agents / multi-model tasks", "에이전트 / 다중 모델 작업")))
+        column.addView(sectionTitle(t("Agents / multi-model tasks")))
         column.addView(AiUiKit.body(this, t(
             "The main model proposes delegated tasks. The orchestrator validates them, chooses a local or API model using capabilities, memory, success history and budget, and runs only the tools the task needs. A subagent never receives an API key or permission to call another provider.",
-            "메인 모델은 위임 작업을 제안합니다. 오케스트레이터가 이를 검증하고, 기능·메모리·성공 이력·예산을 기준으로 로컬 또는 API 모델을 선택하며, 작업에 필요한 도구만 허용합니다. 하위 에이전트는 API 키나 다른 공급자 호출 권한을 받지 않습니다.",
+            "The main model proposes delegated tasks. The orchestrator validates them, chooses a local or API model based on capabilities, memory, success history, and budget, and allows only the tools needed for the task. Sub-agents do not receive API keys or permission to call other providers.",
         )))
         column.addView(buildAgentLimitsCard())
 
@@ -2909,7 +2909,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (snapshot == null) {
             column.addView(AiUiKit.emptyState(this, "🧭", t(
                 "No delegated batch yet. Ask the main agent to split a task, or use the delegate tool.",
-                "아직 위임된 작업 묶음이 없습니다. 메인 에이전트에게 작업 분할을 요청하거나 delegate 도구를 사용하세요.",
+                "No delegated task bundles yet. Ask the main agent to split the work, or use the delegate tool.",
             )))
             return ScrollView(this).apply { addView(column) }
         }
@@ -2918,9 +2918,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
         val statusText = when {
-            snapshot.success == true -> t("SUCCEEDED", "성공")
-            snapshot.success == false -> t("FAILED", "실패")
-            else -> t("RUNNING", "실행 중")
+            snapshot.success == true -> t("SUCCEEDED")
+            snapshot.success == false -> t("FAILED")
+            else -> t("RUNNING")
         }
         val statusColor = when {
             snapshot.success == true -> p.success
@@ -2932,7 +2932,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         head.addView(TextView(this).apply {
-            text = t("Latest batch", "최근 작업 묶음") + " · " + snapshot.batchId
+            text = t("Latest batch") + " · " + snapshot.batchId
             setTextColor(p.text)
             textSize = StudioUi.TypeBody
             setTypeface(null, Typeface.BOLD)
@@ -2940,23 +2940,23 @@ class AiWorkspaceActivity : AppCompatActivity() {
         })
         head.addView(AiUiKit.pill(this, statusText, AiUiKit.withAlpha(statusColor, 0.16f), statusColor))
         summary.addView(head)
-        summary.addView(AiUiKit.body(this, snapshot.summary.ifBlank { t("No summary", "요약 없음") }).apply {
+        summary.addView(AiUiKit.body(this, snapshot.summary.ifBlank { t("No summary") }).apply {
             setPadding(0, dp(8), 0, 0)
         })
         val budget = snapshot.budget
         val cost = budget.costUsd?.let { String.format(Locale.US, "~$%.4f", it) }
-            ?: t("unknown", "알 수 없음")
+            ?: t("unknown")
         summary.addView(AiUiKit.body(this, t(
             "API calls ${budget.apiCalls}/${budget.maxApiCalls} · tokens ~${budget.totalTokens}/${budget.maxTokens} · cost $cost",
-            "API 호출 ${budget.apiCalls}/${budget.maxApiCalls} · 토큰 ~${budget.totalTokens}/${budget.maxTokens} · 비용 $cost",
+            "API calls ${budget.apiCalls}/${budget.maxApiCalls} · Tokens ~${budget.totalTokens}/${budget.maxTokens} · Cost $cost",
         )).apply { setPadding(0, dp(4), 0, 0) })
         snapshot.verification?.let {
-            summary.addView(AiUiKit.body(this, t("Verification: ", "검증: ") + it).apply {
+            summary.addView(AiUiKit.body(this, t("Verification: ") + it).apply {
                 setPadding(0, dp(4), 0, 0)
             })
         }
         if (snapshot.tasks.any { !it.isFinished }) {
-            summary.addView(AiUiKit.ghostButton(this, t("Cancel whole batch", "전체 작업 취소")) { _ ->
+            summary.addView(AiUiKit.ghostButton(this, t("Cancel whole batch")) { _ ->
                 engine.cancelOrchestratorTask(null)
                 showTab(Tab.AGENTS)
             })
@@ -2966,7 +2966,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.WRAP_CONTENT,
         ).apply { bottomMargin = dp(10) })
 
-        column.addView(sectionTitle(t("Tasks", "작업")))
+        column.addView(sectionTitle(t("Tasks")))
         for ((index, task) in snapshot.tasks.withIndex()) {
             column.addView(buildAgentTaskCard(task, index), LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -2986,25 +2986,25 @@ class AiWorkspaceActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(10) }
         }
         card.addView(TextView(this).apply {
-            text = t("Limits (this device)", "제한 (이 기기)")
+            text = t("Limits (this device)")
             setTextColor(p.text)
             textSize = StudioUi.TypeBody
             setTypeface(null, Typeface.BOLD)
         })
         card.addView(stepperRow(
-            t("Parallel tasks", "동시 작업"),
+            t("Parallel tasks"),
             settings.orchestratorMaxParallel,
             1,
             5,
         ) { value -> settings.orchestratorMaxParallel = value })
         card.addView(stepperRow(
-            t("Maximum depth", "최대 위임 깊이"),
+            t("Maximum depth"),
             settings.orchestratorMaxDepth,
             1,
             5,
         ) { value -> settings.orchestratorMaxDepth = value })
         card.addView(stepperRow(
-            t("Tasks per batch", "묶음당 작업"),
+            t("Tasks per batch"),
             settings.orchestratorMaxTasksPerBatch,
             1,
             24,
@@ -3012,12 +3012,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
         card.addView(AiUiKit.body(this, t(
             "API calls ${settings.orchestratorApiCallBudget} · token budget ${settings.orchestratorTokenBudget} · cost cap " +
                 if (settings.orchestratorCostBudgetUsd > 0f) String.format(Locale.US, "$%.4f", settings.orchestratorCostBudgetUsd)
-                else t("not set", "설정 안 함"),
-            "API 호출 ${settings.orchestratorApiCallBudget} · 토큰 예산 ${settings.orchestratorTokenBudget} · 비용 상한 " +
+                else t("not set"),
+            "API calls ${settings.orchestratorApiCallBudget} · Token budget ${settings.orchestratorTokenBudget} · Cost cap " +
                 if (settings.orchestratorCostBudgetUsd > 0f) String.format(Locale.US, "$%.4f", settings.orchestratorCostBudgetUsd)
-                else t("설정 안 함", "설정 안 함"),
+                else t("Not set"),
         )).apply { setPadding(0, dp(6), 0, 0) })
-        card.addView(AiUiKit.actionChip(this, t("Edit budgets", "예산 편집")) { _ -> editOrchestratorBudgets() })
+        card.addView(AiUiKit.actionChip(this, t("Edit budgets")) { _ -> editOrchestratorBudgets() })
         return card
     }
 
@@ -3064,17 +3064,17 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setPadding(dp(20), dp(8), dp(20), dp(8))
         }
         val calls = EditText(this).apply {
-            hint = t("API calls (0 = unlimited)", "API 호출 (0 = 무제한)")
+            hint = t("API calls (0 = unlimited)")
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(settings.orchestratorApiCallBudget.toString())
         }
         val tokens = EditText(this).apply {
-            hint = t("Tokens (0 = unlimited)", "토큰 (0 = 무제한)")
+            hint = t("Tokens (0 = unlimited)")
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(settings.orchestratorTokenBudget.toString())
         }
         val cost = EditText(this).apply {
-            hint = t("Cost cap in USD (0 = not set)", "비용 상한 USD (0 = 설정 안 함)")
+            hint = t("Cost cap in USD (0 = not set)")
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             setText(if (settings.orchestratorCostBudgetUsd > 0f) settings.orchestratorCostBudgetUsd.toString() else "")
         }
@@ -3082,15 +3082,15 @@ class AiWorkspaceActivity : AppCompatActivity() {
         column.addView(tokens)
         column.addView(cost)
         themedDialog()
-            .setTitle(t("Orchestrator budgets", "오케스트레이터 예산"))
+            .setTitle(t("Orchestrator budgets"))
             .setView(ScrollView(this).apply { addView(column) })
-            .setPositiveButton(t("Save", "저장")) { _, _ ->
+            .setPositiveButton(t("Save")) { _, _ ->
                 calls.text.toString().toIntOrNull()?.let { settings.orchestratorApiCallBudget = it.coerceAtLeast(0) }
                 tokens.text.toString().toIntOrNull()?.let { settings.orchestratorTokenBudget = it.coerceAtLeast(0) }
                 cost.text.toString().toFloatOrNull()?.let { settings.orchestratorCostBudgetUsd = it.coerceAtLeast(0f) }
                 showTab(Tab.AGENTS)
             }
-            .setNegativeButton(t("Cancel", "취소"), null)
+            .setNegativeButton(t("Cancel"), null)
             .show()
     }
 
@@ -3121,7 +3121,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         card.addView(header)
 
         val provider = if (task.assignedModelId?.startsWith("local/") == true) "LOCAL" else "API"
-        val model = task.assignedModelId ?: t("(not assigned)", "(미배정)")
+        val model = task.assignedModelId ?: t("(not assigned)")
         val details = buildString {
             append(provider).append(" · ").append(model)
             append(" · ").append(task.difficulty.name)
@@ -3137,26 +3137,26 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         card.addView(AiUiKit.body(this, details).apply { setPadding(0, dp(4), 0, 0) })
         if (task.modelHistory.size > 1) {
-            card.addView(AiUiKit.body(this, t("Attempts: ", "시도: ") + task.modelHistory.joinToString(" → ") {
+            card.addView(AiUiKit.body(this, t("Attempts: ") + task.modelHistory.joinToString(" → ") {
                 "${it.modelId}${if (it.success) " ✔" else " ✖"}${if (it.promoted) " ↑" else ""}"
             }).apply { setPadding(0, dp(4), 0, 0) })
         }
-        card.addView(AiUiKit.body(this, t("Tools: ", "도구: ") +
-            if (task.allowedTools.isEmpty()) t("agent default", "에이전트 기본") else task.allowedTools.sorted().joinToString(", ")
+        card.addView(AiUiKit.body(this, t("Tools: ") +
+            if (task.allowedTools.isEmpty()) t("agent default") else task.allowedTools.sorted().joinToString(", ")
         ).apply { setPadding(0, dp(4), 0, 0) })
         task.error?.let {
-            card.addView(AiUiKit.body(this, t("Error: ", "오류: ") + it).apply {
+            card.addView(AiUiKit.body(this, t("Error: ") + it).apply {
                 setTextColor(p.error)
                 setPadding(0, dp(4), 0, 0)
             })
         }
         task.result?.changedFiles?.takeIf { it.isNotEmpty() }?.let { files ->
-            card.addView(AiUiKit.body(this, t("Changed files: ", "변경 파일: ") + files.joinToString(", ")).apply {
+            card.addView(AiUiKit.body(this, t("Changed files: ") + files.joinToString(", ")).apply {
                 setPadding(0, dp(4), 0, 0)
             })
         }
         if (!task.isFinished) {
-            card.addView(AiUiKit.actionChip(this, t("Cancel task", "작업 취소")) { _ ->
+            card.addView(AiUiKit.actionChip(this, t("Cancel task")) { _ ->
                 engine.cancelOrchestratorTask(task.id)
                 showTab(Tab.AGENTS)
             })
@@ -3170,18 +3170,18 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(24))
         }
-        column.addView(sectionTitle(t("Results", "결과")))
+        column.addView(sectionTitle(t("Results")))
         val snapshot = runCatching { engine.latestOrchestratorSnapshot() }.getOrNull()
         if (snapshot == null) {
             column.addView(AiUiKit.emptyState(this, "📋", t(
                 "No delegated results yet.",
-                "아직 위임 결과가 없습니다.",
+                "No delegated results yet.",
             )))
             return ScrollView(this).apply { addView(column) }
         }
         column.addView(AiUiKit.body(this, snapshot.summary).apply { setPadding(0, 0, 0, dp(8)) })
         snapshot.verification?.let {
-            column.addView(AiUiKit.body(this, t("Verification: ", "검증: ") + it).apply {
+            column.addView(AiUiKit.body(this, t("Verification: ") + it).apply {
                 setPadding(0, 0, 0, dp(8))
             })
         }
@@ -3191,7 +3191,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(10), dp(12), dp(10))
             }
             card.addView(TextView(this).apply {
-                text = t("Changed files", "변경된 파일")
+                text = t("Changed files")
                 setTextColor(p.text)
                 textSize = StudioUi.TypeBody
                 setTypeface(null, Typeface.BOLD)
@@ -3216,19 +3216,19 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 setTypeface(null, Typeface.BOLD)
             })
             if (result == null) {
-                card.addView(AiUiKit.body(this, t("No result (", "결과 없음 (") + task.status.name + ")"))
+                card.addView(AiUiKit.body(this, t("No result (") + task.status.name + ")"))
             } else {
-                card.addView(AiUiKit.body(this, t("Summary: ", "요약: ") + result.summary).apply {
+                card.addView(AiUiKit.body(this, t("Summary: ") + result.summary).apply {
                     setPadding(0, dp(5), 0, 0)
                 })
                 if (result.errors.isNotEmpty()) {
-                    card.addView(AiUiKit.body(this, t("Errors: ", "오류: ") + result.errors.joinToString(" | ")).apply {
+                    card.addView(AiUiKit.body(this, t("Errors: ") + result.errors.joinToString(" | ")).apply {
                         setTextColor(p.error)
                         setPadding(0, dp(5), 0, 0)
                     })
                 }
                 if (result.needsFollowUp) {
-                    card.addView(AiUiKit.body(this, t("Needs follow-up", "후속 작업 필요")).apply {
+                    card.addView(AiUiKit.body(this, t("Needs follow-up")).apply {
                         setTextColor(p.warning)
                         setPadding(0, dp(5), 0, 0)
                     })
@@ -3268,13 +3268,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(24))
         }
-        column.addView(sectionTitle(t("Orchestrator log", "오케스트레이터 로그")))
-        column.addView(AiUiKit.ghostButton(this, t("Refresh", "새로고침")) { _ -> showTab(Tab.LOGS) })
+        column.addView(sectionTitle(t("Orchestrator log")))
+        column.addView(AiUiKit.ghostButton(this, t("Refresh")) { _ -> showTab(Tab.LOGS) })
         val logs = runCatching { engine.orchestratorLogs() }.getOrDefault(emptyList())
         if (logs.isEmpty()) {
             column.addView(AiUiKit.emptyState(this, "📜", t(
                 "No orchestration log yet.",
-                "아직 오케스트레이션 로그가 없습니다.",
+                "No orchestration logs yet.",
             )))
         } else {
             column.addView(TextView(this).apply {
@@ -3304,11 +3304,11 @@ class AiWorkspaceActivity : AppCompatActivity() {
     }
 
     private fun promptAddTodo() {
-        val field = EditText(this).apply { hint = t("Step description", "단계 설명") }
+        val field = EditText(this).apply { hint = t("Step description") }
         themedDialog()
-            .setTitle(t("Add step", "단계 추가"))
+            .setTitle(t("Add step"))
             .setView(field)
-            .setPositiveButton(t("Add", "추가")) { _, _ ->
+            .setPositiveButton(t("Add")) { _, _ ->
                 val content = field.text.toString().trim()
                 if (content.isNotEmpty()) {
                     val list = planTodos()
@@ -3320,24 +3320,24 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     saveTodos(list)
                 }
             }
-            .setNegativeButton(t("Cancel", "취소"), null)
+            .setNegativeButton(t("Cancel"), null)
             .show()
     }
 
     private fun showTodoActions(index: Int, content: String) {
         val actions = arrayOf(
-            t("Retry", "재시도"),
-            t("Move up", "위로 이동"),
-            t("Move down", "아래로 이동"),
-            t("Toggle done", "완료 토글"),
-            t("Delete", "삭제"),
+            t("Retry"),
+            t("Move up"),
+            t("Move down"),
+            t("Toggle done"),
+            t("Delete"),
         )
         themedDialog()
             .setTitle(content.take(60))
             .setItems(actions) { _, which ->
                 when (which) {
                     0 -> {
-                        engine.sendMessage(t("Retry this step: $content", "다음 단계를 다시 시도해줘: $content"))
+                        engine.sendMessage(t("Retry this step: $content"))
                         showTab(Tab.CHAT)
                     }
                     1 -> {
@@ -3382,9 +3382,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
-        column.addView(sectionTitle(t("Changed files", "변경된 파일")))
+        column.addView(sectionTitle(t("Changed files")))
         if (changedFiles.isEmpty()) {
-            column.addView(AiUiKit.emptyState(this, "📝", t("No files changed in this session yet.", "이 세션에서 아직 변경된 파일이 없습니다.")))
+            column.addView(AiUiKit.emptyState(this, "📝", t("No files changed in this session yet.")))
         } else {
             for (path in changedFiles) {
                 // Tap the file name to preview the diff; the chip hands the
@@ -3401,24 +3401,24 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     setOnClickListener { showDiff(path) }
                 })
-                row.addView(AiUiKit.actionChip(this, t("Open in editor", "편집기에서 열기")) { _ ->
+                row.addView(AiUiKit.actionChip(this, t("Open in editor")) { _ ->
                     openInEditor(path)
                 })
                 column.addView(row)
             }
             column.addView(Button(this).apply {
-                text = t("Revert all changes", "모든 변경 되돌리기")
+                text = t("Revert all changes")
                 isAllCaps = false
                 setOnClickListener {
                     themedDialog()
-                        .setMessage(t("Revert all files changed in this session?", "이 세션에서 변경한 모든 파일을 되돌릴까요?"))
-                        .setPositiveButton(t("Revert", "되돌리기")) { _, _ ->
+                        .setMessage(t("Revert all files changed in this session?"))
+                        .setPositiveButton(t("Revert")) { _, _ ->
                             val restored = engine.revert()
-                            addSystemBubble(t("Reverted ${restored.size} file(s).", "${restored.size}개 파일을 되돌렸습니다."))
+                            addSystemBubble(t("Reverted ${restored.size} file(s)."))
                             changedFiles.clear()
                             showTab(Tab.CHANGES)
                         }
-                        .setNegativeButton(t("Cancel", "취소"), null)
+                        .setNegativeButton(t("Cancel"), null)
                         .show()
                 }
             })
@@ -3437,7 +3437,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (before == null) {
             themedDialog()
                 .setTitle(relativePath(path))
-                .setMessage(t("No pre-edit snapshot available for this file.", "이 파일의 변경 전 스냅샷이 없습니다."))
+                .setMessage(t("No pre-edit snapshot available for this file."))
                 .setPositiveButton("OK", null)
                 .show()
             return
@@ -3489,7 +3489,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setPadding(dp(10), dp(10), dp(10), dp(6))
         }
         searchInput = EditText(this).apply {
-            hint = t("Search file names and contents…", "파일명·내용 검색…")
+            hint = t("Search file names and contents…")
             setHintTextColor(p.muted)
             setTextColor(p.text)
             textSize = StudioUi.TypeBody
@@ -3502,7 +3502,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         row.addView(searchInput)
         row.addView(Button(this).apply {
-            text = t("Search", "검색")
+            text = t("Search")
             isAllCaps = false
             setTextColor(p.onAccent)
             background = AiUiKit.rippleContent(this@AiWorkspaceActivity, p.accent, dp(12))
@@ -3528,12 +3528,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (query.isEmpty()) return
         val p = StudioUi.palette
         searchResults.removeAllViews()
-        searchResults.addView(body(t("Searching…", "검색 중…")))
+        searchResults.addView(body(t("Searching…")))
         scope.launch {
             val results = withContext(Dispatchers.IO) { performSearch(root, query) }
             searchResults.removeAllViews()
             if (results.isEmpty()) {
-                searchResults.addView(AiUiKit.emptyState(this@AiWorkspaceActivity, "🔎", t("No matches.", "결과 없음.")))
+                searchResults.addView(AiUiKit.emptyState(this@AiWorkspaceActivity, "🔎", t("No matches.")))
                 return@launch
             }
             for (r in results) {
@@ -3546,10 +3546,10 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     setOnClickListener {
                         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                         cm.setPrimaryClip(android.content.ClipData.newPlainText("result", r.file + ":" + r.line))
-                        Toast.makeText(this@AiWorkspaceActivity, t("Copied path", "경로 복사됨"), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@AiWorkspaceActivity, t("Copied path"), Toast.LENGTH_SHORT).show()
                     }
                     setOnLongClickListener {
-                        engine.sendMessage(t("Open and explain ${r.file}:${r.line}:\n${r.text}", "${r.file}:${r.line} 를 열어서 설명해줘:\n${r.text}"))
+                        engine.sendMessage(t("Open and explain ${r.file}:${r.line}:\n${r.text}"))
                         showTab(Tab.CHAT)
                         true
                     }
@@ -3588,19 +3588,19 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
-        column.addView(sectionTitle(t("Diagnostics", "진단")))
+        column.addView(sectionTitle(t("Diagnostics")))
         if (projectDir == null) {
-            column.addView(AiUiKit.emptyState(this, "🧭", t("No project is open, so live validation is unavailable.", "열린 프로젝트가 없어 실시간 검증을 사용할 수 없습니다.")))
+            column.addView(AiUiKit.emptyState(this, "🧭", t("No project is open, so live validation is unavailable.")))
             return ScrollView(this).apply { addView(column) }
         }
         val summary = validation.lastSummary()
         val summaryText = when {
-            summary == null -> t("Not validated yet.", "아직 검증하지 않았습니다.")
+            summary == null -> t("Not validated yet.")
             else -> summary.report()
         }
         column.addView(body(summaryText))
         column.addView(Button(this).apply {
-            text = t("Re-run validation", "다시 검사")
+            text = t("Re-run validation")
             isAllCaps = false
             setOnClickListener { scheduleValidation(immediate = true) }
         })
@@ -3625,7 +3625,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         val resolved = validation.resolved()
         if (resolved.isNotEmpty()) {
-            column.addView(sectionTitle(t("Resolved", "해결됨")))
+            column.addView(sectionTitle(t("Resolved")))
             for (d in resolved) {
                 column.addView(TextView(this).apply {
                     text = "✔ ${d.file}:${d.line} ${d.message}"
@@ -3639,25 +3639,25 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
     private fun showDiagnostic(d: com.aide.mobilestudio.ai.validation.LiveDiagnostic) {
         themedDialog()
-            .setTitle(t("Diagnostic", "진단"))
+            .setTitle(t("Diagnostic"))
             .setMessage(
                 "${d.file}:${d.line}:${d.column}\n${d.severity}\n\n${d.message}" +
                     (d.snippet?.let { "\n\n$it" } ?: ""),
             )
-            .setPositiveButton(t("Ask AI to fix", "AI에게 수정 요청")) { _, _ ->
+            .setPositiveButton(t("Ask AI to fix")) { _, _ ->
                 engine.sendMessage(
                     t(
                         "Fix this problem:\n${d.file}:${d.line}:${d.column}: ${d.message}",
-                        "이 문제를 수정해줘:\n${d.file}:${d.line}:${d.column}: ${d.message}",
+                        "Fix this issue:\n${d.file}:${d.line}:${d.column}: ${d.message}",
                     ),
                 )
                 showTab(Tab.CHAT)
             }
-            .setNeutralButton(t("Copy", "복사")) { _, _ ->
+            .setNeutralButton(t("Copy")) { _, _ ->
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("diagnostic", "${d.file}:${d.line}:${d.column}: ${d.message}"))
             }
-            .setNegativeButton(t("Close", "닫기"), null)
+            .setNegativeButton(t("Close"), null)
             .show()
     }
 
@@ -3687,7 +3687,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setBackgroundColor(p.bg)
         }
         if (projectDir == null) {
-            column.addView(AiUiKit.emptyState(this, "🗂", t("No project is open.", "열린 프로젝트가 없습니다.")))
+            column.addView(AiUiKit.emptyState(this, "🗂", t("No project is open.")))
             return column
         }
         if (browseDir == null || !browseDir!!.isDirectory) browseDir = projectDir
@@ -3698,7 +3698,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         if (browseDir != projectDir) {
             crumbs.addView(
-                AiUiKit.actionChip(this, "‹ ${t("Up", "위로")}") { _ ->
+                AiUiKit.actionChip(this, "‹ ${t("Up")}") { _ ->
                     browseDir = browseDir?.parentFile ?: projectDir
                     renderFiles()
                 },
@@ -3737,7 +3737,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             ?.take(300)
             .orEmpty()
         if (entries.isEmpty()) {
-            filesList.addView(AiUiKit.emptyState(this, "📭", t("Empty folder.", "빈 폴더입니다.")))
+            filesList.addView(AiUiKit.emptyState(this, "📭", t("Empty folder.")))
             return
         }
         for (entry in entries) {
@@ -3793,10 +3793,10 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
     private fun showFileActions(file: File) {
         val actions = arrayOf(
-            t("Preview", "미리보기"),
-            t("Ask AI to explain", "AI에게 설명 요청"),
-            t("Ask AI to change", "AI에게 수정 요청"),
-            t("Open in editor", "편집기에서 열기"),
+            t("Preview"),
+            t("Ask AI to explain"),
+            t("Ask AI to change"),
+            t("Open in editor"),
         )
         themedDialog()
             .setTitle(file.name)
@@ -3808,7 +3808,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                         submit(
                             t(
                                 "Read ${relativePath(file.absolutePath)} and explain what it does.",
-                                "${relativePath(file.absolutePath)} 파일을 읽고 어떤 역할을 하는지 설명해줘.",
+                                "Read the file ${relativePath(file.absolutePath)} and explain what it does.",
                             ),
                         )
                     }
@@ -3819,7 +3819,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                         input.setText(
                             t(
                                 "Change ${relativePath(file.absolutePath)} as follows: ",
-                                "${relativePath(file.absolutePath)} 파일을 다음과 같이 수정해줘: ",
+                                "Modify the file ${relativePath(file.absolutePath)} as follows: ",
                             ),
                         )
                         input.requestFocus()
@@ -3833,7 +3833,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
     private fun previewFile(file: File) {
         val content = runCatching { file.readText() }.getOrNull()
         if (content == null) {
-            Toast.makeText(this, t("Cannot read file (binary?)", "파일을 읽을 수 없습니다(바이너리?)"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t("Cannot read file (binary?)"), Toast.LENGTH_SHORT).show()
             return
         }
         val lines = content.lineSequence().take(200).toList()
@@ -3854,7 +3854,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setBackgroundColor(p.bg)
         }
         if (projectDir == null) {
-            column.addView(AiUiKit.emptyState(this, "⑂", t("No project is open.", "열린 프로젝트가 없습니다.")))
+            column.addView(AiUiKit.emptyState(this, "⑂", t("No project is open.")))
             return column
         }
         val actions = LinearLayout(this).apply {
@@ -3870,10 +3870,10 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 ).apply { marginEnd = dp(6) },
             )
         }
-        gitChip(t("Status", "상태"), "status --short --branch")
-        gitChip(t("Log", "로그"), "log --oneline -15")
-        gitChip(t("Diff", "변경"), "diff --stat")
-        gitChip(t("Branch", "브랜치"), "branch --show-current")
+        gitChip(t("Status"), "status --short --branch")
+        gitChip(t("Log"), "log --oneline -15")
+        gitChip(t("Diff"), "diff --stat")
+        gitChip(t("Branch"), "branch --show-current")
         column.addView(actions)
         gitOutput = TextView(this).apply {
             setTextColor(p.text)
@@ -3881,7 +3881,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             typeface = Typeface.MONOSPACE
             setPadding(dp(12), dp(8), dp(12), dp(12))
             setTextIsSelectable(true)
-            text = t("Run a git command to see output.", "git 명령을 실행하면 결과가 표시됩니다.")
+            text = t("Run a git command to see output.")
         }
         column.addView(
             ScrollView(this).apply { addView(gitOutput) },
@@ -3893,7 +3893,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
     private fun runGit(args: String) {
         val dir = projectDir ?: return
         if (!::gitOutput.isInitialized) return
-        gitOutput.text = "git $args\n" + t("Running…", "실행 중…")
+        gitOutput.text = "git $args\n" + t("Running…")
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 val env = runCatching { ShellEnvironment.buildToolEnvironment(this@AiWorkspaceActivity, dir) }.getOrDefault(emptyMap())
@@ -3905,17 +3905,17 @@ class AiWorkspaceActivity : AppCompatActivity() {
             }
             val (output, exit) = result
             gitOutput.text = "git $args\n" +
-                (output.ifBlank { t("(no output)", "(출력 없음)") }) +
-                "\n\n[${t("exit", "종료")} $exit]"
+                (output.ifBlank { t("(no output)") }) +
+                "\n\n[${t("exit")} $exit]"
         }
     }
 
-    // ----------------------------------------------------- build (실행 / 정리)
+    // ----------------------------------------------------- build (run / clean)
 
     private fun runGradleBuild() {
         val dir = projectDir
         if (dir == null) {
-            Toast.makeText(this, t("No project is open.", "열린 프로젝트가 없습니다."), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t("No project is open."), Toast.LENGTH_SHORT).show()
             return
         }
         val gradlew = File(dir, "gradlew").isFile
@@ -3925,7 +3925,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
     private fun runGradleClean() {
         val dir = projectDir
         if (dir == null) {
-            Toast.makeText(this, t("No project is open.", "열린 프로젝트가 없습니다."), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t("No project is open."), Toast.LENGTH_SHORT).show()
             return
         }
         val gradlew = File(dir, "gradlew").isFile
@@ -3946,16 +3946,16 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
         }
-        column.addView(sectionTitle(t("Available tools", "사용 가능한 도구")))
+        column.addView(sectionTitle(t("Available tools")))
         val names = runCatching { engine.toolNames() }.getOrDefault(emptyList()).sorted()
         if (names.isEmpty()) {
-            column.addView(body(t("No tools registered.", "등록된 도구가 없습니다.")))
+            column.addView(body(t("No tools registered.")))
         } else {
             for (name in names) {
                 val readOnly = name in READ_ONLY_HINT
                 column.addView(TextView(this).apply {
                     text = (if (readOnly) "👁 " else "⚙ ") + name +
-                        (if (readOnly) t("  (read-only)", "  (읽기 전용)") else "") + "  ›"
+                        (if (readOnly) t("  (read-only)") else "") + "  ›"
                     setTextColor(if (readOnly) StudioUi.palette.info else StudioUi.palette.text)
                     textSize = 13f
                     setPadding(0, dp(5), 0, dp(5))
@@ -3967,8 +3967,8 @@ class AiWorkspaceActivity : AppCompatActivity() {
             t(
                 "Tap a tool for its full description and parameter schema. Destructive actions require approval. " +
                     "Read-only tools may run in parallel when already permitted.",
-                "도구를 탭하면 전체 설명과 매개변수 스키마가 표시됩니다. 파괴적 작업은 승인이 필요하며, " +
-                    "이미 허용된 읽기 전용 도구는 병렬 실행될 수 있습니다.",
+                "Tapping a tool shows its full description and parameter schema. Destructive actions require approval, and " +
+                    "Already-approved read-only tools can run in parallel.",
             ),
         ))
         return ScrollView(this).apply { addView(column) }
@@ -4016,9 +4016,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(4))
         }
-        head.addView(sectionTitle(t("Gradle build", "Gradle 빌드")))
+        head.addView(sectionTitle(t("Gradle build")))
         head.addView(TextView(this).apply {
-            text = dir?.absolutePath ?: t("No project is open.", "열린 프로젝트가 없습니다.")
+            text = dir?.absolutePath ?: t("No project is open.")
             setTextColor(p.muted)
             textSize = 11f
             typeface = Typeface.MONOSPACE
@@ -4026,16 +4026,16 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (dir == null) {
             column.addView(head)
             column.addView(
-                AiUiKit.emptyState(this, "🔨", t("Open a project to build.", "빌드할 프로젝트를 여세요.")),
+                AiUiKit.emptyState(this, "🔨", t("Open a project to build.")),
             )
             return column
         }
         val hasWrapper = File(dir, "gradlew").isFile
         head.addView(TextView(this).apply {
             text = if (hasWrapper) {
-                t("wrapper: ./gradlew (project version)", "래퍼: ./gradlew (프로젝트 버전)")
+                t("wrapper: ./gradlew (project version)")
             } else {
-                t("wrapper: missing - a `gradle` on PATH will be used", "래퍼: 없음 - PATH의 `gradle`을 사용합니다")
+                t("wrapper: missing - a `gradle` on PATH will be used")
             }
             setTextColor(if (hasWrapper) p.success else p.warning)
             textSize = 11f
@@ -4068,7 +4068,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         buildTaskField = EditText(this).apply {
             setText(buildLastTask)
-            hint = t("tasks and flags, e.g. assembleRelease -x lint", "작업과 플래그, 예: assembleRelease -x lint")
+            hint = t("tasks and flags, e.g. assembleRelease -x lint")
             setHintTextColor(p.muted)
             setTextColor(p.text)
             textSize = 12f
@@ -4082,12 +4082,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
             buildTaskField,
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) },
         )
-        buildRunButton = AiUiKit.primaryButton(this, t("Run", "실행")) { _ ->
+        buildRunButton = AiUiKit.primaryButton(this, t("Run")) { _ ->
             startGradleBuild(buildTaskField.text.toString(), dir)
         }
         buildRunButton.isEnabled = !buildRunning
         runRow.addView(buildRunButton)
-        buildStopButton = AiUiKit.actionChip(this, t("Stop", "중지")) { _ -> stopGradleBuild() }
+        buildStopButton = AiUiKit.actionChip(this, t("Stop")) { _ -> stopGradleBuild() }
         buildStopButton.isEnabled = buildRunning
         runRow.addView(
             buildStopButton,
@@ -4099,14 +4099,14 @@ class AiWorkspaceActivity : AppCompatActivity() {
         head.addView(runRow)
 
         buildStatus = TextView(this).apply {
-            text = buildLastStatus.ifEmpty { t("Idle", "대기 중") }
+            text = buildLastStatus.ifEmpty { t("Idle") }
             setTextColor(if (buildRunning) p.warning else p.textSoft)
             textSize = 11f
             typeface = Typeface.MONOSPACE
             setPadding(0, dp(4), 0, 2)
         }
         head.addView(buildStatus)
-        buildFix = AiUiKit.actionChip(this, t("Fix with AI", "AI로 수정")) { _ -> fixBuildWithAi() }
+        buildFix = AiUiKit.actionChip(this, t("Fix with AI")) { _ -> fixBuildWithAi() }
         buildFix?.visibility = if (buildDiagnostics.isEmpty()) View.GONE else View.VISIBLE
         head.addView(buildFix)
         column.addView(head)
@@ -4147,12 +4147,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
     private fun startGradleBuild(rawTask: String, dir: File) {
         if (buildRunning) {
-            Toast.makeText(this, t("A build is already running.", "이미 빌드가 실행 중입니다."), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t("A build is already running."), Toast.LENGTH_SHORT).show()
             return
         }
         val task = rawTask.trim()
         if (task.isEmpty()) {
-            Toast.makeText(this, t("Enter a Gradle task.", "Gradle 작업을 입력하세요."), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t("Enter a Gradle task."), Toast.LENGTH_SHORT).show()
             return
         }
         buildLastTask = task
@@ -4162,7 +4162,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         buildLines.clear()
         buildDiagnostics = emptyList()
         buildPainted = 0
-        buildLastStatus = t("Building… $command", "빌드 중… $command")
+        buildLastStatus = t("Building… $command")
         buildAutoScroll = true
         if (::buildOutput.isInitialized) buildOutput.text = ""
         if (::buildSummary.isInitialized) {
@@ -4219,7 +4219,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (!buildRunning) return
         buildStopped = true
         if (::buildStatus.isInitialized) {
-            buildStatus.text = t("Stopping…", "중지 중…")
+            buildStatus.text = t("Stopping…")
             buildStatus.setTextColor(StudioUi.palette.warning)
         }
         val process = buildProcess
@@ -4280,10 +4280,10 @@ class AiWorkspaceActivity : AppCompatActivity() {
         buildDiagnostics = GradleOutput.diagnostics(lines, 40)
         val secs = String.format(Locale.US, "%.1f", seconds)
         buildLastStatus = when {
-            stopped -> t("Stopped after ${secs}s", "${secs}초 후 중지됨")
-            failure != null -> t("Could not start Gradle: $failure", "Gradle 실행 실패: $failure")
-            ok -> t("Build succeeded in ${secs}s", "빌드 성공 (${secs}초)")
-            else -> t("Build failed (exit $exit) in ${secs}s", "빌드 실패 (종료 $exit, ${secs}초)")
+            stopped -> t("Stopped after ${secs}s")
+            failure != null -> t("Could not start Gradle: $failure")
+            ok -> t("Build succeeded in ${secs}s")
+            else -> t("Build failed (exit $exit) in ${secs}s")
         }
         if (::buildStatus.isInitialized) {
             buildStatus.text = buildLastStatus
@@ -4307,7 +4307,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (!stopped) {
             Toast.makeText(
                 this,
-                if (ok) t("Build succeeded", "빌드 성공") else t("Build failed", "빌드 실패"),
+                if (ok) t("Build succeeded") else t("Build failed"),
                 Toast.LENGTH_SHORT,
             ).show()
         }
@@ -4322,7 +4322,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         val dir = projectDir ?: return
         val diagnostics = buildDiagnostics
         if (diagnostics.isEmpty()) {
-            Toast.makeText(this, t("No Gradle errors were captured.", "수집된 Gradle 오류가 없습니다."), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t("No Gradle errors were captured."), Toast.LENGTH_SHORT).show()
             return
         }
         showTab(Tab.CHAT)
@@ -4347,7 +4347,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
         }
-        column.addView(sectionTitle(t("Resource monitor", "자원 모니터")))
+        column.addView(sectionTitle(t("Resource monitor")))
         val mem = AndroidMemoryProbe.snapshot(this)
         val rm = ResourceManager()
         val decision = rm.decide(mem, pendingTasks = 4, loadedLocalModels = 1, buildRunning = false, userMax = 4)
@@ -4360,23 +4360,20 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 setPadding(0, dp(5), 0, dp(5))
             })
         }
-        row(t("Current model", "현재 모델"), engine.currentModelLabel(), p.accent)
-        row(t("Free memory", "여유 메모리"), "${mem.availableMb} MB")
-        row(t("Heap used", "힙 사용"), "${(mem.heapUsedFraction * 100).toInt()}%")
-        row(t("Low memory", "저메모리"), mem.lowMemory.toString(), if (mem.lowMemory) p.error else p.success)
-        row(t("Parallel tasks (estimate)", "병렬 작업(추정)"), "${decision.count} — ${decision.reason}")
+        row(t("Current model"), engine.currentModelLabel(), p.accent)
+        row(t("Free memory"), "${mem.availableMb} MB")
+        row(t("Heap used"), "${(mem.heapUsedFraction * 100).toInt()}%")
+        row(t("Low memory"), mem.lowMemory.toString(), if (mem.lowMemory) p.error else p.success)
+        row(t("Parallel tasks (estimate)"), "${decision.count} — ${decision.reason}")
         val canLoad = rm.canLoadModel(mem, alreadyLoaded = 0)
         row(
-            t("Can load a model", "모델 로드 가능"),
+            t("Can load a model"),
             (if (canLoad.first) "yes" else "no") + " (" + canLoad.second + ")",
             if (canLoad.first) p.success else p.warning,
         )
-        row(t("Build with inference", "빌드+추론 동시"), rm.canRunBuildWithInference(mem, inferenceActive = true).toString())
+        row(t("Build with inference"), rm.canRunBuildWithInference(mem, inferenceActive = true).toString())
         column.addView(body(
-            t(
-                "Memory values are measured from Android; model memory and parallelism are estimates.",
-                "메모리 값은 Android에서 측정되며, 모델 메모리와 병렬성은 추정치입니다."
-            ),
+            t("Memory values are measured from Android; model memory and parallelism are estimates."),
         ))
         return ScrollView(this).apply { addView(column) }
     }
@@ -4388,13 +4385,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
-        column.addView(sectionTitle(t("Sessions", "세션")))
-        column.addView(AiUiKit.primaryButton(this, t("+ New session", "+ 새 세션")) {
+        column.addView(sectionTitle(t("Sessions")))
+        column.addView(AiUiKit.primaryButton(this, t("+ New session")) {
             newChat()
             if (projectDir != null) scheduleValidation(immediate = true)
         })
         val search = EditText(this).apply {
-            hint = t("Search sessions…", "세션 검색…")
+            hint = t("Search sessions…")
             setHintTextColor(StudioUi.palette.muted)
             setTextColor(StudioUi.palette.text)
             textSize = 13f
@@ -4430,7 +4427,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         val sessions = if (sessionQuery.isBlank()) all
         else all.filter { it.title.contains(sessionQuery, ignoreCase = true) }
         if (sessions.isEmpty()) {
-            sessionListContainer.addView(AiUiKit.emptyState(this, "💬", t("No sessions.", "세션이 없습니다.")))
+            sessionListContainer.addView(AiUiKit.emptyState(this, "💬", t("No sessions.")))
             return
         }
         val fmt = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault())
@@ -4467,10 +4464,10 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
     private fun showSessionActions(s: OcSessionStore.Session) {
         val actions = arrayOf(
-            t("Rename", "이름 변경"),
-            t("Fork", "분기"),
-            if (s.archived) t("Unarchive", "보관 해제") else t("Archive", "보관"),
-            t("Delete", "삭제"),
+            t("Rename"),
+            t("Fork"),
+            if (s.archived) t("Unarchive") else t("Archive"),
+            t("Delete"),
         )
         themedDialog()
             .setTitle(s.title)
@@ -4480,9 +4477,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     1 -> { engine.forkSession(s.id)?.let { engine.loadSession(it) }; renderSessionHistory(); showTab(Tab.CHAT) }
                     2 -> { engine.archiveSession(s.id, !s.archived); showTab(Tab.SESSIONS) }
                     3 -> themedDialog()
-                        .setMessage(t("Delete this session?", "이 세션을 삭제할까요?"))
-                        .setPositiveButton(t("Delete", "삭제")) { _, _ -> engine.deleteSession(s.id); showTab(Tab.SESSIONS) }
-                        .setNegativeButton(t("Cancel", "취소"), null)
+                        .setMessage(t("Delete this session?"))
+                        .setPositiveButton(t("Delete")) { _, _ -> engine.deleteSession(s.id); showTab(Tab.SESSIONS) }
+                        .setNegativeButton(t("Cancel"), null)
                         .show()
                 }
             }
@@ -4492,13 +4489,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
     private fun promptRename(s: OcSessionStore.Session) {
         val et = EditText(this).apply { setText(s.title) }
         themedDialog()
-            .setTitle(t("Rename session", "세션 이름 변경"))
+            .setTitle(t("Rename session"))
             .setView(et)
             .setPositiveButton("OK") { _, _ ->
                 engine.renameSession(s.id, et.text.toString().ifBlank { s.title })
                 showTab(Tab.SESSIONS)
             }
-            .setNegativeButton(t("Cancel", "취소"), null)
+            .setNegativeButton(t("Cancel"), null)
             .show()
     }
 
@@ -4519,9 +4516,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(12), dp(12), dp(12))
         }
-        column.addView(sectionTitle(t("Models", "모델")))
+        column.addView(sectionTitle(t("Models")))
         column.addView(TextView(this).apply {
-            text = t("Current", "현재") + ": " + engine.currentModelLabel()
+            text = t("Current") + ": " + engine.currentModelLabel()
             setTextColor(p.accent)
             textSize = 13f
             setPadding(0, 0, 0, dp(6))
@@ -4529,7 +4526,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         column.addView(TextView(this).apply {
             text = t(
                 "Reasoning effort — only sent to models that support it",
-                "추론 강도 — 지원하는 모델에만 전달됩니다",
+                "Reasoning strength — only passed to models that support it",
             )
             setTextColor(p.textSoft)
             textSize = 12f
@@ -4548,7 +4545,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setPadding(0, dp(8), 0, dp(4))
         }
         val search = EditText(this).apply {
-            hint = t("Search models or providers…", "모델·제공자 검색…")
+            hint = t("Search models or providers…")
             setHintTextColor(p.muted)
             setTextColor(p.text)
             textSize = 13f
@@ -4570,7 +4567,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         pickerSearchField = search
         searchRow.addView(search, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         searchRow.addView(
-            AiUiKit.actionChip(this, t("HF search", "HF 검색")) { _ -> searchRemoteModels() },
+            AiUiKit.actionChip(this, t("HF search")) { _ -> searchRemoteModels() },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { marginStart = dp(6) },
         )
@@ -4608,7 +4605,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             ).apply { setMargins(0, dp(6), 0, dp(4)) }
         }
         card.addView(TextView(this).apply {
-            text = t("GGUF downloads", "GGUF 다운로드")
+            text = t("GGUF downloads")
             setTextColor(p.text)
             textSize = 13f
             setTypeface(null, Typeface.BOLD)
@@ -4616,7 +4613,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         card.addView(TextView(this).apply {
             text = t(
                 "Browse popular models or pick a family — Qwen, DeepSeek, Llama and more. Any owner/repo works too. Complete split GGUF sets are supported; projectors and adapters are skipped.",
-                "인기 모델을 둘러보거나 계열을 고르세요 — Qwen, DeepSeek, Llama 등. owner/repo를 직접 입력해도 됩니다. 완전한 분할 GGUF 세트를 지원하며 프로젝터·어댑터는 제외합니다.",
+                "Browse popular models or pick a family — Qwen, DeepSeek, Llama, and more. You can also enter an owner/repo directly. Complete split GGUF sets are supported; projector and adapter files are excluded.",
             )
             setTextColor(p.textSoft)
             textSize = 11f
@@ -4624,14 +4621,14 @@ class AiWorkspaceActivity : AppCompatActivity() {
         })
         val families = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         for (suggestion in GgufCatalog.suggestions) {
-            addChip(families, AiUiKit.actionChip(this, t(suggestion.labelEn, suggestion.labelKo)) { _ ->
+            addChip(families, AiUiKit.actionChip(this, t(suggestion.labelEn)) { _ ->
                 onGgufSuggestion(suggestion)
             })
         }
         card.addView(hScroll(families))
         val extra = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        addChip(extra, AiUiKit.actionChip(this, t("Repo / URL", "Repo / URL")) { _ -> promptHuggingFaceRepo() })
-        addChip(extra, AiUiKit.actionChip(this, t("Popular refresh", "인기 새로고침")) { _ -> loadPopularGgufs(force = true) })
+        addChip(extra, AiUiKit.actionChip(this, t("Repo / URL")) { _ -> promptHuggingFaceRepo() })
+        addChip(extra, AiUiKit.actionChip(this, t("Popular refresh")) { _ -> loadPopularGgufs(force = true) })
         card.addView(hScroll(extra))
         return card
     }
@@ -4709,7 +4706,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         host.removeAllViews()
 
         val rowA = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        addChip(rowA, toggleChip(t("All providers", "모든 제공자"), pickerProvider == null) { active ->
+        addChip(rowA, toggleChip(t("All providers"), pickerProvider == null) { active ->
             if (active) {
                 pickerProvider = null
                 renderPickerFilters()
@@ -4721,7 +4718,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 renderPickerFilters()
             })
         }
-        addChip(rowA, toggleChip(t("Installed", "설치됨"), pickerInstalledOnly) { pickerInstalledOnly = it })
+        addChip(rowA, toggleChip(t("Installed"), pickerInstalledOnly) { pickerInstalledOnly = it })
         host.addView(hScroll(rowA))
 
         val rowB = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -4751,14 +4748,14 @@ class AiWorkspaceActivity : AppCompatActivity() {
             }
         }
         addChip(rowB, sortChip)
-        addChip(rowB, AiUiKit.actionChip(this, t("Reset filters", "필터 초기화")) { _ -> resetPickerFilters() })
+        addChip(rowB, AiUiKit.actionChip(this, t("Reset filters")) { _ -> resetPickerFilters() })
         host.addView(hScroll(rowB))
     }
 
-    private fun sortChipLabel(): String = t("Sort", "정렬") + ": " + when (pickerSort) {
-        ModelSort.NAME -> t("name", "이름")
-        ModelSort.SIZE -> t("size", "크기")
-        ModelSort.DOWNLOADS -> t("popular", "인기")
+    private fun sortChipLabel(): String = t("Sort") + ": " + when (pickerSort) {
+        ModelSort.NAME -> t("name")
+        ModelSort.SIZE -> t("size")
+        ModelSort.DOWNLOADS -> t("popular")
     }
 
     private fun resetPickerFilters() {
@@ -4787,7 +4784,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (pickerTab == ModelTab.DOWNLOADING) {
             val tasks = modelDownloads.tasks.value
             if (tasks.isEmpty()) {
-                host.addView(emptyState(t("No downloads yet.", "다운로드 기록이 없습니다.")))
+                host.addView(emptyState(t("No downloads yet.")))
             } else {
                 for (task in tasks.sortedByDescending { it.updatedAtMs }) host.addView(downloadRow(task))
             }
@@ -4806,10 +4803,10 @@ class AiWorkspaceActivity : AppCompatActivity() {
         )
         val shown = ModelQuery.apply(entries, filter, pickerSort, downloading)
 
-        if (pickerSearching) host.addView(messageCard(t("Searching Hugging Face…", "Hugging Face 검색 중…")))
+        if (pickerSearching) host.addView(messageCard(t("Searching Hugging Face…")))
         pickerMessage?.let { host.addView(messageCard(it)) }
         if (pickerTab == ModelTab.DOWNLOAD && pickerRemote.isNotEmpty()) {
-            host.addView(sectionTitle(t("Downloadable GGUF", "다운로드 가능한 GGUF")))
+            host.addView(sectionTitle(t("Downloadable GGUF")))
         }
         if (shown.isEmpty() && !pickerSearching && pickerMessage == null) {
             host.addView(emptyState(pickerEmptyText(filter)))
@@ -4818,14 +4815,14 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
         val tasks = modelDownloads.tasks.value
         if (tasks.isNotEmpty()) {
-            host.addView(sectionTitle(t("Downloads", "다운로드")))
+            host.addView(sectionTitle(t("Downloads")))
             for (task in tasks.sortedByDescending { it.updatedAtMs }) host.addView(downloadRow(task))
             host.addView(TextView(this).apply {
                 text = t(
                     "Downloads keep running while the app is in the background (with a notification). " +
                         "If the app is force-stopped they pause and can be resumed later.",
-                    "앱이 백그라운드에 있는 동안 다운로드가 계속됩니다(알림 표시). " +
-                        "앱을 강제 종료하면 다운로드가 일시정지되며 나중에 이어받기로 재개할 수 있습니다.",
+                    "Downloads continue while the app is in the background (notification shown). " +
+                        "If you force-close the app, downloads pause and can be resumed later.",
                 )
                 setTextColor(StudioUi.palette.muted)
                 textSize = 11f
@@ -4837,7 +4834,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (filter.tab == ModelTab.DOWNLOAD) {
             return t(
                 "No downloadable models yet. Tap ‘Popular’ or a family above, or search by name.",
-                "아직 다운로드할 모델이 없습니다. 위의 ‘인기’ 또는 계열을 누르거나 이름으로 검색하세요.",
+                "No models to download yet. Tap ‘Popular’ or a family above, or search by name.",
             )
         }
         return ModelQuery.emptyReason(filter)
@@ -4871,9 +4868,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
         })
         titleRow.addView(TextView(this).apply {
             text = when {
-                entry.source == ModelSource.HF_REMOTE -> t("download", "다운로드")
+                entry.source == ModelSource.HF_REMOTE -> t("download")
                 entry.runtime == com.aide.mobilestudio.ai.model.ModelRuntime.API -> "API"
-                else -> t("local", "로컬")
+                else -> t("local")
             }
             setTextColor(p.muted)
             textSize = 11f
@@ -4885,7 +4882,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             entry.repoId?.takeIf { entry.source == ModelSource.HF_REMOTE },
             entry.paramsLabel.takeIf { it.isNotBlank() },
             entry.quant,
-            entry.parts.count().takeIf { it > 1 }?.let { t("$it shards", "샤드 ${it}개") },
+            entry.parts.count().takeIf { it > 1 }?.let { t("$it shards") },
             entry.fileSizeBytes?.let { DownloadEngine.humanBytes(it) },
             entry.contextTokens?.let { "ctx $it" },
             entry.license?.let { "license: $it" },
@@ -4907,7 +4904,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         val hasChecksum = entry.sha256 != null || entry.parts.any { it.sha256 != null }
         if (entry.source == ModelSource.HF_REMOTE && !hasChecksum) {
             card.addView(TextView(this).apply {
-                text = t("no checksum provided — will be marked unverified", "체크섬 미제공 — 검증 안 됨으로 표시")
+                text = t("no checksum provided — will be marked unverified")
                 setTextColor(p.muted)
                 textSize = 11f
             })
@@ -4920,13 +4917,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
         when {
             entry.source == ModelSource.HF_REMOTE -> addChip(
                 actions,
-                AiUiKit.actionChip(this, t("Download", "다운로드")) { _ -> openQuantDialog(entry) },
+                AiUiKit.actionChip(this, t("Download")) { _ -> openQuantDialog(entry) },
             )
             entry.modelRef != null -> addChip(
                 actions,
                 AiUiKit.actionChip(
                     this,
-                    if (current) t("In use", "사용 중") else t("Use", "사용"),
+                    if (current) t("In use") else t("Use"),
                 ) { _ -> selectModelEntry(entry) },
             )
         }
@@ -4934,12 +4931,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (entry.runtime == com.aide.mobilestudio.ai.model.ModelRuntime.API && entry.providerId != null) {
             addChip(
                 actions,
-                AiUiKit.actionChip(this, t("Remote list", "원격 목록")) { _ -> showLiveModels(entry.providerId!!) },
+                AiUiKit.actionChip(this, t("Remote list")) { _ -> showLiveModels(entry.providerId!!) },
             )
         }
-        addChip(actions, AiUiKit.actionChip(this, t("Details", "상세")) { _ -> showModelDetails(entry) })
+        addChip(actions, AiUiKit.actionChip(this, t("Details")) { _ -> showModelDetails(entry) })
         if (entry.source == ModelSource.LOCAL_INSTALLED && entry.installed && entry.localPath != null) {
-            addChip(actions, AiUiKit.actionChip(this, t("Delete", "삭제")) { _ -> confirmDeleteModel(entry) })
+            addChip(actions, AiUiKit.actionChip(this, t("Delete")) { _ -> confirmDeleteModel(entry) })
         }
         card.addView(actions)
 
@@ -4962,8 +4959,8 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 if (::chatMessages.isInitialized) {
                     val name = task.spec.displayName.ifBlank { task.finishedFile?.name ?: "model" }
                     addSystemBubble(
-                        if (ok) "✓ $name " + t("downloaded and registered.", "다운로드 완료 · 모델로 등록되었습니다.")
-                        else "⚠ $name " + t("downloaded, but registration failed.", "다운로드되었지만 모델 등록에 실패했습니다.")
+                        if (ok) "✓ $name " + t("downloaded and registered.")
+                        else "⚠ $name " + t("downloaded, but registration failed.")
                     )
                 }
             }
@@ -5001,24 +4998,24 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         val pct = if (task.totalBytes > 0) " (${(task.fraction * 100).toInt()}%)" else ""
         val parts = if (task.spec.parts.size > 1) {
-            " · " + t("${task.spec.parts.size} parts", "샤드 ${task.spec.parts.size}개")
+            " · " + t("${task.spec.parts.size} parts")
         } else {
             ""
         }
         val state = when (task.state) {
-            DownloadState.QUEUED -> t("queued", "대기 중")
-            DownloadState.RUNNING -> t("downloading", "다운로드 중")
-            DownloadState.PAUSED -> t("paused — resume continues from the partial file", "일시정지 — 이어받기로 계속")
-            DownloadState.CANCELLED -> t("cancelled", "취소됨")
+            DownloadState.QUEUED -> t("queued")
+            DownloadState.RUNNING -> t("downloading")
+            DownloadState.PAUSED -> t("paused — resume continues from the partial file")
+            DownloadState.CANCELLED -> t("cancelled")
             DownloadState.COMPLETED -> {
                 val verified = if (task.checksumVerified) {
-                    t("verified (SHA-256)", "검증됨 (SHA-256)")
+                    t("verified (SHA-256)")
                 } else {
-                    t("unverified (server sent no checksum)", "검증 안 됨 (서버가 체크섬을 제공하지 않음)")
+                    t("unverified (server sent no checksum)")
                 }
-                t("completed", "완료") + " · $verified"
+                t("completed") + " · $verified"
             }
-            DownloadState.FAILED -> t("failed", "실패")
+            DownloadState.FAILED -> t("failed")
         }
         return "$state · $bytes$pct$parts"
     }
@@ -5066,26 +5063,26 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         when (task.state) {
             DownloadState.QUEUED, DownloadState.RUNNING -> {
-                addChip(actions, AiUiKit.actionChip(this, t("Pause", "일시정지")) { _ -> modelDownloads.pause(task.id) })
-                addChip(actions, AiUiKit.actionChip(this, t("Cancel", "취소")) { _ -> modelDownloads.cancel(task.id) })
+                addChip(actions, AiUiKit.actionChip(this, t("Pause")) { _ -> modelDownloads.pause(task.id) })
+                addChip(actions, AiUiKit.actionChip(this, t("Cancel")) { _ -> modelDownloads.cancel(task.id) })
             }
             DownloadState.PAUSED -> {
-                addChip(actions, AiUiKit.actionChip(this, t("Resume", "이어받기")) { _ ->
+                addChip(actions, AiUiKit.actionChip(this, t("Resume")) { _ ->
                     modelDownloads.resume(task.id)
                     runCatching { ModelDownloadService.start(this, task.id) }
                 })
-                addChip(actions, AiUiKit.actionChip(this, t("Cancel", "취소")) { _ -> modelDownloads.cancel(task.id) })
+                addChip(actions, AiUiKit.actionChip(this, t("Cancel")) { _ -> modelDownloads.cancel(task.id) })
             }
             DownloadState.FAILED, DownloadState.CANCELLED -> {
-                addChip(actions, AiUiKit.actionChip(this, t("Retry", "다시 시도")) { _ ->
+                addChip(actions, AiUiKit.actionChip(this, t("Retry")) { _ ->
                     modelDownloads.retry(task.id)
                     runCatching { ModelDownloadService.start(this, task.id) }
                 })
-                addChip(actions, AiUiKit.actionChip(this, t("Remove", "제거")) { _ -> modelDownloads.remove(task.id) })
+                addChip(actions, AiUiKit.actionChip(this, t("Remove")) { _ -> modelDownloads.remove(task.id) })
             }
             DownloadState.COMPLETED -> {
-                addChip(actions, AiUiKit.actionChip(this, t("Use model", "모델 사용")) { _ -> selectLocalFile(task) })
-                addChip(actions, AiUiKit.actionChip(this, t("Remove", "제거")) { _ -> modelDownloads.remove(task.id) })
+                addChip(actions, AiUiKit.actionChip(this, t("Use model")) { _ -> selectLocalFile(task) })
+                addChip(actions, AiUiKit.actionChip(this, t("Remove")) { _ -> modelDownloads.remove(task.id) })
             }
         }
         card.addView(actions)
@@ -5100,7 +5097,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (query.isBlank() && !popular) {
             pickerMessage = t(
                 "Type a model name to search Hugging Face, or tap a GGUF shortcut above.",
-                "Hugging Face에서 검색할 모델 이름을 입력하거나 위의 GGUF 바로가기를 누르세요.",
+                "Enter a model name to search on Hugging Face, or tap a GGUF shortcut above.",
             )
             renderModelList()
             return
@@ -5129,10 +5126,10 @@ class AiWorkspaceActivity : AppCompatActivity() {
                         if (popular) {
                             t(
                                 "Hugging Face returned no complete GGUF models. Try another family or a repository URL.",
-                                "Hugging Face가 완전한 GGUF 모델을 반환하지 않았습니다. 다른 계열이나 리포지토리 URL을 시도하세요.",
+                                "Hugging Face did not return a complete GGUF model. Try another family or repository URL.",
                             )
                         } else {
-                            t("No GGUF repositories found for “$query”.", "‘$query’에 해당하는 GGUF 리포지토리를 찾지 못했습니다.")
+                            t("No GGUF repositories found for “$query”.")
                         }
                     } else {
                         null
@@ -5170,22 +5167,22 @@ class AiWorkspaceActivity : AppCompatActivity() {
             addView(field)
         }
         themedDialog()
-            .setTitle(t("Download from Hugging Face", "Hugging Face에서 다운로드"))
+            .setTitle(t("Download from Hugging Face"))
             .setMessage(
                 t(
                     "Paste any Hugging Face GGUF repository ID or URL (for example unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF). The real file list is fetched, then you choose a quantisation; split sets are downloaded together.",
-                    "Hugging Face GGUF 리포지토리 ID 또는 URL을 붙여넣으세요(예: unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF). 실제 파일 목록을 가져온 뒤 양자화를 선택하며, 분할 모델은 샤드를 함께 받습니다.",
+                    "Paste a Hugging Face GGUF repository ID or URL (e.g. unsloth/DeepSeek-R1-0528-Qwen3-8B-GGUF). The actual file list is fetched before you choose a quantization, and split models download their shards together.",
                 ),
             )
             .setView(wrapper)
-            .setPositiveButton(t("Fetch files", "파일 불러오기")) { _, _ ->
+            .setPositiveButton(t("Fetch files")) { _, _ ->
                 val raw = field.text.toString()
                 val repo = HuggingFaceApi.parseRepoId(raw)
                 if (repo == null) {
                     pickerTab = ModelTab.DOWNLOAD
                     pickerMessage = t(
                         "Enter owner/repo or a Hugging Face model URL.",
-                        "owner/repo 또는 Hugging Face 모델 URL을 입력하세요.",
+                        "Enter an owner/repo or Hugging Face model URL.",
                     )
                     renderPickerTabs()
                     renderModelList()
@@ -5193,7 +5190,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     loadRepoModels(repo)
                 }
             }
-            .setNegativeButton(t("Cancel", "취소"), null)
+            .setNegativeButton(t("Cancel"), null)
             .show()
     }
 
@@ -5217,12 +5214,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     pickerMessage = if (result.entries.isEmpty()) {
                         t(
                             "No complete GGUF models in $repo.",
-                            "${repo}에 완전한 GGUF 모델이 없습니다.",
+                            "No complete GGUF model in ${repo}.",
                         )
                     } else {
                         "$repo · " + t(
                             "${result.entries.size} models",
-                            "${result.entries.size}개 모델",
+                            "${result.entries.size} models",
                         )
                     }
                 }
@@ -5249,28 +5246,28 @@ class AiWorkspaceActivity : AppCompatActivity() {
             val checksum = if (f.sha256 != null || f.parts.any { it.sha256 != null }) {
                 "SHA-256"
             } else {
-                t("no checksum", "체크섬 없음")
+                t("no checksum")
             }
             val name = if (f.parts.size > 1) f.displayName else f.quant ?: f.fileName
             val parts = if (f.parts.size > 1) " · ${f.parts.size} parts" else ""
             "$name · $size$parts · $checksum"
         }.toTypedArray()
         themedDialog()
-            .setTitle(t("Choose quantisation", "양자화 선택") + " · $repo")
+            .setTitle(t("Choose quantisation") + " · $repo")
             .setItems(labels) { _, which -> beginDownload(files[which]) }
-            .setNegativeButton(t("Cancel", "취소"), null)
+            .setNegativeButton(t("Cancel"), null)
             .show()
     }
 
     private fun beginDownload(entry: ModelEntry) {
         val spec = modelCatalog.downloadSpec(entry)
         if (spec == null) {
-            addSystemBubble("⚠ " + t("This entry cannot be downloaded.", "다운로드할 수 없는 항목입니다."))
+            addSystemBubble("⚠ " + t("This entry cannot be downloaded."))
             return
         }
         val existing = modelDownloads.task(spec.id)
         if (existing != null && existing.state == DownloadState.COMPLETED) {
-            Toast.makeText(this, t("Already downloaded", "이미 다운로드되었습니다"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t("Already downloaded"), Toast.LENGTH_SHORT).show()
             return
         }
         modelDownloads.start(spec)
@@ -5283,7 +5280,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         renderModelList()
         Toast.makeText(
             this,
-            t("Download started: ", "다운로드 시작: ") + spec.displayName,
+            t("Download started: ") + spec.displayName,
             Toast.LENGTH_SHORT,
         ).show()
     }
@@ -5308,7 +5305,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             addSystemBubble(
                 "⚠ " + t(
                     "Could not switch to $ref — keeping the previous model. Check the API key in Settings.",
-                    "$ref (으)로 전환하지 못했습니다 — 이전 모델을 유지합니다. 설정에서 API 키를 확인하세요.",
+                    "Could not switch to $ref — keeping the previous model. Check your API key in Settings.",
                 ),
             )
         } else {
@@ -5321,7 +5318,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
     private fun showLiveModels(providerId: String) {
         Toast.makeText(
             this,
-            t("Fetching models from $providerId…", "$providerId 모델 목록 가져오는 중…"),
+            t("Fetching models from $providerId…"),
             Toast.LENGTH_SHORT,
         ).show()
         scope.launch {
@@ -5329,9 +5326,9 @@ class AiWorkspaceActivity : AppCompatActivity() {
             when (result) {
                 is ModelCatalog.LiveResult.Ok -> {
                     val title = if (result.cached) {
-                        t("Cached model list (refresh failed)", "캐시된 모델 목록 (갱신 실패)")
+                        t("Cached model list (refresh failed)")
                     } else {
-                        t("Models from the API", "API에서 받은 모델 목록")
+                        t("Models from the API")
                     }
                     val models = result.models
                     themedDialog()
@@ -5355,7 +5352,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         if (engine.resolveModelInfo() == null) {
             previous?.let { engine.setModel(it) }
             updateModelLabel()
-            addSystemBubble("⚠ " + t("Could not switch to the downloaded model.", "다운로드한 모델로 전환하지 못했습니다."))
+            addSystemBubble("⚠ " + t("Could not switch to the downloaded model."))
         } else {
             updateModelLabel()
             addSystemBubble("✓ " + file.name)
@@ -5364,35 +5361,35 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
     private fun showModelDetails(entry: ModelEntry) {
         val lines = mutableListOf<String>()
-        lines.add(t("Name", "이름") + ": " + entry.displayName)
-        entry.modelRef?.let { lines.add(t("Ref", "참조") + ": $it") }
-        entry.providerLabel?.let { lines.add(t("Provider", "공급자") + ": $it") }
+        lines.add(t("Name") + ": " + entry.displayName)
+        entry.modelRef?.let { lines.add(t("Ref") + ": $it") }
+        entry.providerLabel?.let { lines.add(t("Provider") + ": $it") }
         if (entry.paramsLabel.isNotBlank()) {
             val suffix = if (entry.paramsSource == ParamsSource.NAME_INFERRED) {
-                " (" + t("inferred from the name", "이름에서 추정") + ")"
+                " (" + t("inferred from the name") + ")"
             } else {
                 ""
             }
-            lines.add(t("Parameters", "파라미터") + ": ${entry.paramsLabel}$suffix")
+            lines.add(t("Parameters") + ": ${entry.paramsLabel}$suffix")
         }
-        entry.quant?.let { lines.add(t("Quantisation", "양자화") + ": $it") }
-        entry.fileSizeBytes?.let { lines.add(t("Size", "크기") + ": ${DownloadEngine.humanBytes(it)}") }
-        entry.contextTokens?.let { lines.add(t("Context (app)", "컨텍스트(앱)") + ": $it") }
-        entry.maxContext?.let { lines.add(t("Context (model maximum)", "컨텍스트(모델 최대)") + ": $it") }
-        entry.license?.let { lines.add(t("License", "라이선스") + ": $it") }
-        entry.repoId?.let { lines.add(t("Repository", "리포지토리") + ": $it") }
-        entry.fileName?.let { lines.add(t("File", "파일") + ": $it") }
+        entry.quant?.let { lines.add(t("Quantisation") + ": $it") }
+        entry.fileSizeBytes?.let { lines.add(t("Size") + ": ${DownloadEngine.humanBytes(it)}") }
+        entry.contextTokens?.let { lines.add(t("Context (app)") + ": $it") }
+        entry.maxContext?.let { lines.add(t("Context (model maximum)") + ": $it") }
+        entry.license?.let { lines.add(t("License") + ": $it") }
+        entry.repoId?.let { lines.add(t("Repository") + ": $it") }
+        entry.fileName?.let { lines.add(t("File") + ": $it") }
         entry.sha256?.let { lines.add("SHA-256: $it") }
         if (entry.source == ModelSource.HF_REMOTE) {
             lines.add(
-                if (entry.sha256 != null) t("Checksum: will be verified after download", "체크섬: 다운로드 후 검증 예정")
-                else t("Checksum: the server provided none — cannot be verified", "체크섬: 서버가 제공하지 않음 — 검증 불가"),
+                if (entry.sha256 != null) t("Checksum: will be verified after download")
+                else t("Checksum: the server provided none — cannot be verified"),
             )
         }
-        entry.localPath?.let { lines.add(t("Path", "경로") + ": $it") }
-        entry.note?.let { lines.add(t("Note", "참고") + ": $it") }
+        entry.localPath?.let { lines.add(t("Path") + ": $it") }
+        entry.note?.let { lines.add(t("Note") + ": $it") }
         themedDialog()
-            .setTitle(t("Model details", "모델 상세 정보"))
+            .setTitle(t("Model details"))
             .setMessage(lines.joinToString("\n"))
             .setPositiveButton("OK", null)
             .show()
@@ -5400,18 +5397,18 @@ class AiWorkspaceActivity : AppCompatActivity() {
 
     private fun confirmDeleteModel(entry: ModelEntry) {
         themedDialog()
-            .setTitle(t("Delete model", "모델 삭제"))
+            .setTitle(t("Delete model"))
             .setMessage(
-                t("Delete the GGUF file and remove it from the list?", "GGUF 파일을 삭제하고 목록에서 제거할까요?") +
+                t("Delete the GGUF file and remove it from the list?") +
                     "\n\n" + (entry.localPath ?: ""),
             )
-            .setPositiveButton(t("Delete", "삭제")) { _, _ ->
+            .setPositiveButton(t("Delete")) { _, _ ->
                 val error = modelCatalog.deleteInstalled(entry)
                 refreshKnownModels()
                 renderModelList()
                 if (error != null) addSystemBubble("⚠ $error") else addSystemBubble("🗑 " + entry.displayName)
             }
-            .setNegativeButton(t("Cancel", "취소"), null)
+            .setNegativeButton(t("Cancel"), null)
             .show()
     }
 
@@ -5501,7 +5498,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         card.addView(TextView(this).apply {
             text = t(
                 "The request failed. Retrying sends the same message once — it is never duplicated.",
-                "요청이 실패했습니다. 다시 시도해도 같은 메시지를 한 번만 다시 보내며 중복되지 않습니다.",
+                "The request failed. Retrying sends the same message only once more, without duplicating it.",
             )
             setTextColor(p.text)
             textSize = 12f
@@ -5510,16 +5507,16 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(6), 0, 0)
         }
-        addChip(actions, AiUiKit.actionChip(this, t("Retry", "다시 시도")) { _ ->
+        addChip(actions, AiUiKit.actionChip(this, t("Retry")) { _ ->
             val ok = runCatching { engine.retryLastFailed() }.getOrDefault(false)
             if (ok) {
                 (card.parent as? ViewGroup)?.removeView(card)
             } else {
-                addSystemBubble(t("Retry unavailable right now.", "지금은 다시 시도할 수 없습니다."))
+                addSystemBubble(t("Retry unavailable right now."))
             }
         })
-        addChip(actions, AiUiKit.actionChip(this, t("Choose model", "모델 선택")) { _ -> showTab(Tab.MODELS) })
-        addChip(actions, AiUiKit.actionChip(this, t("Settings", "설정")) { _ -> showTab(Tab.SETTINGS) })
+        addChip(actions, AiUiKit.actionChip(this, t("Choose model")) { _ -> showTab(Tab.MODELS) })
+        addChip(actions, AiUiKit.actionChip(this, t("Settings")) { _ -> showTab(Tab.SETTINGS) })
         card.addView(actions)
         chatMessages.addView(card)
         scrollChatToBottom()
@@ -5531,7 +5528,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
     }
 
     private fun fetchModels(endpoint: ProviderEndpoint, providerId: String) {
-        Toast.makeText(this, t("Fetching models…", "모델 목록 가져오는 중…"), Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, t("Fetching models…"), Toast.LENGTH_SHORT).show()
         scope.launch {
             val models = withContext(Dispatchers.IO) {
                 runCatching {
@@ -5540,12 +5537,12 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 }.getOrDefault(emptyList())
             }
             val message = if (models.isEmpty()) {
-                t("No models returned (check the key and endpoint).", "모델을 가져오지 못했습니다 (키/엔드포인트 확인).")
+                t("No models returned (check the key and endpoint).")
             } else {
                 models.joinToString("\n")
             }
             themedDialog()
-                .setTitle(t("Available models", "사용 가능한 모델"))
+                .setTitle(t("Available models"))
                 .setMessage(message)
                 .setPositiveButton("OK", null)
                 .show()
@@ -5566,11 +5563,11 @@ class AiWorkspaceActivity : AppCompatActivity() {
     }
 
     private fun testConnection(endpoint: ProviderEndpoint) {
-        Toast.makeText(this, t("Testing ${endpoint.displayName}…", "${endpoint.displayName} 테스트 중…"), Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, t("Testing ${endpoint.displayName}…"), Toast.LENGTH_SHORT).show()
         scope.launch {
             val result = withContext(Dispatchers.IO) { ConnectionTester.test(endpoint, AndroidHttpTransport()) }
             themedDialog()
-                .setTitle(t("Connection test", "연결 테스트"))
+                .setTitle(t("Connection test"))
                 .setMessage("${endpoint.displayName} (${ConnectionTester.mask(endpoint.apiKey)})\n\n${result.message}")
                 .setPositiveButton("OK", null)
                 .show()
@@ -5585,7 +5582,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
         }
-        column.addView(sectionTitle(t("AI settings", "AI 설정")))
+        column.addView(sectionTitle(t("AI settings")))
 
         val geminiKey = field("Gemini API key", settings.apiKey.orEmpty(), secret = true)
         val geminiModel = field("Gemini model", settings.geminiModel)
@@ -5608,7 +5605,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         val autoTune = CheckBox(this).apply {
             text = t(
                 "Auto-tune CPU/GPU (recommended)",
-                "CPU/GPU 자동 최적화 (권장)",
+                "Automatic CPU/GPU Optimization (Recommended)",
             )
             isChecked = settings.autoTuneLocal
         }
@@ -5625,18 +5622,18 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 "Detected ${topology.cores} CPU cores, ${topology.performanceThreads} performance threads. " +
                     "Auto-tune asks llama.cpp for every GPU layer and uses the performance cores for CPU " +
                     "layers; if the model does not fit, offload is lowered and the largest working value is cached.",
-                "CPU ${topology.cores}코어, 성능 코어 ${topology.performanceThreads}스레드 감지. " +
-                    "자동 최적화는 모든 레이어의 GPU 오프로드를 요청하고 CPU 레이어는 성능 코어로 처리합니다. " +
-                    "모델이 GPU 메모리에 다 들어가지 않으면 오프로드를 낮추고, 성공한 최대값을 캐시합니다.",
+                "Detected a CPU with ${topology.cores} cores, ${topology.performanceThreads} performance threads. " +
+                    "Automatic optimization requests GPU offload for all layers and handles CPU layers on performance cores. " +
+                    "If the model does not fully fit in GPU memory, offload is reduced and the highest successful value is cached.",
             ),
         ))
-        val autoApply = CheckBox(this).apply { text = t("Auto-apply edits", "자동 편집 적용"); isChecked = settings.autoApplyChanges }
-        val webSearch = CheckBox(this).apply { text = t("Web search tool", "웹 검색 도구"); isChecked = settings.webSearchEnabled }
+        val autoApply = CheckBox(this).apply { text = t("Auto-apply edits"); isChecked = settings.autoApplyChanges }
+        val webSearch = CheckBox(this).apply { text = t("Web search tool"); isChecked = settings.webSearchEnabled }
         column.addView(autoApply)
         column.addView(webSearch)
 
         column.addView(Button(this).apply {
-            text = t("Save", "저장")
+            text = t("Save")
             isAllCaps = false
             setOnClickListener {
                 settings.apiKey = geminiKey.second.text.toString().trim().ifBlank { null }
@@ -5654,23 +5651,20 @@ class AiWorkspaceActivity : AppCompatActivity() {
                 settings.webSearchEnabled = webSearch.isChecked
                 engine.reloadConfig()
                 updateModelLabel()
-                Toast.makeText(this@AiWorkspaceActivity, t("Saved", "저장됨"), Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AiWorkspaceActivity, t("Saved"), Toast.LENGTH_SHORT).show()
             }
         })
         column.addView(body(
-            t(
-                "API keys are stored in the app's encrypted preferences and are never written to logs.",
-                "API 키는 앱의 암호화된 저장소에 보관되며 로그에 남기지 않습니다."
-            ),
+            t("API keys are stored in the app's encrypted preferences and are never written to logs."),
         ))
         column.addView(body(
             t(
                 "GPU layers: 99 (or -1) puts every layer the model has on the Vulkan GPU, 0 keeps it on the CPU. " +
                     "A device that cannot hold the model lowers the offload on its own; the layers actually " +
                     "offloaded are reported by llama.cpp in the log.",
-                "GPU 레이어: 99(또는 -1)는 모델의 모든 레이어를 Vulkan GPU에 올리고, 0은 CPU만 사용합니다. " +
-                    "메모리가 부족한 기기에서는 오프로드 수준을 스스로 낮춥니다. 실제로 올라간 레이어 수는 " +
-                    "llama.cpp가 로그에 남깁니다.",
+                "GPU layers: 99 (or -1) offloads all model layers to the Vulkan GPU, and 0 uses CPU only. " +
+                    "On low-memory devices, the offload level lowers itself. The number of layers actually offloaded is " +
+                    "is logged by llama.cpp.",
             ),
         ))
 
@@ -5682,24 +5676,24 @@ class AiWorkspaceActivity : AppCompatActivity() {
             buildRunning = false,
             userMax = 4,
         )
-        column.addView(sectionTitle(t("Resources", "자원")))
+        column.addView(sectionTitle(t("Resources")))
         column.addView(body(
             t(
                 "Free ${mem.availableMb}MB · heap ${(mem.heapUsedFraction * 100).toInt()}% · " +
                     "parallel tasks ≤ ${decision.count} (${decision.reason})",
-                "여유 ${mem.availableMb}MB · 힙 ${(mem.heapUsedFraction * 100).toInt()}% · " +
-                    "병렬 작업 ≤ ${decision.count} (${decision.reason})",
+                "Free ${mem.availableMb}MB · Heap ${(mem.heapUsedFraction * 100).toInt()}% · " +
+                    "Parallel tasks ≤ ${decision.count} (${decision.reason})",
             ),
         ))
 
-        column.addView(sectionTitle(t("Project languages", "프로젝트 언어")))
+        column.addView(sectionTitle(t("Project languages")))
         if (projectDir == null) {
-            column.addView(body(t("No project open.", "열린 프로젝트가 없습니다.")))
+            column.addView(body(t("No project open.")))
         } else {
             val markers = projectDir!!.listFiles()?.map { it.name } ?: emptyList()
             val detected = com.aide.mobilestudio.ai.lang.LanguageRegistry.byProjectFiles(markers)
             if (detected.isEmpty()) {
-                column.addView(body(t("No build/config markers detected.", "빌드·설정 마커를 찾지 못했습니다.")))
+                column.addView(body(t("No build/config markers detected.")))
             } else {
                 for (spec in detected) {
                     val caps = com.aide.mobilestudio.ai.lang.LanguageRegistry.capabilities(spec, com.aide.mobilestudio.ai.lang.PathToolProbe)
@@ -5713,7 +5707,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             }
         }
 
-        column.addView(sectionTitle(t("Language servers (LSP)", "언어 서버 (LSP)")))
+        column.addView(sectionTitle(t("Language servers (LSP)")))
         val lsp = com.aide.mobilestudio.ai.lsp.LspServerRegistry.availability(com.aide.mobilestudio.ai.lang.PathToolProbe)
         val availableCount = lsp.count { it.second }
         for ((spec, available) in lsp) {
@@ -5725,16 +5719,13 @@ class AiWorkspaceActivity : AppCompatActivity() {
             })
         }
         column.addView(body(
-            t(
-                "$availableCount of ${lsp.size} language servers are present on PATH. Others are unavailable.",
-                "${lsp.size}개 중 ${availableCount}개 언어 서버가 PATH에 있습니다. 나머지는 사용할 수 없습니다."
-            ),
+            t("$availableCount of ${lsp.size} language servers are present on PATH. Others are unavailable."),
         ))
 
-        column.addView(sectionTitle(t("MCP servers", "MCP 서버")))
+        column.addView(sectionTitle(t("MCP servers")))
         val mcp = runCatching { engine.mcpServerNames() }.getOrDefault(emptyList())
         if (mcp.isEmpty()) {
-            column.addView(body(t("No MCP servers configured.", "설정된 MCP 서버가 없습니다.")))
+            column.addView(body(t("No MCP servers configured.")))
         } else {
             for (name in mcp) {
                 val row = LinearLayout(this).apply {
@@ -5748,7 +5739,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
                     textSize = 13f
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 })
-                row.addView(AiUiKit.actionChip(this, t("Test", "테스트")) { _ ->
+                row.addView(AiUiKit.actionChip(this, t("Test")) { _ ->
                     scope.launch {
                         val status = engine.testMcpServer(name)
                         themedDialog()
@@ -5758,18 +5749,18 @@ class AiWorkspaceActivity : AppCompatActivity() {
                             .show()
                     }
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) })
-                row.addView(AiUiKit.actionChip(this, t("Delete", "삭제")) { _ ->
+                row.addView(AiUiKit.actionChip(this, t("Delete")) { _ ->
                     engine.removeMcpServer(name)
-                    Toast.makeText(this@AiWorkspaceActivity, t("Removed $name", "$name 삭제됨"), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@AiWorkspaceActivity, t("Removed $name"), Toast.LENGTH_SHORT).show()
                     showTab(Tab.SETTINGS)
                 })
                 column.addView(row)
             }
         }
-        column.addView(AiUiKit.ghostButton(this, t("+ Add MCP server", "+ MCP 서버 추가")) { _ -> promptAddMcp() })
+        column.addView(AiUiKit.ghostButton(this, t("+ Add MCP server")) { _ -> promptAddMcp() })
 
         // Language selection
-        column.addView(sectionTitle(t("Language", "언어")))
+        column.addView(sectionTitle(t("Language")))
         val languages = AppLanguage.supported
         val adapter = android.widget.ArrayAdapter(this, R.layout.spinner_dark_item, languages.map { it.nativeName }.toTypedArray())
         val languageSpinner = androidx.appcompat.widget.AppCompatSpinner(this).apply {
@@ -5801,29 +5792,29 @@ class AiWorkspaceActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(8))
         }
-        val nameField = EditText(this).apply { hint = t("Name (e.g. filesystem)", "이름 (예: filesystem)") }
+        val nameField = EditText(this).apply { hint = t("Name (e.g. filesystem)") }
         val commandField = EditText(this).apply {
-            hint = t("Command (e.g. npx -y @modelcontextprotocol/server-filesystem /sdcard)", "명령 (예: npx -y @modelcontextprotocol/server-filesystem /sdcard)")
+            hint = t("Command (e.g. npx -y @modelcontextprotocol/server-filesystem /sdcard)")
             typeface = Typeface.MONOSPACE
             textSize = StudioUi.TypeSmall
         }
-        column.addView(label(t("Name", "이름")))
+        column.addView(label(t("Name")))
         column.addView(nameField)
-        column.addView(label(t("Command", "명령")))
+        column.addView(label(t("Command")))
         column.addView(commandField)
         themedDialog()
-            .setTitle(t("Add MCP server", "MCP 서버 추가"))
+            .setTitle(t("Add MCP server"))
             .setView(column)
-            .setPositiveButton(t("Add", "추가")) { _, _ ->
+            .setPositiveButton(t("Add")) { _, _ ->
                 val name = nameField.text.toString().trim()
                 val command = commandField.text.toString().trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
                 if (name.isNotEmpty() && command.isNotEmpty()) {
                     engine.addMcpServer(name, command)
-                    Toast.makeText(this, t("Added $name", "$name 추가됨"), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, t("Added $name"), Toast.LENGTH_SHORT).show()
                     showTab(Tab.SETTINGS)
                 }
             }
-            .setNegativeButton(t("Cancel", "취소"), null)
+            .setNegativeButton(t("Cancel"), null)
             .show()
     }
 
@@ -5868,7 +5859,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
             setPadding(dp(8), dp(6), dp(8), dp(6))
         }
         terminalInput = EditText(this).apply {
-            hint = t("Shell command…", "셸 명령…")
+            hint = t("Shell command…")
             setHintTextColor(p.muted)
             setTextColor(p.text)
             textSize = 13f
@@ -5877,7 +5868,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
         }
         row.addView(terminalInput)
         row.addView(Button(this).apply {
-            text = t("Run", "실행")
+            text = t("Run")
             isAllCaps = false
             setOnClickListener { runTerminalCommand() }
         })
@@ -5910,7 +5901,7 @@ class AiWorkspaceActivity : AppCompatActivity() {
      * Translates a string using the centralized AppLanguage system.
      * Supports 30+ languages. English is the fallback.
      */
-    private fun t(en: String, ko: String): String = AppLanguage.text(this, en)
+    private fun t(en: String): String = AppLanguage.text(this, en)
 
     private fun sectionTitle(text: String): View = AiUiKit.sectionHeader(this, text)
 

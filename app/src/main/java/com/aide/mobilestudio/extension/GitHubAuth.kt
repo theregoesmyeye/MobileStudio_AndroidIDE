@@ -63,8 +63,8 @@ object GitHubAuth {
         /** GitHub only returns the `x-oauth-scopes` header for classic tokens. */
         val isClassic: Boolean get() = scopes.isNotBlank()
         fun scopeWarning(): String? = when {
-            !isClassic -> "fine-grained 토큰 — 저장소 생성이 막힐 수 있어 classic 토큰(‘repo’ 권한) 권장"
-            !GitHubAuth.hasRepoScope(scopes) -> "‘repo’ 권한이 없습니다 (현재: $scopes) — 게시 시 실패합니다"
+            !isClassic -> "Fine-grained token — repository creation may be blocked, so a classic token (‘repo’ permission) is recommended"
+            !GitHubAuth.hasRepoScope(scopes) -> "No ‘repo’ permission (current: $scopes) — publishing will fail"
             else -> null
         }
     }
@@ -193,18 +193,18 @@ object GitHubAuth {
     fun loginWithToken(context: Context, token: String, onDone: (Boolean, String) -> Unit) {
         val normalized = normalizeToken(token)
         if (normalized.isBlank()) {
-            onDone(false, "토큰을 붙여넣으세요")
+            onDone(false, "Paste your token")
             return
         }
         Thread {
             val info = validateToken(normalized)
             if (info == null) {
-                onDone(false, "토큰 인증 실패 — 토큰이 만료되었거나 권한이 없습니다")
+                onDone(false, "Token authentication failed — the token has expired or lacks permission")
                 return@Thread
             }
             saveSession(context, normalized, info.login, info.scopes)
             val warning = info.scopeWarning()
-            onDone(true, if (warning != null) "로그인됨: ${info.login} (⚠ $warning)" else "로그인됨: ${info.login}")
+            onDone(true, if (warning != null) "Signed in: ${info.login} (⚠ $warning)" else "Signed in: ${info.login}")
         }.start()
     }
 
@@ -243,12 +243,12 @@ object GitHubAuth {
     ) {
         val client = clientId(activity)
         if (client.isBlank()) {
-            onDone(false, "GitHub OAuth client_id가 설정되지 않았습니다")
+            onDone(false, "GitHub OAuth client_id is not set")
             return
         }
         Thread {
             try {
-                onStatus("기기 코드 요청 중…")
+                onStatus("Requesting device code…")
                 val code = requestDeviceCode(client)
                 activity.runOnUiThread {
                     onCode(code)
@@ -256,15 +256,15 @@ object GitHubAuth {
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(code.verificationUri)))
                     }
                 }
-                onStatus("브라우저에서 코드 ${code.userCode} 를 입력하세요")
+                onStatus("Enter code ${code.userCode} in the browser")
                 pollForToken(activity, client, code, onStatus) { ok, msg, token ->
                     if (ok && token != null) {
                         val login = resolveLogin(token)
                         if (login.isBlank()) {
-                            onDone(false, "로그인 확인 실패 (토큰은 유효하지만 사용자 정보를 가져오지 못했습니다)")
+                            onDone(false, "Sign-in check failed (the token is valid, but user info could not be retrieved)")
                         } else {
                             saveSession(activity, token, login, SCOPE)
-                            onDone(true, "GitHub 로그인됨: $login")
+                            onDone(true, "Signed in to GitHub: $login")
                         }
                     } else {
                         onDone(false, msg)
@@ -272,7 +272,7 @@ object GitHubAuth {
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "startLogin failed", e)
-                onDone(false, "로그인 실패: ${e.message}")
+                onDone(false, "Sign-in failed: ${e.message}")
             }
         }.start()
     }
@@ -280,10 +280,10 @@ object GitHubAuth {
     private fun requestDeviceCode(clientId: String): DeviceCode {
         val body = "client_id=${enc(clientId)}&scope=${enc(SCOPE)}"
         val (code, resp) = postForm(DEVICE_CODE_URL, body)
-        if (code !in 200..299) throw Exception("device code 요청 실패 (HTTP $code): ${resp?.take(120) ?: ""}")
+        if (code !in 200..299) throw Exception("device code request failed (HTTP $code): ${resp?.take(120) ?: ""}")
         val json = JSONObject(resp ?: "{}")
         val deviceCode = json.optString("device_code")
-        if (deviceCode.isBlank()) throw Exception(json.optString("error_description").ifBlank { "device_code 없음" })
+        if (deviceCode.isBlank()) throw Exception(json.optString("error_description").ifBlank { "No device_code" })
         return DeviceCode(
             deviceCode = deviceCode,
             userCode = json.optString("user_code"),
@@ -308,21 +308,21 @@ object GitHubAuth {
             val (http, resp) = try {
                 postForm(TOKEN_URL, body)
             } catch (e: Exception) {
-                onDone(false, "토큰 요청 실패: ${e.message}", null); return
+                onDone(false, "Token request failed: ${e.message}", null); return
             }
             val json = try { JSONObject(resp ?: "{}") } catch (_: Exception) { JSONObject() }
             val token = json.optString("access_token")
-            if (token.isNotBlank()) { onDone(true, "로그인됨", token); return }
+            if (token.isNotBlank()) { onDone(true, "Signed in", token); return }
             when (json.optString("error")) {
                 "authorization_pending" -> Unit
-                "slow_down" -> { interval += 5; onStatus("요청이 느려 대기 시간을 늘립니다…") }
-                "expired_token" -> { onDone(false, "코드가 만료되었습니다 — 다시 시도하세요", null); return }
-                "access_denied" -> { onDone(false, "사용자가 승인을 거부했습니다", null); return }
-                "" -> if (http !in 200..299) { onDone(false, "토큰 요청 실패 (HTTP $http)", null); return }
-                else -> { onDone(false, "로그인 실패: ${json.optString("error_description", json.optString("error"))}", null); return }
+                "slow_down" -> { interval += 5; onStatus("Request is slow, extending the wait…") }
+                "expired_token" -> { onDone(false, "Code expired — try again", null); return }
+                "access_denied" -> { onDone(false, "The user declined approval", null); return }
+                "" -> if (http !in 200..299) { onDone(false, "Token request failed (HTTP $http)", null); return }
+                else -> { onDone(false, "Sign-in failed: ${json.optString("error_description", json.optString("error"))}", null); return }
             }
         }
-        onDone(false, "시간 초과 — 다시 로그인하세요", null)
+        onDone(false, "Timed out — sign in again", null)
     }
 
     /** Resolves the authenticated login for a token (independent of the stored token). */

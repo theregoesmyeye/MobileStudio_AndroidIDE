@@ -19,7 +19,6 @@ import android.widget.Toast
  */
 object ErrorLogDialog {
     fun show(context: Context, title: String, log: String) {
-        val isKo = AppLanguage.isKorean(context)
         val locale = context.resources.configuration.locales[0]
         
         val textView = TextView(context).apply {
@@ -38,11 +37,11 @@ object ErrorLogDialog {
             .setTitle(title)
             .setView(scroll)
             .setCancelable(true)
-            .setNegativeButton(if (isKo) "닫기" else "Close") { d, _ -> d.dismiss() }
-            .setPositiveButton(if (isKo) "모두 복사" else "Copy All") { _, _ ->
+            .setNegativeButton("Close") { d, _ -> d.dismiss() }
+            .setPositiveButton("Copy All") { _, _ ->
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("error log", log))
-                Toast.makeText(context, if (isKo) "복사됨" else "Copied", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
             }
             .create()
             .apply {

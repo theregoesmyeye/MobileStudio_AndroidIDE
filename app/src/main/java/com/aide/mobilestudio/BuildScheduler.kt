@@ -35,7 +35,7 @@ class BuildScheduler(
     @Volatile private var lastFailureMs = 0L
     private val pendingChangedFiles = mutableSetOf<File>()
 
-    // AGP 프로젝트 모델 (빌드 소스 결정에 사용)
+    // AGP project model (used to determine build sources)
     @Volatile var projectModel: AndroidProjectModel? = null
 
     fun attachTo(watcher: FileWatcher, projectDir: File) {

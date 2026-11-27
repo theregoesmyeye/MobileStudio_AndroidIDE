@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.text.Regex
 
 /**
- * 단계별 업그레이드 계획 (트랜잭션 지원, 단계별 적용/롤백 가능).
+ * Step-by-step upgrade plan (transaction support, steps can be applied/rolled back individually).
  */
 class AgpUpgradePlan(
     private val projectDir: File,
@@ -77,44 +77,44 @@ class AgpUpgradePlan(
     }
 
     private fun buildPlan() {
-        // 1. Gradle Wrapper 업그레이드
+        // 1. Upgrade the Gradle Wrapper
         addStep(UpgradeStep(
             id = stepCounter.incrementAndGet(),
-            name = "Gradle Wrapper 업그레이드",
-            description = "gradle-wrapper.properties의 distributionUrl을 ${targetGradleVersion}로 변경",
+            name = "Upgrade Gradle Wrapper",
+            description = "Change distributionUrl in gradle-wrapper.properties to ${targetGradleVersion}",
             type = StepType.GRADLE_WRAPPER,
             execute = { upgradeGradleWrapper() },
             rollback = { rollbackGradleWrapper() },
         ))
 
-        // 2. AGP 버전 업그레이드
+        // 2. Upgrade the AGP version
         addStep(UpgradeStep(
             id = stepCounter.incrementAndGet(),
-            name = "AGP 버전 업그레이드",
-            description = "AGP를 ${targetAgpVersion}로 업그레이드 (libs.versions.toml 및 build.gradle.kts)",
+            name = "Upgrade AGP Version",
+            description = "Upgrade AGP to ${targetAgpVersion} (libs.versions.toml and build.gradle.kts)",
             type = StepType.AGP_VERSION,
             execute = { upgradeAgpVersion() },
             rollback = { rollbackAgpVersion() },
             dependsOn = listOf(1),
         ))
 
-        // 3. Kotlin 플러그인 버전 업그레이드
+        // 3. Upgrade the Kotlin plugin version
         addStep(UpgradeStep(
             id = stepCounter.incrementAndGet(),
-            name = "Kotlin 플러그인 업그레이드",
-            description = "Kotlin 플러그인을 ${targetKotlinVersion}로 업그레이드",
+            name = "Upgrade Kotlin Plugin",
+            description = "Upgrade the Kotlin plugin to ${targetKotlinVersion}",
             type = StepType.KOTLIN_VERSION,
             execute = { upgradeKotlinVersion() },
             rollback = { rollbackKotlinVersion() },
             dependsOn = listOf(1),
         ))
 
-        // 4. libs.versions.toml 동기화
+        // 4. Sync libs.versions.toml
         if (scanResult.usesLibsToml) {
             addStep(UpgradeStep(
                 id = stepCounter.incrementAndGet(),
-                name = "libs.versions.toml 동기화",
-                description = "버전 카탈로그의 AGP, Kotlin, Gradle 버전 동기화",
+                name = "Sync libs.versions.toml",
+                description = "Sync the AGP, Kotlin, and Gradle versions in the version catalog",
                 type = StepType.LIBS_TOML_SYNC,
                 execute = { syncLibsToml() },
                 rollback = { rollbackLibsToml() },
@@ -122,14 +122,14 @@ class AgpUpgradePlan(
             ))
         }
 
-        // 5. NDK/CMake 버전 호환성 확인 및 업데이트
+        // 5. Check and update NDK/CMake version compatibility
         val recommendedNdk = AgpCompatibilityMatrix.getCompatibilityInfo(targetAgpVersion).recommendedNdkVersion
         val recommendedCmake = AgpCompatibilityMatrix.getCompatibilityInfo(targetAgpVersion).recommendedCmakeVersion
         if (scanResult.ndkVersion != recommendedNdk || scanResult.cmakeVersion != recommendedCmake) {
             addStep(UpgradeStep(
                 id = stepCounter.incrementAndGet(),
-                name = "NDK/CMake 버전 업데이트",
-                description = "NDK를 ${recommendedNdk}, CMake를 ${recommendedCmake}로 업데이트",
+                name = "Update NDK/CMake Versions",
+                description = "Update NDK to ${recommendedNdk} and CMake to ${recommendedCmake}",
                 type = StepType.NDK_CMAKE_VERSION,
                 execute = { upgradeNdkCmake() },
                 rollback = { rollbackNdkCmake() },
@@ -138,12 +138,12 @@ class AgpUpgradePlan(
             ))
         }
 
-        // 6. 지원 중단 API 교체
+        // 6. Replace deprecated APIs
         if (scanResult.deprecatedApiUsages.isNotEmpty()) {
             addStep(UpgradeStep(
                 id = stepCounter.incrementAndGet(),
-                name = "지원 중단 API 교체",
-                description = "${scanResult.deprecatedApiUsages.size}개의 지원 중단 API 자동 교체",
+                name = "Replace Deprecated APIs",
+                description = "Automatically replace ${scanResult.deprecatedApiUsages.size} deprecated APIs",
                 type = StepType.API_MIGRATION,
                 execute = { migrateDeprecatedApis() },
                 rollback = { rollbackApiMigration() },
@@ -151,13 +151,13 @@ class AgpUpgradePlan(
             ))
         }
 
-        // 7. namespace 마이그레이션 (AGP 8.0+)
+        // 7. Namespace migration (AGP 8.0+)
         if (targetAgpVersion.startsWith("8.") || targetAgpVersion.startsWith("9.")) {
             if (scanResult.namespace == null) {
                 addStep(UpgradeStep(
                     id = stepCounter.incrementAndGet(),
-                    name = "namespace 선언 추가",
-                    description = "AGP 8.0+ 필수: namespace를 build.gradle.kts에 추가",
+                    name = "Add namespace Declaration",
+                    description = "Required for AGP 8.0+: add namespace to build.gradle.kts",
                     type = StepType.NAMESPACE_MIGRATION,
                     execute = { addNamespace() },
                     rollback = { rollbackNamespace() },
@@ -166,12 +166,12 @@ class AgpUpgradePlan(
             }
         }
 
-        // 8. buildToolsVersion 제거
+        // 8. Remove buildToolsVersion
         if (scanResult.buildToolsVersion != null) {
             addStep(UpgradeStep(
                 id = stepCounter.incrementAndGet(),
-                name = "buildToolsVersion 제거",
-                description = "AGP 8.0+에서 더 이상 필요없는 buildToolsVersion 제거",
+                name = "Remove buildToolsVersion",
+                description = "Remove buildToolsVersion, no longer needed in AGP 8.0+",
                 type = StepType.BUILD_TOOLS_REMOVAL,
                 execute = { removeBuildToolsVersion() },
                 rollback = { rollbackBuildToolsVersion() },
@@ -179,11 +179,11 @@ class AgpUpgradePlan(
             ))
         }
 
-        // 9. 빌드 캐시 정리
+        // 9. Clean the build cache
         addStep(UpgradeStep(
             id = stepCounter.incrementAndGet(),
-            name = "빌드 캐시 정리",
-            description = "Gradle 빌드 캐시 및 프로젝트 .gradle 폴더 정리",
+            name = "Clean Build Cache",
+            description = "Clean the Gradle build cache and the project's .gradle folder",
             type = StepType.BUILD_CACHE_CLEAN,
             execute = { cleanBuildCache() },
             rollback = { StepResult.success("No rollback needed for cache clean") },
@@ -191,11 +191,11 @@ class AgpUpgradePlan(
             dependsOn = listOf(2, 3),
         ))
 
-        // 10. 업그레이드 후 검증
+        // 10. Verify after the upgrade
         addStep(UpgradeStep(
             id = stepCounter.incrementAndGet(),
-            name = "업그레이드 후 검증",
-            description = "./gradlew assembleDebug 실행하여 빌드 성공 확인",
+            name = "Verify After Upgrade",
+            description = "Run ./gradlew assembleDebug to verify the build succeeds",
             type = StepType.POST_UPGRADE_CHECK,
             execute = { runPostUpgradeChecks() },
             rollback = { StepResult.success("No rollback needed for verification") },
@@ -209,13 +209,13 @@ class AgpUpgradePlan(
     }
 
     /**
-     * 전체 계획 실행 (단계별, 트랜잭션).
+     * Executes the full plan (step by step, transactional).
      */
     fun executeAll(onProgress: (UpgradeStep, StepResult) -> Unit): PlanResult {
         val completed = mutableListOf<UpgradeStep>()
 
         for (step in steps) {
-            // 의존성 확인
+            // Check dependencies
             val depsMet = step.dependsOn.all { depId ->
                 steps.find { it.id == depId }?.status == StepStatus.COMPLETED
             }
@@ -257,7 +257,7 @@ class AgpUpgradePlan(
     }
 
     /**
-     * 특정 단계부터 롤백.
+     * Rolls back from a specific step.
      */
     fun rollbackFrom(stepId: Int, onProgress: (UpgradeStep, StepResult) -> Unit): List<StepResult> {
         val results = mutableListOf<StepResult>()
@@ -287,7 +287,7 @@ class AgpUpgradePlan(
     }
 
     /**
-     * 전체 롤백.
+     * Full rollback.
      */
     fun rollbackAll(onProgress: (UpgradeStep, StepResult) -> Unit): List<StepResult> {
         return rollbackFrom(1, onProgress)
@@ -326,7 +326,7 @@ class AgpUpgradePlan(
     }
 
     private fun rollbackGradleWrapper(): StepResult {
-        // 백업에서 복원은 executor에서 처리
+        // Restoring from backup is handled by the executor
         return StepResult.success("Rollback handled by executor")
     }
 
@@ -334,7 +334,7 @@ class AgpUpgradePlan(
         val changedFiles = mutableListOf<File>()
         val backupFiles = mutableMapOf<File, String>()
 
-        // libs.versions.toml 업데이트
+        // Update libs.versions.toml
         scanResult.libsTomlPath?.let { file ->
             if (file.exists()) {
                 backupFiles[file] = file.readText()
@@ -348,19 +348,19 @@ class AgpUpgradePlan(
             }
         }
 
-        // 모듈 build.gradle.kts 업데이트
+        // Update module build.gradle.kts
         for (file in scanResult.moduleBuildGradlePaths) {
             if (file.exists()) {
                 backupFiles[file] = file.readText()
                 var content = file.readText()
                 
-                // id("com.android.application") version "x.y.z" 패턴
+                // id("com.android.application") version "x.y.z" pattern
                 content = content.replace(
                     Regex("(id\\s*[(\"']com\\.android\\.(?:application|library)[\")']\\s*(?:version\\s*)?[(\")'][^\"']*([\")'])"),
                     "\$1$targetAgpVersion\$2"
                 )
                 
-                // classpath "com.android.tools.build:gradle:x.y.z" 패턴
+                // classpath "com.android.tools.build:gradle:x.y.z" pattern
                 content = content.replace(
                     Regex("classpath.*gradle:.*['\"][^'\"]*['\"]"),
                     "classpath 'com.android.tools.build:gradle:$targetAgpVersion'"
@@ -371,7 +371,7 @@ class AgpUpgradePlan(
             }
         }
 
-        // settings.gradle.kts 업데이트
+        // Update settings.gradle.kts
         scanResult.settingsGradlePath?.let { file ->
             if (file.exists()) {
                 backupFiles[file] = file.readText()
@@ -400,7 +400,7 @@ class AgpUpgradePlan(
         val changedFiles = mutableListOf<File>()
         val backupFiles = mutableMapOf<File, String>()
 
-        // libs.versions.toml 업데이트
+        // Update libs.versions.toml
         scanResult.libsTomlPath?.let { file ->
             if (file.exists()) {
                 backupFiles[file] = file.readText()
@@ -414,7 +414,7 @@ class AgpUpgradePlan(
             }
         }
 
-        // 모듈 build.gradle.kts 업데이트
+        // Update module build.gradle.kts
         for (file in scanResult.moduleBuildGradlePaths) {
             if (file.exists()) {
                 backupFiles[file] = file.readText()
@@ -448,19 +448,19 @@ class AgpUpgradePlan(
                 backupFiles[file] = file.readText()
                 var content = file.readText()
 
-                // AGP 버전
+                // AGP version
                 content = content.replace(
                     Regex("(?m)^(\\s*agp\\s*=\\s*\")[^\"]*(\")"),
                     "\$1$targetAgpVersion\$2"
                 )
 
-                // Kotlin 버전
+                // Kotlin version
                 content = content.replace(
                     Regex("(?m)^(\\s*kotlin\\s*=\\s*\")[^\"]*(\")"),
                     "\$1$targetKotlinVersion\$2"
                 )
 
-                // Gradle 버전 (있는 경우)
+                // Gradle version (if present)
                 val gradleVer = targetGradleVersion.removePrefix("gradle-")
                 content = content.replace(
                     Regex("(?m)^(\\s*gradle\\s*=\\s*\")[^\"]*(\")"),
@@ -495,7 +495,7 @@ class AgpUpgradePlan(
                 backupFiles[file] = file.readText()
                 var content = file.readText()
 
-                // NDK 버전
+                // NDK version
                 content = content.replace(
                     Regex("ndkVersion\\s*=\\s*\"[^\"]+\""),
                     "ndkVersion = \"$recommendedNdk\""
@@ -505,7 +505,7 @@ class AgpUpgradePlan(
                     "ndkVersion \"$recommendedNdk\""
                 )
 
-                // CMake 버전
+                // CMake version
                 content = content.replace(
                     Regex("cmake\\s*\\{\\s*version\\s+\"[^\"]+\""),
                     "cmake { version = \"$recommendedCmake\""
@@ -557,7 +557,7 @@ class AgpUpgradePlan(
                 modified = true
             }
 
-            // buildToolsVersion 제거
+            // Remove buildToolsVersion
             if (usage.api.contains("buildToolsVersion")) {
                 content = content.replace(Regex("buildToolsVersion\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
@@ -575,25 +575,25 @@ class AgpUpgradePlan(
                 modified = true
             }
 
-            // android.enableR8 제거
+            // Remove android.enableR8
             if (usage.api.contains("enableR8")) {
                 content = content.replace(Regex("android\\.enableR8\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
             }
 
-            // android.enableD8 제거
+            // Remove android.enableD8
             if (usage.api.contains("enableD8")) {
                 content = content.replace(Regex("android\\.enableD8\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
             }
 
-            // android.useAndroidX 제거
+            // Remove android.useAndroidX
             if (usage.api.contains("useAndroidX")) {
                 content = content.replace(Regex("android\\.useAndroidX\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
             }
 
-            // android.enableJetifier 제거
+            // Remove android.enableJetifier
             if (usage.api.contains("enableJetifier")) {
                 content = content.replace(Regex("android\\.enableJetifier\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
@@ -632,7 +632,7 @@ class AgpUpgradePlan(
         val changedFiles = mutableListOf<File>()
         val backupFiles = mutableMapOf<File, String>()
 
-        // applicationId로부터 namespace 유추
+        // Infer namespace from applicationId
         var namespace = scanResult.namespace
         if (namespace == null) {
             for (file in scanResult.moduleBuildGradlePaths) {
@@ -651,7 +651,7 @@ class AgpUpgradePlan(
                     backupFiles[file] = file.readText()
                     var content = file.readText()
                     
-                    // android { } 블록 내에 namespace 추가
+                    // Add namespace inside the android { } block
                     if (!content.contains("namespace")) {
                         content = content.replace(
                             Regex("(android\\s*\\{)"),
@@ -705,15 +705,15 @@ class AgpUpgradePlan(
     private fun cleanBuildCache(): StepResult {
         val cleaned = mutableListOf<String>()
         
-        // 프로젝트 .gradle 폴더
+        // Project .gradle folder
         val projectGradle = File(projectDir, ".gradle")
         if (projectGradle.exists()) {
             projectGradle.deleteRecursively()
             cleaned.add("Project .gradle cache")
         }
 
-        // Gradle 사용자 홈 캐시 (선택적)
-        // BuildToolchain.gradleUserHome(context) 사용 권장
+        // Gradle user home cache (optional)
+        // Prefer using BuildToolchain.gradleUserHome(context)
 
         return StepResult.success(
             "Build cache cleaned: ${cleaned.joinToString(", ")}",
@@ -723,8 +723,8 @@ class AgpUpgradePlan(
     }
 
     private fun runPostUpgradeChecks(): StepResult {
-        // 실제로는 GradleRunner를 통해 ./gradlew assembleDebug 실행
-        // 여기서는 시뮬레이션
+        // In practice, run ./gradlew assembleDebug via GradleRunner
+        // Simulated here
         return StepResult.success(
             "Post-upgrade check: Run ./gradlew assembleDebug manually to verify",
             emptyList(),

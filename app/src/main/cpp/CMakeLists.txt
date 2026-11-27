@@ -43,7 +43,7 @@ if(MOBILESTUDIO_BUILD_LLAMA AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp/CM
     # on this build host. Keep Vulkan GPU + CPU; disabling Hexagon lets the
     # core native libraries (gradle_exec etc.) build without the SDK.
     set(GGML_HEXAGON OFF CACHE BOOL "Enable Hexagon NPU backend" FORCE)
-    set(HEXAGON_SDK_ROOT "/home/limsemin/다운로드/Hexagon_SDK_Linux_6.7.0/Hexagon_SDK/6.7.0.0" CACHE PATH "Hexagon SDK root directory" FORCE)
+    set(HEXAGON_SDK_ROOT "/home/limsemin/Downloads/Hexagon_SDK_Linux_6.7.0/Hexagon_SDK/6.7.0.0" CACHE PATH "Hexagon SDK root directory" FORCE)
 set(HEXAGON_TOOLS_ROOT "${HEXAGON_SDK_ROOT}/tools/HEXAGON_Tools/21.0.04" CACHE PATH "Hexagon tools root" FORCE)
 # PREBUILT_LIB_DIR is referenced by hexagon_fun.cmake string(FIND ...) before
 # build_htp_skel sets it; pre-define to avoid CMake 3.22 string() errors.

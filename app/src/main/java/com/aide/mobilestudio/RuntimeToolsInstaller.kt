@@ -24,20 +24,20 @@ object RuntimeToolsInstaller {
     )
 
     val ALL_TOOLS = mapOf(
-        "tree" to ToolInfo("tree", "디렉토리 구조 표시", listOf("tree")),
-        "jsonpp" to ToolInfo("jsonpp", "JSON 프리티프린터", listOf("jsonpp")),
-        "watch" to ToolInfo("watch", "명령어 반복 실행", listOf("watch")),
-        "b64" to ToolInfo("b64", "Base64 인코더/디코더", listOf("b64")),
-        "urlcodec" to ToolInfo("urlcodec", "URL 인코더/디코더", listOf("urlcodec")),
-        "hexview" to ToolInfo("hexview", "헥스 뷰어", listOf("hexview")),
-        "seq" to ToolInfo("seq", "숫자 시퀀스 생성", listOf("seq")),
-        "realpath" to ToolInfo("realpath", "절대 경로 해석", listOf("realpath")),
-        "nano" to ToolInfo("nano", "텍스트 편집기", listOf("nano"), isStatic = false),
-        "less" to ToolInfo("less", "페이저", listOf("less"), isStatic = false),
-        "jq" to ToolInfo("jq", "JSON 프로세서", listOf("jq"), isStatic = false),
-        "htop" to ToolInfo("htop", "프로세스 뷰어", listOf("htop"), isStatic = false),
-        "file" to ToolInfo("file", "파일 타입 감지", listOf("file"), isStatic = false),
-        "strace" to ToolInfo("strace", "시스템콜 추적", listOf("strace"), isStatic = false)
+        "tree" to ToolInfo("tree", "Show Directory Structure", listOf("tree")),
+        "jsonpp" to ToolInfo("jsonpp", "JSON Pretty Printer", listOf("jsonpp")),
+        "watch" to ToolInfo("watch", "Repeat Command", listOf("watch")),
+        "b64" to ToolInfo("b64", "Base64 Encoder/Decoder", listOf("b64")),
+        "urlcodec" to ToolInfo("urlcodec", "URL Encoder/Decoder", listOf("urlcodec")),
+        "hexview" to ToolInfo("hexview", "Hex Viewer", listOf("hexview")),
+        "seq" to ToolInfo("seq", "Generate Number Sequence", listOf("seq")),
+        "realpath" to ToolInfo("realpath", "Resolve Absolute Path", listOf("realpath")),
+        "nano" to ToolInfo("nano", "Text Editor", listOf("nano"), isStatic = false),
+        "less" to ToolInfo("less", "Pager", listOf("less"), isStatic = false),
+        "jq" to ToolInfo("jq", "JSON Processor", listOf("jq"), isStatic = false),
+        "htop" to ToolInfo("htop", "Process Viewer", listOf("htop"), isStatic = false),
+        "file" to ToolInfo("file", "Detect File Type", listOf("file"), isStatic = false),
+        "strace" to ToolInfo("strace", "Trace System Calls", listOf("strace"), isStatic = false)
     )
 
     // Legacy tools (from assets)

@@ -92,7 +92,7 @@ class ToolchainManager(private val context: Context) {
         )
 
         /**
-         * NDK 버전에 맞는 CMake 버전 반환 — the newest CMake known to the
+         * Returns the CMake version matching the NDK version — the newest CMake known to the
          * dynamic catalog (process-wide memo), falling back to the bundled
          * legacy port when the catalog has not been loaded yet.
          */

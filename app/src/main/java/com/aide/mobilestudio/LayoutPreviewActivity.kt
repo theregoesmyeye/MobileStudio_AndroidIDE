@@ -56,12 +56,12 @@ import java.io.File
 import java.io.StringReader
 
 /**
- * LayoutPreviewActivity — 통합 XML 미리보기 & 편집기
+ * LayoutPreviewActivity — unified XML preview & editor
  *
- * - 미리보기: XML을 실제 안드로이드 위젯으로 렌더링(실시간) + LayoutLib 고화질 렌더(백그라운드)
- * - 배경: assets/smartphone.png (사용자가 만든 핸드폰 사진) 을 폰 프레임으로 사용
- * - 연필 아이콘: 인터랙티브 편집 모드 전환 (위젯 이동/크기 조절/롱클릭 메뉴)
- * - Output 탭: LayoutLib 실행 로그 + Copy All 버튼
+ * - Preview: renders XML as real Android widgets (live) + high-quality LayoutLib rendering (background)
+ * - Background: assets/smartphone.png (a phone photo the user made) used as the phone frame
+ * - Pencil icon: switches to interactive edit mode (move/resize widgets, long-press menu)
+ * - Output tab: LayoutLib run log + Copy All button
  */
 class LayoutPreviewActivity : AppCompatActivity() {
 
@@ -88,7 +88,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
         }
     }
 
-    // --- XML 노드 모델 ---
+    // --- XML node model ---
     private class XmlNode(
         var tagName: String,
         val attrs: LinkedHashMap<String, String> = LinkedHashMap(),
@@ -97,7 +97,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
         var parent: XmlNode? = null
         var view: View? = null // Holds the rendered view for real-time updates
         var rect = Rect()
-        // 자연 크기 (스케일 없이 measure된 크기) — 체크박스 등 scaleX/Y로 resize할 때 기준
+        // Natural size (size measured without scaling) — baseline for resizing with scaleX/Y, e.g. checkboxes
         var naturalW = 0
         var naturalH = 0
         val isLayout: Boolean get() = CONTAINER_TAGS.contains(tagName)
@@ -196,7 +196,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
     private lateinit var phoneFrame: android.graphics.Bitmap
     private var widgetHost: FrameLayout? = null
 
-    // --- 비주얼 편집기 상태 ---
+    // --- Visual editor state ---
     private val undoStack = ArrayDeque<String>()
     private val redoStack = ArrayDeque<String>()
     private var suppressFileObserver = false
@@ -209,7 +209,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
     private var phoneScreenWidth = 0f
     private var phoneScreenHeight = 0f
 
-    // --- 고급 프리뷰 상태 ---
+    // --- Advanced preview state ---
     private var isDarkTheme = true
     private var deviceSize = "phone" // phone, tablet, foldable
     private var liveSyncEnabled = true
@@ -228,7 +228,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             return
         }
 
-        // 프로젝트 minSdkVersion 읽기
+        // Read project minSdkVersion
         minSdkVersion = readMinSdkVersion(targetFile)
 
         when (file.extension.lowercase()) {
@@ -255,8 +255,8 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     /**
-     * 기기 스킨에 따라 전화기 프레임 이미지를 로드.
-     * assets/ 에 없는 스킨은 기본 빈 비트맵 사용.
+     * Loads the phone frame image for the device skin.
+     * Skins not present in assets/ use a default blank bitmap.
      */
     private fun loadPhoneFrameForSkin() {
         val assetName = when (deviceSkin) {
@@ -279,7 +279,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 메인 UI
+    // Main UI
     // =========================================================================
 
     private fun buildUI() {
@@ -288,7 +288,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             setBackgroundColor("#1E2227".toColorInt())
         }
 
-        // --- 상단 바 ---
+        // --- Top bar ---
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -303,7 +303,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             })
 
-            // 연필 아이콘 (편집 모드 토글)
+            // Pencil icon (edit mode toggle)
             editToggleBtn = ImageButton(this@LayoutPreviewActivity).apply {
                 setImageResource(android.R.drawable.ic_menu_edit)
                 setBackgroundColor(Color.TRANSPARENT)
@@ -320,7 +320,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 setOnClickListener { saveXml() }
             })
 
-            // 테마 토글 (라이트/다크)
+            // Theme toggle (light/dark)
             addView(Button(this@LayoutPreviewActivity).apply {
                 text = if (isDarkTheme) "🌙 Dark" else "☀️ Light"
                 textSize = 11f
@@ -335,7 +335,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 }
             })
 
-            // 디바이스 크기 선택
+            // Device size selection
             addView(Button(this@LayoutPreviewActivity).apply {
                 text = when (deviceSize) {
                     "phone" -> "📱 Phone"
@@ -364,7 +364,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 }
             })
 
-            // 템플릿 갤러리 (XML 몰라도 쉽게 레이아웃 생성)
+            // Template gallery (create layouts easily without knowing XML)
             addView(Button(this@LayoutPreviewActivity).apply {
                 text = "🎨 Templates"
                 textSize = 11f
@@ -374,7 +374,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 setOnClickListener { showTemplateGallery() }
             })
 
-            // 레이아웃 변형 (Variants: land, night, etc.)
+            // Layout variants (Variants: land, night, etc.)
             addView(Button(this@LayoutPreviewActivity).apply {
                 text = "🔀 Variants"
                 textSize = 11f
@@ -384,7 +384,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 setOnClickListener { showLayoutVariantsDialog() }
             })
 
-            // 라이브 싱크 토글 (소스 ↔ 디자인 실시간 동기화)
+            // Live sync toggle (real-time source ↔ design sync)
             addView(Button(this@LayoutPreviewActivity).apply {
                 text = if (liveSyncEnabled) "🔄 Sync On" else "🔄 Sync Off"
                 textSize = 11f
@@ -395,15 +395,13 @@ class LayoutPreviewActivity : AppCompatActivity() {
                     liveSyncEnabled = !liveSyncEnabled
                     text = if (liveSyncEnabled) "🔄 Sync On" else "🔄 Sync Off"
                     setBackgroundColor(if (liveSyncEnabled) 0xFF1A5C3A.toInt() else 0xFF2B3140.toInt())
-                    val isKo = AppLanguage.isKorean(this@LayoutPreviewActivity)
                     Toast.makeText(this@LayoutPreviewActivity,
-                        if (isKo) "라이브 싱크 ${if (liveSyncEnabled) "켜짐" else "꺼짐"}"
-                        else "Live Sync ${if (liveSyncEnabled) "On" else "Off"}",
+                        "Live Sync ${if (liveSyncEnabled) "On" else "Off"}",
                         Toast.LENGTH_SHORT).show()
                 }
             })
 
-            // 수동 싱크 버튼 (소스 → 디자인)
+            // Manual sync button (source → design)
             addView(Button(this@LayoutPreviewActivity).apply {
                 text = "↻ Sync → Design"
                 textSize = 11f
@@ -413,7 +411,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 setOnClickListener { syncSourceToDesign() }
             })
 
-            // 화면 회전 토글
+            // Screen rotation toggle
             addView(Button(this@LayoutPreviewActivity).apply {
                 text = if (isLandscape) "🔁 Landscape" else "🔁 Portrait"
                 textSize = 11f
@@ -425,10 +423,8 @@ class LayoutPreviewActivity : AppCompatActivity() {
                     text = if (isLandscape) "🔁 Landscape" else "🔁 Portrait"
                     renderDesign()
                     refreshWidgetPreview()
-                    val isKo = AppLanguage.isKorean(this@LayoutPreviewActivity)
                     Toast.makeText(this@LayoutPreviewActivity,
-                        if (isKo) "회전: ${if (isLandscape) "가로" else "세로"}"
-                        else "Rotation: ${if (isLandscape) "Landscape" else "Portrait"}",
+                        "Rotation: ${if (isLandscape) "Landscape" else "Portrait"}",
                         Toast.LENGTH_SHORT).show()
                 }
             })
@@ -469,7 +465,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 }
             })
 
-            // 기기 스킨 선택기 (Pixel, Galaxy, iPhone, Generic)
+            // Device skin picker (Pixel, Galaxy, iPhone, Generic)
             addView(Button(this@LayoutPreviewActivity).apply {
                 text = when (deviceSkin) {
                     "pixel" -> "📱 Pixel"
@@ -497,14 +493,13 @@ class LayoutPreviewActivity : AppCompatActivity() {
                     loadPhoneFrameForSkin()
                     renderDesign()
                     refreshWidgetPreview()
-                    val isKo2 = AppLanguage.isKorean(this@LayoutPreviewActivity)
                     Toast.makeText(this@LayoutPreviewActivity,
-                        if (isKo2) "기기: ${deviceSkin}" else "Device: $deviceSkin",
+                        "Device: $deviceSkin",
                         Toast.LENGTH_SHORT).show()
                 }
             })
 
-            // 테마 편집기 (primary/background/surface 색상 편집)
+            // Theme editor (edit primary/background/surface colors)
             addView(Button(this@LayoutPreviewActivity).apply {
                 text = "🎨 Theme"
                 textSize = 11f
@@ -516,7 +511,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
         }
         root.addView(topBar)
 
-        // --- 탭 바 (Design, Source, Output) ---
+        // --- Tab bar (Design, Source, Output) ---
         val tabBar = LinearLayout(this).apply { setBackgroundColor("#1B1F24".toColorInt()) }
         val tabs = listOf("Design", "Source", "Output").mapIndexed { i, label ->
             TextView(this).apply {
@@ -528,7 +523,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
         }
         root.addView(tabBar)
 
-        // --- 편집 툴바 (편집 모드에서만 표시) ---
+        // --- Edit toolbar (shown only in edit mode) ---
         editToolbar = LinearLayout(this).apply {
             tag = "edit_toolbar"
             orientation = LinearLayout.HORIZONTAL
@@ -564,21 +559,21 @@ class LayoutPreviewActivity : AppCompatActivity() {
 
             addView(makeToolButton("Fit") { designCanvas?.resetView() }, LinearLayout.LayoutParams(-2, -2))
 
-            // 디자인 → 소스 싱크 버튼
+            // Design → source sync button
             addView(makeToolButton("↻ → Source") { syncDesignToSource() }, LinearLayout.LayoutParams(-2, -2))
         }
         root.addView(editToolbar)
 
-        // --- 메인 콘텐츠 영역 ---
+        // --- Main content area ---
         mainContainer = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         }
 
-        // 1. Design 패널 (smartphone.png 배경 + 실제 위젯 프리뷰 + 편집 캔버스)
+        // 1. Design panel (smartphone.png background + real widget preview + edit canvas)
         val designPanel = buildDesignPanel()
         mainContainer.addView(designPanel)
 
-        // 2. 소스 코드 뷰어
+        // 2. Source code viewer
         val sourceView = ScrollView(this).apply {
             tag = "source_scroll"
             visibility = View.GONE
@@ -590,12 +585,12 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 setPadding(dp(16), dp(12), dp(16), dp(12))
                 setTextIsSelectable(true)
             }
-            // 라이브 싱크: 소스 편집 시 디자인에 실시간 반영
+            // Live sync: reflect source edits in the design in real time
             sourceText.addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                     if (liveSyncEnabled) {
-                        // 디바운싱 없이 즉시 반영 (작은 파일에 적합)
+                        // Reflect immediately without debouncing (suitable for small files)
                         sourceText.postDelayed({ syncSourceToDesign() }, 500)
                     }
                 }
@@ -605,24 +600,24 @@ class LayoutPreviewActivity : AppCompatActivity() {
         }
         mainContainer.addView(sourceView)
 
-        // 3. 출력 로그 (Copy All 버튼 포함)
+        // 3. Output log (includes Copy All button)
         val outputScroll = buildOutputPanel()
         mainContainer.addView(outputScroll)
 
         root.addView(mainContainer)
         setContentView(root)
 
-        // Design 탭 활성화
+        // Activate Design tab
         switchTab(0)
-        // 원본 파일 소스를 로드해두기 (전체 저장 용)
+        // Preload the original file source (for saving the whole file)
         loadXmlToNodes()
     }
 
     /**
-     * Design 탭 패널: smartphone.png 폰 프레임 위에
-     *  - 보기 모드: 실제 위젯 렌더링 (widgetHost) 또는 LayoutLib 렌더 이미지
-     *  - 편집 모드: 프리뷰 유지 + DesignCanvas 오버레이 (선택/리사이즈/회전/줌)
-     *  - 하단: 위젯 팔레트 (편집 모드에서 표시)
+     * Design tab panel: on top of the smartphone.png phone frame
+     *  - View mode: real widget rendering (widgetHost) or the LayoutLib rendered image
+     *  - Edit mode: preview kept + DesignCanvas overlay (select/resize/rotate/zoom)
+     *  - Bottom: widget palette (shown in edit mode)
      */
     private fun buildDesignPanel(): View {
         val dPanel = LinearLayout(this).apply {
@@ -631,22 +626,22 @@ class LayoutPreviewActivity : AppCompatActivity() {
             setBackgroundColor("#0F1218".toColorInt())
         }
 
-        // 왼쪽: 노드 트리 (컴포넌트 트리)
+        // Left: node tree (component tree)
         val nodeTree = buildNodeTreePanel()
         dPanel.addView(nodeTree, LinearLayout.LayoutParams(dp(220), -1))
 
-        // 오른쪽: 디자인 캔버스 + 프리뷰
+        // Right: design canvas + preview
         val designArea = FrameLayout(this).apply {
             setBackgroundColor("#0F1218".toColorInt())
 
-            // 편집 캔버스 (스마트폰 화면 영역에 정렬, 투명 배경)
+            // Edit canvas (aligned to the smartphone screen area, transparent background)
             designCanvas = DesignCanvas(this@LayoutPreviewActivity).apply {
                 visibility = View.GONE
                 onNodeLongPressed = { showNodeMenu(it) }
                 onGeometryCommitted = { commitNodeGeometry(it) }
             }
 
-            // 프리뷰 (smartphone.png + 실제 위젯 + LayoutLib 이미지)
+            // Preview (smartphone.png + real widgets + LayoutLib image)
             val screenArea = buildScreenArea(
                 this@LayoutPreviewActivity.targetFile ?: return@apply, designCanvas
             )
@@ -655,7 +650,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             ))
 
-            // 하단 위젯 팔레트 (편집 모드에서만 표시)
+            // Bottom widget palette (shown only in edit mode)
             widgetPalette = buildWidgetPalette().apply { visibility = View.GONE }
             addView(widgetPalette, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -669,8 +664,8 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     /**
-     * 노드 트리 패널 (Android Studio Component Tree 스타일).
-     * XML 계층 구조를 트리로 표시하고, 항목 클릭 시 해당 노드를 선택/하이라이트.
+     * Node tree panel (Android Studio Component Tree style).
+     * Shows the XML hierarchy as a tree; clicking an item selects/highlights the corresponding node.
      */
     private fun buildNodeTreePanel(): View {
         val container = LinearLayout(this).apply {
@@ -678,7 +673,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             setBackgroundColor("#161A20".toColorInt())
         }
 
-        // 헤더
+        // Header
         container.addView(TextView(this).apply {
             text = "Component Tree"
             textSize = 13f
@@ -688,7 +683,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             setBackgroundColor("#21252B".toColorInt())
         })
 
-        // 트리 스크롤
+        // Tree scroll
         val treeScroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
             setBackgroundColor("#161A20".toColorInt())
@@ -699,7 +694,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
         treeScroll.addView(treeRoot)
         container.addView(treeScroll)
 
-        // 리프레시 버튼
+        // Refresh button
         container.addView(Button(this).apply {
             text = "Refresh Tree"
             textSize = 11f
@@ -713,7 +708,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             setOnClickListener { refreshNodeTree(treeRoot) }
         })
 
-        // 초기 렌더링
+        // Initial rendering
         refreshNodeTree(treeRoot)
 
         return container
@@ -735,7 +730,6 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     private fun addNodeTreeItems(parent: LinearLayout, node: XmlNode, depth: Int) {
-        val isKo = AppLanguage.isKorean(this)
         val isSelected = selectedNode == node
 
         val row = LinearLayout(this).apply {
@@ -746,12 +740,11 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 selectedNode = node
                 designCanvas.select(node)
                 refreshNodeTree(parent)
-                val isKo2 = AppLanguage.isKorean(this@LayoutPreviewActivity)
                 Toast.makeText(this@LayoutPreviewActivity, "<${node.tagName}> selected", Toast.LENGTH_SHORT).show()
             }
         }
 
-        // 깊이 인디케이터
+        // Depth indicator
         if (depth > 0) {
             row.addView(View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(4), dp(4))
@@ -759,7 +752,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             })
         }
 
-        // 아이콘 + 태그명
+        // Icon + tag name
         val icon = if (node.isLayout) "▭" else "○"
         row.addView(TextView(this).apply {
             text = icon
@@ -776,22 +769,22 @@ class LayoutPreviewActivity : AppCompatActivity() {
 
         parent.addView(row)
 
-        // 자식 노드 재귀
+        // Recurse into child nodes
         node.children.forEach { child ->
             addNodeTreeItems(parent, child, depth + 1)
         }
     }
 
     /**
-     * smartphone.png 의 화면 영역(비율 유지)을 계산하고 그 위에 실제 위젯 프리뷰를 배치한다.
-     * 편집 캔버스는 프리뷰 위 오버레이로 같은 화면 영역에 정렬된다.
+     * Computes the screen area of smartphone.png (preserving aspect ratio) and places the real widget preview on top of it.
+     * The edit canvas is aligned to the same screen area as an overlay above the preview.
      */
     private fun buildScreenArea(file: File, canvas: DesignCanvas): View {
         val wrapper = FrameLayout(this).apply {
             setBackgroundColor("#0F1218".toColorInt())
         }
 
-        // 폰 프레임 이미지 (비율 유지, 중앙 정렬)
+        // Phone frame image (keep aspect ratio, center-aligned)
         val imgW = phoneFrame.width.toFloat()
         val imgH = phoneFrame.height.toFloat()
 
@@ -813,7 +806,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 phoneW.toInt(), phoneH.toInt(), Gravity.TOP or Gravity.LEFT
             ).apply { setMargins(left.toInt(), top.toInt(), 0, 0) })
 
-            // 화면 영역 (상단 노치/하단 내비 여백)
+            // Screen area (top notch / bottom nav margins)
             val statusBarH = (32f * resources.displayMetrics.density)
             val navBarH = (42f * resources.displayMetrics.density)
             val screenW = phoneW
@@ -829,7 +822,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             ))
 
-            // LayoutLib 렌더 이미지 (성공 시 덮어씀)
+            // LayoutLib rendered image (overwrites on success)
             previewImage = ImageView(this@LayoutPreviewActivity).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 visibility = View.GONE
@@ -844,7 +837,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 screenW.toInt(), screenH.toInt(), Gravity.TOP or Gravity.LEFT
             ).apply { setMargins(screenLeft.toInt(), screenTop.toInt(), 0, 0) })
 
-            // 편집 캔버스: 프리뷰와 동일한 화면 영역에 오버레이
+            // Edit canvas: overlay on the same screen area as the preview
             wrapper.addView(canvas, FrameLayout.LayoutParams(
                 screenW.toInt(), screenH.toInt(), Gravity.TOP or Gravity.LEFT
             ).apply { setMargins(screenLeft.toInt(), screenTop.toInt(), 0, 0) })
@@ -862,7 +855,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
         editToggleBtn.setColorFilter(if (isEditMode) "#4F8EF7".toColorInt() else Color.WHITE)
 
         if (isEditMode) {
-            // 편집 모드 활성화
+            // Enable edit mode
             previewImage.visibility = View.GONE
             designCanvas.visibility = View.VISIBLE
             widgetPalette?.visibility = View.VISIBLE
@@ -872,16 +865,16 @@ class LayoutPreviewActivity : AppCompatActivity() {
             refreshWidgetPreview() 
             startFileObserver()
         } else {
-            // 편집 모드 비활성화 (미리보기 모드)
+            // Disable edit mode (preview mode)
             designCanvas.visibility = View.GONE
             widgetPalette?.visibility = View.GONE
             editToolbar?.visibility = View.GONE
             stopFileObserver()
             
-            // 최신 상태로 고화질 미리보기 요청
+            // Request high-quality preview with the latest state
             renderLayoutLibInBackground()
             
-            // 고화질 이미지가 없으면 경량 미리보기를 유지
+            // Keep the lightweight preview if no high-quality image is available
             if (hasRenderedBitmap && previewImage.drawable != null) {
                 previewImage.visibility = View.VISIBLE
                 widgetHost?.findViewById<ScrollView>(R.id.widget_scroll)?.visibility = View.GONE
@@ -903,18 +896,18 @@ class LayoutPreviewActivity : AppCompatActivity() {
         outputScroll?.visibility = if (index == 2) View.VISIBLE else View.GONE
 
         if (index == 0) {
-            // Design 탭으로 돌아올 때 소스 수정사항 반영 (Source → Design)
+            // Reflect source changes when returning to the Design tab (Source → Design)
             loadXmlToNodes()
             renderDesign()
             refreshWidgetPreview()
         } else if (index == 1) {
-            // Source 탭으로 갈 때 현재 디자인 상태 반영 (Design → Source)
+            // Reflect the current design state when going to the Source tab (Design → Source)
             val currentRoot = rootNode
             val currentXml = if (currentRoot != null) buildXmlFromNodes(currentRoot, 0) else targetFile?.readText() ?: ""
             applyXmlSyntaxHighlighting(sourceText, currentXml)
         }
 
-        // 탭 버튼 스타일 업데이트
+        // Update tab button styles
         val tabBar = (mainContainer.parent as? LinearLayout)?.getChildAt(1) as? LinearLayout
         tabBar?.let { highlightTab(it.getChildAt(0).parent as LinearLayout, index) }
     }
@@ -928,26 +921,24 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 양방향 소스 ↔ 디자인 동기화
+    // Bidirectional source ↔ design sync
     // =========================================================================
 
     /**
-     * 소스 코드를 파싱하여 디자인 프리뷰에 반영 (Source → Design).
-     * 소스 탭에서 편집 후 수동 싱크 버튼 또는 라이브 싱크로 호출됨.
+     * Parses the source code and reflects it in the design preview (Source → Design).
+     * Called from the manual sync button or live sync after editing in the Source tab.
      */
     private fun syncSourceToDesign() {
         val xml = sourceText.text.toString()
         if (xml.isBlank()) {
-            val isKo = AppLanguage.isKorean(this)
-            Toast.makeText(this, if (isKo) "소스가 비어있습니다." else "Source is empty.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Source is empty.", Toast.LENGTH_SHORT).show()
             return
         }
         try {
-            // 파일을 임시로 업데이트하지 않고 메모리에서 바로 파싱
+            // Parse directly from memory without temporarily updating the file
             val newRoot = parseXmlToNodes(xml)
             if (newRoot == null) {
-                val isKo = AppLanguage.isKorean(this)
-                Toast.makeText(this, if (isKo) "XML 파싱 실패 - 디자인 업데이트 불가" else "XML parse failed - cannot update design",
+                Toast.makeText(this, "XML parse failed - cannot update design",
                     Toast.LENGTH_SHORT).show()
                 return
             }
@@ -960,40 +951,37 @@ class LayoutPreviewActivity : AppCompatActivity() {
             renderDesign()
             refreshWidgetPreview()
             renderNativePreviewToBitmap()
-            val isKo = AppLanguage.isKorean(this)
-            Toast.makeText(this, if (isKo) "소스 → 디자인 동기화 완료" else "Source → Design synced", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Source → Design synced", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Log.e(TAG, "syncSourceToDesign error", e)
-            val isKo = AppLanguage.isKorean(this)
-            Toast.makeText(this, if (isKo) "동기화 오류: ${e.message}" else "Sync error: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Sync error: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
     /**
-     * 디자인 상태에서 소스 코드로 반영 (Design → Source).
-     * 현재 rootNode 기반으로 XML을 생성하여 소스 뷰에 표시.
+     * Reflects the design state back into source code (Design → Source).
+     * Generates XML from the current rootNode and shows it in the source view.
      */
     private fun syncDesignToSource() {
         val currentRoot = rootNode
         if (currentRoot == null) return
         val xml = buildXmlFromNodes(currentRoot, 0)
         applyXmlSyntaxHighlighting(sourceText, xml)
-        val isKo = AppLanguage.isKorean(this)
-        Toast.makeText(this, if (isKo) "디자인 → 소스 동기화 완료" else "Design → Source synced", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Design → Source synced", Toast.LENGTH_SHORT).show()
     }
 
     /**
-     * XML 소스에 간단한 구문 하이라이팅 적용 (태그, 속성, 값, 주석).
-     * 소스 뷰에 표시될 때 호출됨.
+     * Applies simple syntax highlighting to the XML source (tags, attributes, values, comments).
+     * Called when the source is shown in the source view.
      */
     private fun applyXmlSyntaxHighlighting(textView: TextView, xml: String) {
         val spannable = SpannableString(xml)
-        val tagColor = 0xFF4F8EF7.toInt()      // 파란색 - 태그
-        val attrColor = 0xFF9B5DE5.toInt()     // 보라색 - 속성명
-        val valColor = 0xFF00C853.toInt()      // 초록색 - 속성값
-        val commentColor = 0xFF8B949E.toInt()  // 회색 - 주석
+        val tagColor = 0xFF4F8EF7.toInt()      // Blue - tags
+        val attrColor = 0xFF9B5DE5.toInt()     // Purple - attribute names
+        val valColor = 0xFF00C853.toInt()      // Green - attribute values
+        val commentColor = 0xFF8B949E.toInt()  // Gray - comments
 
-        // 태그 하이라이팅: <tagname>
+        // Tag highlighting: <tagname>
         val tagRegex = Regex("<(/)?(\\w+[\\w.-]*)")
         for (match in tagRegex.findAll(xml)) {
             spannable.setSpan(android.text.style.ForegroundColorSpan(tagColor),
@@ -1001,7 +989,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        // 속성명: name="
+        // Attribute name: name="
         val attrRegex = Regex("(\\w+):?(\\w+)=\"")
         for (match in attrRegex.findAll(xml)) {
             val attrName = match.groupValues[0].removeSuffix("=\"")
@@ -1011,7 +999,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        // 속성값: "value"
+        // Attribute value: "value"
         val valRegex = Regex("\"([^\"]*)\"")
         for (match in valRegex.findAll(xml)) {
             spannable.setSpan(android.text.style.ForegroundColorSpan(valColor),
@@ -1019,7 +1007,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        // 주석: <!-- ... -->
+        // Comment: <!-- ... -->
         val commentRegex = Regex("<!--.*?-->")
         for (match in commentRegex.findAll(xml)) {
             spannable.setSpan(android.text.style.ForegroundColorSpan(commentColor),
@@ -1031,7 +1019,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 실제 위젯 렌더링 (lightweight, LayoutLib 없이도 동작)
+    // Real widget rendering (lightweight, works without LayoutLib)
     // =========================================================================
 
     private fun buildLightweightPreviewContent(file: File): View {
@@ -1122,7 +1110,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 레이아웃 컨테이너 빌드
+    // Build layout container
     // =========================================================================
 
     private fun buildLayoutView(tag: String, attrs: Map<String, String>, parser: XmlPullParser): ViewGroup {
@@ -1209,7 +1197,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 위젯 빌드
+    // Build widgets
     // =========================================================================
 
     private fun buildWidgetView(tag: String, attrs: Map<String, String>): View? {
@@ -1299,7 +1287,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 속성 적용
+    // Apply attributes
     // =========================================================================
 
     private fun applyCommonAttrs(v: View, attrs: Map<String, String>) {
@@ -1544,8 +1532,8 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     /**
-     * ConstraintLayout 제약 속성을 파싱해 ConstraintLayout.LayoutParams에 적용.
-     * 지원: toTopOf/toBottomOf/toLeftOf/toRightOf/toStartOf/toEndOf,
+     * Parses ConstraintLayout constraint attributes and applies them to ConstraintLayout.LayoutParams.
+     * Supported: toTopOf/toBottomOf/toLeftOf/toRightOf/toStartOf/toEndOf,
      * horizontal/vertical_bias, dimension ratio, gone margin.
      */
     private fun applyConstraintLayoutParams(p: ConstraintLayout.LayoutParams, attrs: Map<String, String>) {
@@ -1617,8 +1605,8 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     /**
-     * Constraint 타겟 ID 문자열("@+id/foo", "@id/foo", "parent")를 뷰 ID int로 변환.
-     * 실제 뷰 ID 맵이 구성된 후에는 resolveConstraintIdToViewId 로 대체해야 함.
+     * Converts a constraint target ID string ("@+id/foo", "@id/foo", "parent") to a view ID int.
+     * Should be replaced by resolveConstraintIdToViewId once the real view ID map is built.
      */
     private fun resolveConstraintId(ref: String?): Int {
         if (ref.isNullOrBlank()) return ConstraintLayout.LayoutParams.UNSET
@@ -1627,8 +1615,8 @@ class LayoutPreviewActivity : AppCompatActivity() {
             s.equals("parent", ignoreCase = true) -> ConstraintLayout.LayoutParams.PARENT_ID
             s.startsWith("@+id/") || s.startsWith("@id/") -> {
                 val idName = s.removePrefix("@+id/").removePrefix("@id/")
-                // 실제 뷰 ID는 buildViewTreeRecursive 단계에서 매핑됨.
-                // 여기선 placeholder: 뷰가 생성된 후 applyConstraintLayout에서 재결정.
+                // Real view IDs are mapped in the buildViewTreeRecursive step.
+                // Placeholder here: re-determined in applyConstraintLayout after the view is created.
                 idName.hashCode().toInt()
             }
             else -> ConstraintLayout.LayoutParams.UNSET
@@ -1757,7 +1745,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             .replace("\\'", "'")
 
     // =========================================================================
-    // LayoutLib 고화질 렌더링 (백그라운드) + Output 로그
+    // LayoutLib high-quality rendering (background) + Output log
     // =========================================================================
 
     /**
@@ -1914,7 +1902,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // Output 탭 패널 (Copy All 버튼)
+    // Output tab panel (Copy All button)
     // =========================================================================
 
     private fun buildOutputPanel(): View {
@@ -1928,7 +1916,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
         }
 
-        // Copy All 버튼
+        // Copy All button
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -1970,7 +1958,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 인터랙티브 편집 캔버스 (smartphone.png 배경)
+    // Interactive edit canvas (smartphone.png background)
     // =========================================================================
 
     private fun renderDesign() {
@@ -2030,16 +2018,16 @@ class LayoutPreviewActivity : AppCompatActivity() {
         var panY = 0f
         var scale = 1f
 
-        // 터치 상태
+        // Touch state
         private var touchMode = 0          // 0 none, 1 drag, 2 resize, 3 constraint, 4 pan, 5 rotate
         private var touchNode: XmlNode? = null
-        private var touchHandle = 0        // 1..8 리사이즈, 9 회전, 11-16 제약조건 핸들
+        private var touchHandle = 0        // 1..8 resize, 9 rotate, 11-16 constraint handles
         private var lastX = 0f
         private var lastY = 0f
         private var lastRawX = 0f
         private var lastRawY = 0f
         private var startRect = Rect()
-        private var touchStartDesign = 0f  // 회전 각도 계산용
+        private var touchStartDesign = 0f  // For rotation angle calculation
 
         private val pinchDetector = ScaleGestureDetector(context,
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
@@ -2066,7 +2054,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             }
         }
 
-        // 더블탭 (줌 리셋)
+        // Double-tap (zoom reset)
         private var lastTapTime = 0L
         private val tapThreshold = 300L
 
@@ -2145,22 +2133,22 @@ class LayoutPreviewActivity : AppCompatActivity() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            // 편집 오버레이: 프리뷰는 아래(위젯/LayoutLib)에 유지되므로 투명
+            // Edit overlay: transparent since the preview stays underneath (widgets/LayoutLib)
             canvas.drawColor(Color.TRANSPARENT)
             canvas.save()
             canvas.translate(panX, panY)
             canvas.scale(scale, scale)
 
-            // 전체 노드 외곽선 (가이드)
+            // Whole-node outline (guide)
             nodes.forEach { n ->
                 if (n.isRoot) return@forEach
                 canvas.drawRect(n.rect, nodeStroke)
             }
 
-            // ConstraintLayout 제약 조건선 (연결된 뷰 사이 점선)
+            // ConstraintLayout constraint lines (dotted lines between connected views)
             drawConstraintLines(canvas)
 
-            // 선택 오버레이
+            // Selection overlay
             val sel = selectedNode
             if (sel != null && !sel.isRoot) {
                 drawSelectionOverlay(canvas, sel)
@@ -2173,14 +2161,14 @@ class LayoutPreviewActivity : AppCompatActivity() {
             val d = resources.displayMetrics.density
             canvas.drawRect(r, selectPaint)
 
-            // 회전 핸들 (위 중앙)
+            // Rotation handle (top center)
             val rotCX = r.centerX().toFloat()
             val rotCY = r.top.toFloat() - 28f * d
             canvas.drawLine(r.centerX().toFloat(), r.top.toFloat(), rotCX, rotCY, rotateLine)
             canvas.drawCircle(rotCX, rotCY, 7f * d, handleFill)
             canvas.drawCircle(rotCX, rotCY, 7f * d, handleStroke)
 
-            // 리사이즈 핸들 (8개) - PowerPoint style squares
+            // Resize handles (8) - PowerPoint style squares
             val hs = 6f * d
             val handles = listOf(
                 1 to (r.left.toFloat() to r.top.toFloat()),
@@ -2198,8 +2186,8 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 canvas.drawRect(cx - hs, cy - hs, cx + hs, cy + hs, handleStroke)
             }
 
-            // ConstraintLayout 제약조건 핸들 (6개: top, bottom, left, right, start, end)
-            // 부모가 ConstraintLayout인 경우에만 표시
+            // ConstraintLayout constraint handles (6: top, bottom, left, right, start, end)
+            // Show only when the parent is a ConstraintLayout
             val isConstraintChild = n.parent != null &&
                 n.parent?.tagName?.lowercase()?.contains("constraintlayout") == true
             if (isConstraintChild) {
@@ -2219,18 +2207,18 @@ class LayoutPreviewActivity : AppCompatActivity() {
                 }
             }
 
-            // 회전 각도 표시
+            // Show rotation angle
             val rot = n.attrs["android:rotation"]?.toFloatOrNull() ?: 0f
             if (rot != 0f) {
                 val tp = Paint(textPaint).apply { color = "#4F8EF7".toColorInt() }
                 canvas.drawText("${Math.round(rot)}°", r.right.toFloat(), r.top.toFloat() - 40f * d, tp)
             }
-            // 크기(dip) 표시
+            // Show size (dip)
             val d2 = d.toDouble()
             val dims = "${(r.width() / d2).roundToInt()}x${(r.height() / d2).roundToInt()} dp"
             val dimPaint = Paint(textPaint).apply { textSize = 11f * d; color = "#4F8EF7".toColorInt() }
             canvas.drawText(dims, r.left.toFloat(), r.top.toFloat() - 28f * d, dimPaint)
-            // 태그 표시
+            // Show tag
             canvas.drawText(n.tagName, r.left + 4f, r.bottom - 4f, textPaint)
         }
 
@@ -2250,7 +2238,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             corners.forEach { (id, p) ->
                 if (Math.abs(x - p.first) < h && Math.abs(y - p.second) < h) return id
             }
-            // 회전 핸들
+            // Rotation handle
             val d = resources.displayMetrics.density
             val rotCX = r.centerX().toFloat()
             val rotCY = r.top.toFloat() - 28f * d
@@ -2395,7 +2383,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                     lastRawX = event.x; lastRawY = event.y
                     val sel = selectedNode
                     if (sel != null && !sel.isRoot) {
-                        // ConstraintLayout 제약조건 핸들 확인 (최우선)
+                        // Check ConstraintLayout constraint handles (highest priority)
                         val ch = hitConstraintHandle(sel, x, y)
                         if (ch != 0) {
                             touchMode = 3
@@ -2470,8 +2458,8 @@ class LayoutPreviewActivity : AppCompatActivity() {
                                     lp.leftMargin = n.rect.left
                                     lp.topMargin = n.rect.top
                                     v.layoutParams = lp
-                                    // 체크박스 등은 내용(텍스트/체크박스)까지 실제 스케일링
-                                    // (자연 크기 대비 scaleX/Y, 왼쪽 위 고정)
+                                    // Checkboxes etc.: scale the actual content (text/checkbox) too
+                                    // (scaleX/Y relative to natural size, anchored top-left)
                                     if (v is CompoundButton && n.naturalW > 0 && n.naturalH > 0) {
                                         v.pivotX = 0f
                                         v.pivotY = 0f
@@ -2495,7 +2483,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                         }
                         3 -> {
                             val n = touchNode ?: return true
-                            // Constraint drag: 시각적 피드백만 (드래그 중 선 그리기는 invalidate로)
+                            // Constraint drag: visual feedback only (lines drawn during drag via invalidate)
                             invalidate()
                             return true
                         }
@@ -2517,7 +2505,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                             if (n != null && n.rect != startRect) {
                                 onGeometryCommitted?.invoke(n)
                             } else if (n != null) {
-                                // 탭 → 선택 (롱프레스 메뉴가 아니었다면)
+                                // Tap → select (unless it was a long-press menu)
                                 selectedNode = n
                             }
                         }
@@ -2534,7 +2522,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                         3 -> {
                             val n = touchNode
                             if (n != null) {
-                                // Constraint drag 종료: 드래그 위치 기반으로 제약조건 생성
+                                // Constraint drag end: create constraints based on drag position
                                 commitConstraintFromDrag(n, x, y, touchHandle)
                                 onGeometryCommitted?.invoke(n)
                             }
@@ -2564,9 +2552,9 @@ class LayoutPreviewActivity : AppCompatActivity() {
         }
 
         /**
-         * Constraint 핸들 드래그 종료 시 제약조건 속성을 XML 노드에 기록.
+         * Writes the constraint attribute to the XML node when a constraint handle drag ends.
          * handle: 11=top, 12=bottom, 13=left, 14=right, 15=start, 16=end
-         * (x, y)는 드래그 종료 지점 (캔버스 좌표, scale/pan 적용 후)
+         * (x, y) is the drag-end point (canvas coordinates, after scale/pan)
          */
         private fun commitConstraintFromDrag(n: XmlNode, x: Float, y: Float, handle: Int) {
             val parent = n.parent ?: return
@@ -2575,7 +2563,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
             val d = resources.displayMetrics.density
             val threshold = 15f * d
 
-            // 드래그 종료 지점이 어떤 뷰에 가까운지 찾음
+            // Find which view the drag-end point is closest to
             val targetNode = nodes.firstOrNull { tn ->
                 tn !== n && tn.rect.contains(x.toInt(), y.toInt())
             }
@@ -2594,7 +2582,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
                     n.setAttr(attrKey, targetId)
                 }
             } else {
-                // 부모에 붙임 (가장 가까운 부모 엣지)
+                // Attach to parent (nearest parent edge)
                 val pr = parent.rect
                 val distTop = Math.abs(y - pr.top.toFloat())
                 val distBottom = Math.abs(y - pr.bottom.toFloat())
@@ -2617,51 +2605,50 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 위젯 팔레트 (~30개, 미리보기 셀)
+    // Widget palette (~30, preview cells)
     // =========================================================================
 
     private data class PaletteItem(val tag: String, val label: String)
 
     private val paletteItems = listOf(
-        PaletteItem("TextView", "텍스트"),
-        PaletteItem("Button", "버튼"),
-        PaletteItem("EditText", "입력"),
-        PaletteItem("ImageView", "이미지"),
-        PaletteItem("ImageButton", "아이콘버튼"),
-        PaletteItem("CheckBox", "체크"),
-        PaletteItem("RadioButton", "라디오"),
-        PaletteItem("Switch", "스위치"),
-        PaletteItem("ToggleButton", "토글"),
-        PaletteItem("ProgressBar", "로딩"),
-        PaletteItem("SeekBar", "슬라이더"),
-        PaletteItem("RatingBar", "별점"),
-        PaletteItem("Spinner", "드롭다운"),
-        PaletteItem("Space", "여백"),
-        PaletteItem("View", "구분선"),
-        PaletteItem("LinearLayout", "선형배치"),
-        PaletteItem("FrameLayout", "프레임"),
-        PaletteItem("RelativeLayout", "상대배치"),
-        PaletteItem("ScrollView", "스크롤"),
-        PaletteItem("HorizontalScrollView", "가로스크롤"),
-        PaletteItem("CardView", "카드"),
-        PaletteItem("RadioGroup", "라디오그룹"),
-        PaletteItem("TableLayout", "테이블"),
-        PaletteItem("TableRow", "테이블행"),
-        PaletteItem("GridLayout", "그리드"),
-        PaletteItem("Toolbar", "툴바"),
-        PaletteItem("TabLayout", "탭바"),
-        PaletteItem("BottomNavigationView", "하단내비"),
-        PaletteItem("RecyclerView", "리스트"),
-        PaletteItem("ListView", "리스트뷰"),
-        PaletteItem("GridView", "그리드뷰"),
-        PaletteItem("WebView", "웹뷰"),
-        PaletteItem("SearchView", "검색"),
-        PaletteItem("Chronometer", "스톱워치"),
-        PaletteItem("androidx.constraintlayout.widget.ConstraintLayout", "제약배치")
+        PaletteItem("TextView", "Text"),
+        PaletteItem("Button", "Button"),
+        PaletteItem("EditText", "Input"),
+        PaletteItem("ImageView", "Image"),
+        PaletteItem("ImageButton", "Icon Button"),
+        PaletteItem("CheckBox", "Checkbox"),
+        PaletteItem("RadioButton", "Radio"),
+        PaletteItem("Switch", "Switch"),
+        PaletteItem("ToggleButton", "Toggle"),
+        PaletteItem("ProgressBar", "Loading"),
+        PaletteItem("SeekBar", "Slider"),
+        PaletteItem("RatingBar", "Rating"),
+        PaletteItem("Spinner", "Dropdown"),
+        PaletteItem("Space", "Spacer"),
+        PaletteItem("View", "Divider"),
+        PaletteItem("LinearLayout", "Linear Layout"),
+        PaletteItem("FrameLayout", "Frame"),
+        PaletteItem("RelativeLayout", "Relative Layout"),
+        PaletteItem("ScrollView", "Scroll"),
+        PaletteItem("HorizontalScrollView", "Horizontal Scroll"),
+        PaletteItem("CardView", "Card"),
+        PaletteItem("RadioGroup", "Radio Group"),
+        PaletteItem("TableLayout", "Table"),
+        PaletteItem("TableRow", "Table Row"),
+        PaletteItem("GridLayout", "Grid"),
+        PaletteItem("Toolbar", "Toolbar"),
+        PaletteItem("TabLayout", "Tab Bar"),
+        PaletteItem("BottomNavigationView", "Bottom Navigation"),
+        PaletteItem("RecyclerView", "List"),
+        PaletteItem("ListView", "List View"),
+        PaletteItem("GridView", "Grid View"),
+        PaletteItem("WebView", "Web View"),
+        PaletteItem("SearchView", "Search"),
+        PaletteItem("Chronometer", "Stopwatch"),
+        PaletteItem("androidx.constraintlayout.widget.ConstraintLayout", "Constraint Layout")
     )
 
     private fun buildWidgetPalette(): View {
-        val isKo = AppLanguage.isKorean(this)
         val scroll = HorizontalScrollView(this).apply {
             setBackgroundColor("#161A20".toColorInt())
             setHorizontalScrollBarEnabled(false)
@@ -2759,12 +2746,11 @@ class LayoutPreviewActivity : AppCompatActivity() {
         selectedNode = node
         commitChange()
         designCanvas.select(node)
-        val isKo = AppLanguage.isKorean(this)
-        Toast.makeText(this, "${item.label} " + if (isKo) "추가됨" else "added", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "${item.label} " + "added", Toast.LENGTH_SHORT).show()
     }
 
     // =========================================================================
-    // XML 노드 파싱 / 저장
+    // Parse / save XML nodes
     // =========================================================================
 
     private fun loadXmlToNodes() {
@@ -2805,10 +2791,9 @@ class LayoutPreviewActivity : AppCompatActivity() {
         val node = rootNode
         if (node == null) {
             Log.e(TAG, "saveXml failed: rootNode is null")
-            val isKo = AppLanguage.isKorean(this)
             ErrorLogDialog.show(
                 this,
-                if (isKo) "저장 실패" else "Save Failed",
+                "Save Failed",
                 "Save failed: layout not loaded"
             )
             return
@@ -2828,18 +2813,16 @@ class LayoutPreviewActivity : AppCompatActivity() {
             // Notify the caller (Compose shell) so its editor re-reads the file.
             setResult(REQ_VISUAL_EDIT, Intent().putExtra(EXTRA_FILE, targetFile?.absolutePath))
 
-            val isKo = AppLanguage.isKorean(this)
-            Toast.makeText(this, if (isKo) "저장됨: ${targetFile?.name}" else "Saved: ${targetFile?.name}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Saved: ${targetFile?.name}", Toast.LENGTH_SHORT).show()
             Log.i(TAG, "XML saved successfully to ${targetFile?.absolutePath}")
             
-            // 저장 후 고화질 미리보기 갱신
+            // Refresh high-quality preview after saving
             renderLayoutLibInBackground()
         } catch (e: Exception) {
             Log.e(TAG, "saveXml exception", e)
-            val isKo = AppLanguage.isKorean(this)
             ErrorLogDialog.show(
                 this,
-                if (isKo) "저장 오류" else "Save Error",
+                "Save Error",
                 "Save error: ${e.message}"
             )
         }
@@ -2892,7 +2875,6 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     private fun showNodeMenu(node: XmlNode) {
-        val isKo = AppLanguage.isKorean(this)
         val options = arrayOf("Duplicate", "Delete", "Properties", "Convert to...",
             "Extract to Resource...", "Convert to ConstraintLayout")
         AlertDialog.Builder(this)
@@ -2918,14 +2900,13 @@ class LayoutPreviewActivity : AppCompatActivity() {
     }
 
     /**
-     * Extract to Resource (Android Studio 리팰토링).
-     * 선택된 노드의 하드코딩된 속성값(text, color, dimen 등)을 res/values/strings.xml
-     * 또는 colors.xml에 추출하고, 속성을 @string/name 또는 @color/name 참조로 바꾼다.
+     * Extract to Resource (Android Studio refactoring).
+     * Extracts a selected node's hardcoded attribute values (text, color, dimen, etc.) into res/values/strings.xml
+     * or colors.xml, and replaces the attribute with an @string/name or @color/name reference.
      */
     private fun showExtractToResourceDialog(node: XmlNode) {
-        val isKo = AppLanguage.isKorean(this)
 
-        // 추출 대상 속성 후보 (문자열, 색상, 디멘 값)
+        // Candidate attributes for extraction (string, color, dimension values)
         val extractable = mutableListOf<Pair<String, String>>()
         val resourceKeys = listOf(
             "android:text" to "string",
@@ -2958,7 +2939,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
         }
 
         if (extractable.isEmpty()) {
-            Toast.makeText(this, if (isKo) "추출 가능한 속성이 없습니다." else "No extractable attributes.",
+            Toast.makeText(this, "No extractable attributes.",
                 Toast.LENGTH_SHORT).show()
             return
         }
@@ -2970,7 +2951,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
         }
 
         body.addView(TextView(this).apply {
-            text = if (isKo) "추출할 속성 선택" else "Select Attribute to Extract"
+            text = "Select Attribute to Extract"
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -3001,7 +2982,7 @@ class LayoutPreviewActivity : AppCompatActivity() {
         }
 
         val nameInput = EditText(this).apply {
-            hint = if (isKo) "리소스 이름 (예: app_name)" else "Resource name (e.g. app_name)"
+            hint = "Resource name (e.g. app_name)"
             textSize = 13f
             setTextColor(Color.WHITE)
             setHintTextColor("#8B949E".toColorInt())
@@ -3013,12 +2994,12 @@ class LayoutPreviewActivity : AppCompatActivity() {
 
         AlertDialog.Builder(this)
             .setView(scroll)
-            .setTitle(if (isKo) "리소스로 추출" else "Extract to Resource")
-            .setPositiveButton(if (isKo) "추출" else "Extract") { _, _ ->
+            .setTitle("Extract to Resource")
+            .setPositiveButton("Extract") { _, _ ->
                 val attrName = selectedAttr.first()
                 val resName = nameInput.text.toString().trim()
                 if (resName.isEmpty()) {
-                    Toast.makeText(this, if (isKo) "이름을 입력하세요." else "Enter a name.",
+                    Toast.makeText(this, "Enter a name.",
                         Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
@@ -3030,20 +3011,20 @@ class LayoutPreviewActivity : AppCompatActivity() {
                     "dimen" -> "values/dimens.xml"
                     else -> "values/strings.xml"
                 }
-                // 프로젝트의 res 디렉터리 찾기
+                // Find the project's res directory
                 val resDir = findResDir(targetFile)
                 if (resDir == null) {
-                    Toast.makeText(this, if (isKo) "res 디렉터리를 찾을 수 없습니다." else "res directory not found.",
+                    Toast.makeText(this, "res directory not found.",
                         Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val targetResFile = File(resDir, resFile)
                 try {
-                    // 기존 리소스 파일 읽기
+                    // Read existing resource files
                     var existingXml = ""
                     if (targetResFile.exists()) existingXml = targetResFile.readText()
 
-                    // 새 리소스 항목 추가 (중복 방지)
+                    // Add new resource entry (avoid duplicates)
                     val resourceEntry = when (resType) {
                         "string" -> """    <string name="$resName">$oldValue</string>"""
                         "color" -> """    <color name="$resName">$oldValue</color>"""
@@ -3056,28 +3037,27 @@ class LayoutPreviewActivity : AppCompatActivity() {
 $resourceEntry
 </resources>"""
                     } else {
-                        // </resources> 닫는 태그 앞에 삽입
+                        // Insert before the closing </resources> tag
                         existingXml.replace("</resources>", "$resourceEntry\n</resources>")
                     }
 
                     targetResFile.parentFile.mkdirs()
                     targetResFile.writeText(newXml)
 
-                    // 노드 속성을 @type/name 참조로 변경
+                    // Change node attributes to @type/name references
                     node.setAttr(attrName, "@$resType/$resName")
                     commitChange()
 
-                    val isKo2 = AppLanguage.isKorean(this)
                     Toast.makeText(this,
-                        if (isKo2) "추출됨: @$resType/$resName" else "Extracted: @$resType/$resName",
+                        "Extracted: @$resType/$resName",
                         Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
                     Log.e(TAG, "Extract to resource error", e)
-                    Toast.makeText(this, if (isKo) "추출 실패: ${e.message}" else "Extract failed: ${e.message}",
+                    Toast.makeText(this, "Extract failed: ${e.message}",
                         Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton(if (isKo) "취소" else "Cancel", null)
+            .setNegativeButton("Cancel", null)
             .show()
             .window?.setBackgroundDrawable(
                 GradientDrawable().apply {
@@ -3088,7 +3068,7 @@ $resourceEntry
     }
 
     /**
-     * 대상 파일의 프로젝트 res 디렉터리를 탐색.
+     * Searches the target file's project res directory.
      */
     private fun findResDir(file: File?): File? {
         file ?: return null
@@ -3108,7 +3088,6 @@ $resourceEntry
      * without touching XML source — Android Studio-style property panel.
      */
     private fun showNodePropertyEditor(node: XmlNode) {
-        val isKo = AppLanguage.isKorean(this)
         val scroll = ScrollView(this).apply {
             layoutParams = LinearLayout.LayoutParams(-1, -2)
         }
@@ -3120,7 +3099,7 @@ $resourceEntry
 
         // Header
         body.addView(TextView(this).apply {
-            text = if (isKo) "속성 편집기" else "Property Inspector"
+            text = "Property Inspector"
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -3198,7 +3177,7 @@ $resourceEntry
 
         // Custom attribute adder
         body.addView(TextView(this).apply {
-            text = if (isKo) "사용자 속성 추가" else "Add Custom Attribute"
+            text = "Add Custom Attribute"
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -3228,7 +3207,7 @@ $resourceEntry
         addRow.addView(customVal)
         body.addView(addRow)
         body.addView(Button(this).apply {
-            text = if (isKo) "속성 추가" else "Add Attribute"
+            text = "Add Attribute"
             textSize = 12f
             setBackgroundColor("#1A5C3A".toColorInt())
             setTextColor(Color.WHITE)
@@ -3241,7 +3220,6 @@ $resourceEntry
                     customKey.text.clear()
                     customVal.text.clear()
                     commitChange()
-                    val isKo2 = AppLanguage.isKorean(this@LayoutPreviewActivity)
                     Toast.makeText(this@LayoutPreviewActivity, "$k added", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -3249,7 +3227,7 @@ $resourceEntry
 
         // Apply button
         body.addView(Button(this).apply {
-            text = if (isKo) "적용" else "Apply Changes"
+            text = "Apply Changes"
             textSize = 14f
             setBackgroundColor("#4F8EF7".toColorInt())
             setTextColor(Color.WHITE)
@@ -3263,7 +3241,7 @@ $resourceEntry
                     if (v.isEmpty()) node.attrs.remove(attr) else node.setAttr(attr, v)
                 }
                 commitChange()
-                Toast.makeText(this@LayoutPreviewActivity, if (isKo) "속성 적용됨" else "Properties applied", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@LayoutPreviewActivity, "Properties applied", Toast.LENGTH_SHORT).show()
             }
         }, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
 
@@ -3271,7 +3249,7 @@ $resourceEntry
         AlertDialog.Builder(this)
             .setTitle(node.tagName)
             .setView(scroll)
-            .setPositiveButton(if (isKo) "닫기" else "Close", null)
+            .setPositiveButton("Close", null)
             .show()
             .window?.setBackgroundDrawable(
                 GradientDrawable().apply {
@@ -3282,15 +3260,15 @@ $resourceEntry
     }
 
     /**
-     * 프로젝트의 build.gradle에서 minSdkVersion을 읽음.
-     * 앱 모듈의 build.gradle 또는 AndroidManifest.xml의 uses-sdk를 탐색.
+     * Reads minSdkVersion from the project's build.gradle.
+     * Searches the app module's build.gradle or the uses-sdk in AndroidManifest.xml.
      */
     private fun readMinSdkVersion(file: File?): Int? {
         file ?: return null
         var dir: File? = file.parentFile
         var up = 0
         while (dir != null && up < 8) {
-            // build.gradle.kts 또는 build.gradle
+            // build.gradle.kts or build.gradle
             val buildGradle = File(dir, "build.gradle.kts")
             val buildGradleGroovy = File(dir, "build.gradle")
             val manifest = File(dir, "src/main/AndroidManifest.xml")
@@ -3314,7 +3292,7 @@ $resourceEntry
                 }
             }
 
-            // AndroidManifest.xml의 uses-sdk
+            // uses-sdk in AndroidManifest.xml
             if (manifest.isFile) {
                 try {
                     val content = manifest.readText()
@@ -3333,14 +3311,14 @@ $resourceEntry
     }
 
     /**
-     * XML 노드 트리를 순회하며 minSdkVersion보다 높은 API 레벨이 필요한
-     * 속성을 찾아 경고 메시지를 반환.
+     * Walks the XML node tree to find attributes that need an API level
+     * higher than minSdkVersion and returns warning messages.
      */
     private fun checkApiCompatibility(node: XmlNode): List<String> {
         val warnings = mutableListOf<String>()
         val minSdk = minSdkVersion ?: return warnings
 
-        // 일반 속성 → min API 레벨 매핑
+        // Map generic attributes → min API level
         val apiGatedAttrs = mapOf(
             "android:layout_marginStart" to 17,
             "android:layout_marginEnd" to 17,
@@ -3387,7 +3365,7 @@ $resourceEntry
     }
 
     /**
-     * API 호환성 경고를 Output 패널에 표시.
+     * Shows API compatibility warnings in the Output panel.
      */
     private fun showApiCompatibilityWarnings(root: XmlNode?) {
         if (root == null) return
@@ -3403,7 +3381,6 @@ $resourceEntry
      * Convert the selected node to a different tag type (keeps children + most attrs).
      */
     private fun showConvertNodeDialog(node: XmlNode) {
-        val isKo = AppLanguage.isKorean(this)
         val input = EditText(this).apply {
             hint = "New tag (e.g. ConstraintLayout, CardView)"
             setSingleLine(true)
@@ -3414,10 +3391,10 @@ $resourceEntry
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         AlertDialog.Builder(this)
-            .setTitle(if (isKo) "노드 타입 변환" else "Convert Node Type")
-            .setMessage(if (isKo) "자식 노드와 대부분의 속성을 유지합니다." else "Keeps children and most attributes.")
+            .setTitle("Convert Node Type")
+            .setMessage("Keeps children and most attributes.")
             .setView(input)
-            .setPositiveButton(if (isKo) "변환" else "Convert") { _, _ ->
+            .setPositiveButton("Convert") { _, _ ->
                 val newTag = input.text.toString().trim()
                 if (newTag.isNotEmpty() && newTag != node.tagName) {
                     pushUndo()
@@ -3436,26 +3413,23 @@ $resourceEntry
                         commitChange()
                         designCanvas.select(newNode)
                     }
-                    val isKo2 = AppLanguage.isKorean(this@LayoutPreviewActivity)
                     Toast.makeText(this@LayoutPreviewActivity, "$oldTag → $newTag", Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton(if (isKo) "취소" else "Cancel", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
     /**
-     * Convert to ConstraintLayout (Android Studio 스타일 레이아웃 변환).
-     * LinearLayout/RelativeLayout 등을 ConstraintLayout으로 바꾸고,
-     * 각 자식에 위치 기반 제약조건(layout_constraint*_)을 자동 추가한다.
+     * Convert to ConstraintLayout (Android Studio style layout conversion).
+     * Converts LinearLayout/RelativeLayout, etc. to ConstraintLayout,
+     * automatically adding position-based constraints (layout_constraint*_) to each child.
      */
     private fun convertLayoutToConstraintLayout(node: XmlNode) {
-        val isKo = AppLanguage.isKorean(this)
         val low = node.tagName.lowercase()
         if (!low.contains("linearlayout") && !low.contains("rellativelayout") &&
             !low.contains("framelayout") && !low.contains("relativelayout")) {
-            Toast.makeText(this, if (isKo) "레이아웃 컨테이너만 변환 가능합니다."
-                else "Only layout containers can be converted.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Only layout containers can be converted.", Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -3463,28 +3437,28 @@ $resourceEntry
         val oldTag = node.tagName
         val newTag = "androidx.constraintlayout.widget.ConstraintLayout"
 
-        // 태그 변경
+        // Change tag
         node.tagName = newTag
 
-        // xmlns:app 추가 (없는 경우)
+        // Add xmlns:app (if missing)
         if (node.attrs.none { it.key == "xmlns:app" }) {
             node.attrs["xmlns:app"] = "http://schemas.android.com/apk/res-auto"
         }
 
-        // ConstraintLayout-unsupported 속성 제거 (layout_weight 등)
+        // Remove ConstraintLayout-unsupported attributes (layout_weight, etc.)
         node.attrs.remove("android:layout_weight")
         node.attrs.remove("android:orientation")
 
-        // 자식들에 제약조건 추가
+        // Add constraints to children
         val children = node.children.toList()
         for ((idx, child) in children.withIndex()) {
-            // 기본적으로 부모에 양쪽 모서리를 제약
+            // By default, constrain both sides to the parent
             child.setAttr("layout_constraintTop_toTopOf", "parent")
             child.setAttr("layout_constraintBottom_toBottomOf", "parent")
             child.setAttr("layout_constraintStart_toStartOf", "parent")
             child.setAttr("layout_constraintEnd_toEndOf", "parent")
 
-            // 선형 배치가Vertical이면 상하 연결 (체인)
+            // If the linear arrangement is vertical, connect top and bottom (chain)
             if (low.contains("linearlayout")) {
                 val orient = node.attrs["android:orientation"]
                 if (orient == "vertical" || orient == null) {
@@ -3515,21 +3489,20 @@ $resourceEntry
                 }
             }
 
-            // 레이아웃 관련 속성 정리 (ConstraintLayout과 충돌하는 속성)
+            // Clean up layout-related attributes (attributes that conflict with ConstraintLayout)
             child.attrs.remove("android:layout_weight")
         }
 
         commitChange()
         designCanvas.select(node)
 
-        val isKo2 = AppLanguage.isKorean(this@LayoutPreviewActivity)
         Toast.makeText(this@LayoutPreviewActivity,
-            if (isKo2) "$oldTag → ConstraintLayout 변환됨" else "$oldTag → ConstraintLayout converted",
+            "$oldTag → ConstraintLayout converted",
             Toast.LENGTH_SHORT).show()
     }
 
     // =========================================================================
-    // 템플릿 갤러리 (XML 몰라도 쉽게 레이아웃 생성)
+    // Template gallery (create layouts easily without knowing XML)
     // =========================================================================
 
     private data class LayoutTemplate(
@@ -3738,7 +3711,6 @@ $resourceEntry
     )
 
     private fun showTemplateGallery() {
-        val isKo = AppLanguage.isKorean(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(16))
@@ -3746,7 +3718,7 @@ $resourceEntry
         }
 
         root.addView(TextView(this).apply {
-            text = if (isKo) "템플릿 선택" else "Choose Template"
+            text = "Choose Template"
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -3775,7 +3747,7 @@ $resourceEntry
                     renderDesign()
                     refreshWidgetPreview()
                     Toast.makeText(this@LayoutPreviewActivity,
-                        if (isKo) "템플릿 적용: ${tpl.name}" else "Applied: ${tpl.name}",
+                        "Applied: ${tpl.name}",
                         Toast.LENGTH_SHORT).show()
                 }
             }
@@ -3798,7 +3770,7 @@ $resourceEntry
 
         AlertDialog.Builder(this)
             .setView(scroll)
-            .setPositiveButton(if (isKo) "닫기" else "Close", null)
+            .setPositiveButton("Close", null)
             .show()
             .window?.setBackgroundDrawable(
                 GradientDrawable().apply {
@@ -3809,22 +3781,21 @@ $resourceEntry
     }
 
     /**
-     * Layout Variants (Android Studio 스타일).
-     * 현재 레이아웃의 land, night 등 대체 버전을 res/ 하위 디렉터리에 생성한다.
-     * 생성된 변형 파일은 다른 설정 qualifier를 가진 동일한 파일명으로 저장됨.
+     * Layout Variants (Android Studio style).
+     * Creates alternate versions of the current layout, such as land and night, under res/ subdirectories.
+     * Each generated variant file is saved under the same file name with a different configuration qualifier.
      */
     private fun showLayoutVariantsDialog() {
-        val isKo = AppLanguage.isKorean(this)
         val resDir = findResDir(targetFile)
         if (resDir == null) {
-            Toast.makeText(this, if (isKo) "res 디렉터리를 찾을 수 없습니다." else "res directory not found.",
+            Toast.makeText(this, "res directory not found.",
                 Toast.LENGTH_SHORT).show()
             return
         }
 
         val layoutDir = File(resDir, "layout")
         if (!layoutDir.isDirectory) {
-            Toast.makeText(this, if (isKo) "layout 디렉터리가 없습니다." else "layout directory not found.",
+            Toast.makeText(this, "layout directory not found.",
                 Toast.LENGTH_SHORT).show()
             return
         }
@@ -3832,11 +3803,11 @@ $resourceEntry
         val currentFileName = targetFile?.name ?: "layout.xml"
 
         val variants = listOf(
-            "land" to "세로 → 가로 (land)",
-            "night" to "라이트 → 다크 (night)",
-            "landNight" to "가로 + 다크 (land/night)",
-            "sw600dp" to "태블릿 (sw600dp)",
-            "sw720dp" to "대형 태블릿 (sw720dp)"
+            "land" to "Portrait → Landscape (land)",
+            "night" to "Light → Dark (night)",
+            "landNight" to "Landscape + Dark (land/night)",
+            "sw600dp" to "Tablet (sw600dp)",
+            "sw720dp" to "Large Tablet (sw720dp)"
         )
 
         val body = LinearLayout(this).apply {
@@ -3846,14 +3817,14 @@ $resourceEntry
         }
 
         body.addView(TextView(this).apply {
-            text = if (isKo) "변형 레이아웃 생성" else "Create Layout Variant"
+            text = "Create Layout Variant"
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             setPadding(0, 0, 0, dp(12))
         })
         body.addView(TextView(this).apply {
-            text = "현재 파일: $currentFileName"
+            text = "Current file: $currentFileName"
             textSize = 13f
             typeface = Typeface.MONOSPACE
             setTextColor("#4F8EF7".toColorInt())
@@ -3873,7 +3844,6 @@ $resourceEntry
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 layoutParams = LinearLayout.LayoutParams(-2, -2)
                 setOnClickListener {
-                    val isKo2 = AppLanguage.isKorean(this@LayoutPreviewActivity)
                     val variantDir = File(resDir, "layout-$qualifier")
                     variantDir.mkdirs()
                     val variantFile = File(variantDir, currentFileName)
@@ -3881,12 +3851,12 @@ $resourceEntry
                         val xml = targetFile?.readText() ?: ""
                         variantFile.writeText(xml)
                         Toast.makeText(this@LayoutPreviewActivity,
-                            if (isKo2) "변형 생성: $qualifier/$currentFileName" else "Variant created: $qualifier/$currentFileName",
+                            "Variant created: $qualifier/$currentFileName",
                             Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
                         Log.e(TAG, "Create variant error", e)
                         Toast.makeText(this@LayoutPreviewActivity,
-                            if (isKo2) "생성 실패: ${e.message}" else "Create failed: ${e.message}",
+                            "Create failed: ${e.message}",
                             Toast.LENGTH_SHORT).show()
                     }
                 }
@@ -3897,8 +3867,8 @@ $resourceEntry
 
         AlertDialog.Builder(this)
             .setView(body)
-            .setTitle(if (isKo) "레이아웃 변형" else "Layout Variants")
-            .setPositiveButton(if (isKo) "닫기" else "Close", null)
+            .setTitle("Layout Variants")
+            .setPositiveButton("Close", null)
             .show()
             .window?.setBackgroundDrawable(
                 GradientDrawable().apply {
@@ -3909,15 +3879,14 @@ $resourceEntry
     }
 
     /**
-     * Theme Editor (Android Studio 스타일).
-     * 프로젝트의 colors.xml 또는 themes.xml에서 primary, background, surface 색상을
-     * 편집하고 실시간으로 프리뷰에 반영한다.
+     * Theme Editor (Android Studio style).
+     * Edits the primary, background, and surface colors in the project's colors.xml or themes.xml
+     * and reflects them in the preview in real time.
      */
     private fun showThemeEditor() {
-        val isKo = AppLanguage.isKorean(this)
         val resDir = findResDir(targetFile)
         if (resDir == null) {
-            Toast.makeText(this, if (isKo) "res 디렉터리를 찾을 수 없습니다." else "res directory not found.",
+            Toast.makeText(this, "res directory not found.",
                 Toast.LENGTH_SHORT).show()
             return
         }
@@ -3925,7 +3894,7 @@ $resourceEntry
         val colorsFile = File(resDir, "values/colors.xml")
         val themesFile = File(resDir, "values/themes.xml")
 
-        // 기존 색상 값 읽기
+        // Read existing color values
         var primaryColor = "#6200EE"
         var secondaryColor = "#03DAC6"
         var backgroundColor = "#FFFFFF"
@@ -3953,7 +3922,7 @@ $resourceEntry
         }
 
         body.addView(TextView(this).apply {
-            text = if (isKo) "테마 편집기" else "Theme Editor"
+            text = "Theme Editor"
             textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -3963,10 +3932,10 @@ $resourceEntry
         data class ColorField(val label: String, val name: String, var value: String)
 
         val fields = listOf(
-            ColorField(if (isKo) "Primary 색상" else "Primary Color", "colorPrimary", primaryColor),
-            ColorField(if (isKo) "Secondary 색상" else "Secondary Color", "colorSecondary", secondaryColor),
-            ColorField(if (isKo) "Background 색상" else "Background Color", "android:colorBackground", backgroundColor),
-            ColorField(if (isKo) "Surface 색상" else "Surface Color", "colorSurface", surfaceColor)
+            ColorField("Primary Color", "colorPrimary", primaryColor),
+            ColorField("Secondary Color", "colorSecondary", secondaryColor),
+            ColorField("Background Color", "android:colorBackground", backgroundColor),
+            ColorField("Surface Color", "colorSurface", surfaceColor)
         )
 
         val inputs = mutableMapOf<String, EditText>()
@@ -3997,9 +3966,9 @@ $resourceEntry
             body.addView(row)
         }
 
-        // 미리보기 색상 블록
+        // Preview color block
         body.addView(TextView(this).apply {
-            text = if (isKo) "미리보기" else "Preview"
+            text = "Preview"
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -4021,11 +3990,11 @@ $resourceEntry
 
         AlertDialog.Builder(this)
             .setView(body)
-            .setTitle(if (isKo) "테마 편집" else "Edit Theme")
-            .setPositiveButton(if (isKo) "저장" else "Save") { _, _ ->
+            .setTitle("Edit Theme")
+            .setPositiveButton("Save") { _, _ ->
                 pushUndo()
                 try {
-                    // colors.xml 업데이트 또는 생성
+                    // Update or create colors.xml
                     colorsFile.parentFile.mkdirs()
                     var colorsXml = if (colorsFile.isFile) colorsFile.readText() else """<?xml version="1.0" encoding="utf-8"?>
 <resources>
@@ -4042,19 +4011,17 @@ $resourceEntry
                     }
                     colorsFile.writeText(colorsXml)
 
-                    val isKo2 = AppLanguage.isKorean(this@LayoutPreviewActivity)
                     Toast.makeText(this@LayoutPreviewActivity,
-                        if (isKo2) "테마 저장됨: colors.xml" else "Theme saved: colors.xml",
+                        "Theme saved: colors.xml",
                         Toast.LENGTH_SHORT).show()
                 } catch (e: Exception) {
                     Log.e(TAG, "Theme save error", e)
-                    val isKo2 = AppLanguage.isKorean(this@LayoutPreviewActivity)
                     Toast.makeText(this@LayoutPreviewActivity,
-                        if (isKo2) "저장 실패: ${e.message}" else "Save failed: ${e.message}",
+                        "Save failed: ${e.message}",
                         Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton(if (isKo) "취소" else "Cancel", null)
+            .setNegativeButton("Cancel", null)
             .show()
             .window?.setBackgroundDrawable(
                 GradientDrawable().apply {
@@ -4080,7 +4047,7 @@ $resourceEntry
     }
 
     // =========================================================================
-    // 지오메트리 커밋 / 자동 저장 / 새로고침
+    // Commit geometry / auto-save / refresh
     // =========================================================================
 
     private fun commitNodeGeometry(node: XmlNode) {
@@ -4101,7 +4068,7 @@ $resourceEntry
         node.setAttr("android:layout_width", "${wDp}dp")
         node.setAttr("android:layout_height", "${hDp}dp")
 
-        // 체크박스 등: 리사이즈 시 scaleX/Y를 XML로 영속화 (실기기 프리뷰에서도 동일 크기 재현)
+        // Checkboxes etc.: persist scaleX/Y to XML on resize (reproduce the same size in real-device previews too)
         if (node.view is CompoundButton && node.naturalW > 0 && node.naturalH > 0) {
             val scaleX = node.rect.width().toFloat() / node.naturalW
             val scaleY = node.rect.height().toFloat() / node.naturalH
@@ -4144,18 +4111,18 @@ $resourceEntry
         val host = FrameLayout(this)
         host.setBackgroundColor(if (isDarkTheme) "#0F1218".toColorInt() else Color.WHITE)
 
-        // 1단계: 전체 트리 순회하며 뷰 생성과 ID 맵 구축
+        // Step 1: traverse the whole tree, creating views and building the ID map
         val viewIdMap = LinkedHashMap<String, Int>()
         buildViewTreeWithIdMap(node, host, viewIdMap)
 
-        // 2단계: ConstraintLayout 제약 대상을 실제 뷰 ID로 재결정
+        // Step 2: re-determine ConstraintLayout constraint targets as real view IDs
         resolveConstraintViewIds(node, viewIdMap)
 
         return host
     }
 
     /**
-     * 뷰 트리를 생성하면서 각 노드의 android:id를 뷰 ID에 매핑한다.
+     * Creates the view tree while mapping each node's android:id to a view ID.
      */
     private fun buildViewTreeWithIdMap(
         node: XmlNode,
@@ -4165,7 +4132,7 @@ $resourceEntry
         val v = buildWidgetView(node.tagName, node.attrs) ?: return
         node.view = v
 
-        // 뷰 ID 할당: android:id가 있으면 이름 기반, 없으면 자동 생성
+        // Assign view IDs: name-based if android:id exists, auto-generated otherwise
         val idName = node.attrs["android:id"]?.removePrefix("@+id/")?.removePrefix("@id/")
         if (idName.isNullOrBlank()) {
             v.id = View.generateViewId()
@@ -4177,7 +4144,7 @@ $resourceEntry
             }
         }
 
-        // 체크박스 등 자연 크기 측정
+        // Measure natural size for checkboxes etc.
         if (v is CompoundButton) {
             v.measure(
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
@@ -4213,9 +4180,9 @@ $resourceEntry
     }
 
     /**
-     * ConstraintLayout 제약 대상 ID를 실제 뷰 ID로 재결정.
-     * buildViewTreeWithIdMap가 실행된 후 모든 뷰가 생성되었으므로,
-     * XML 노드의 android:id와 뷰 객체를 매핑해 constraint 타겟을 연결한다.
+     * Re-resolves constraint target IDs to real view IDs.
+     * After buildViewTreeWithIdMap has run, all views exist, so
+     * XML nodes' android:id values are mapped to view objects to connect constraint targets.
      */
     private fun resolveConstraintViewIds(node: XmlNode, viewIdMap: Map<String, Int>) {
         val v = node.view ?: return
@@ -4302,7 +4269,7 @@ $resourceEntry
     }
 
     // =========================================================================
-    // XML 파일 감시 (외부 수정 자동 반영)
+    // Watch XML files (auto-reflect external edits)
     // =========================================================================
 
     private val fileChangeDebounce = android.os.Handler(android.os.Looper.getMainLooper())
@@ -4345,7 +4312,7 @@ $resourceEntry
     }
 
     // =========================================================================
-    // Drawable 프리뷰
+    // Drawable preview
     // =========================================================================
 
     private fun showDrawablePreview(file: File) {
@@ -4492,11 +4459,10 @@ $resourceEntry
     }
 
     // =========================================================================
-    // Kotlin / 일반 코드 뷰어
+    // Kotlin / general code viewer
     // =========================================================================
 
     private fun showCodeViewer(file: File) {
-        val isKo = AppLanguage.isKorean(this)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor("#1E2227".toColorInt())
@@ -4505,21 +4471,21 @@ $resourceEntry
             file.readText().contains("@Composable", ignoreCase = true)
 
         val tabLabels = if (isComposableFile) listOf(
-            if (isKo) "소스" else "Source",
-            if (isKo) "Compose 미리보기" else "Compose Preview"
-        ) else listOf(if (isKo) "소스" else "Source")
+            "Source",
+            "Compose Preview"
+        ) else listOf("Source")
         val (_, tabViews) = makeTabBar(tabLabels)
         root.addView(makeTopBar(file.name, if (isComposableFile) {
-            if (isKo) "Kotlin + Compose" else "Kotlin + Compose"
+            "Kotlin + Compose"
         } else {
-            if (isKo) "코드 뷰어" else "Code viewer"
+            "Code viewer"
         }))
         root.addView(tabViews[0])
 
         if (isComposableFile) {
             val tabBar2 = makeTabBar(listOf(
-                if (isKo) "소스" else "Source",
-                if (isKo) "Compose 미리보기" else "Compose Preview"
+                "Source",
+                "Compose Preview"
             ))
             root.addView(tabBar2.first)
             val sourcePanel = buildSourcePanel(file)
@@ -4550,7 +4516,6 @@ $resourceEntry
     }
 
     private fun buildComposePreviewPanel(file: File): View {
-        val isKo = AppLanguage.isKorean(this)
         val content = file.readText().orEmpty()
         val composablePattern = Regex("""@Composable\s*\n\s*(?:suspend\s+)?fun\s+(\w+)\s*\(""")
         val composableFuns = composablePattern.findAll(content).map { it.groupValues[1] }.toList()
@@ -4560,7 +4525,7 @@ $resourceEntry
             setBackgroundColor("#1E2227".toColorInt())
         }
         root.addView(TextView(this).apply {
-            text = if (isKo) "라이브 미리보기" else "Live Preview"
+            text = "Live Preview"
             setTextColor("#C9D1D9".toColorInt())
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
@@ -4580,7 +4545,7 @@ $resourceEntry
                     } else {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
-                                text = if (isKo) "미리보기할 Composable 함수 없음" else "No composable to preview",
+                                text = "No composable to preview",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 14.sp
                             )
@@ -4592,7 +4557,7 @@ $resourceEntry
         root.addView(composeView)
 
         root.addView(TextView(this).apply {
-            text = if (isKo) "\nComposable 함수: ${composableFuns.size}" else "Composable functions: ${composableFuns.size}"
+            text = "Composable functions: ${composableFuns.size}"
             setTextColor("#C9D1D9".toColorInt())
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
@@ -4601,8 +4566,7 @@ $resourceEntry
 
         if (composableFuns.isEmpty()) {
             root.addView(TextView(this).apply {
-                text = if (isKo) "@Composable 함수가 없습니다.\n\n함수 위에 @Composable을 추가하면 미리보기할 수 있습니다."
-                else "No @Composable functions detected.\n\nAdd @Composable annotation above a function to preview it."
+                text = "No @Composable functions detected.\n\nAdd @Composable annotation above a function to preview it."
                 setTextColor("#8B949E".toColorInt())
                 textSize = 13f
                 setPadding(dp(16), dp(16), 0, 0)
@@ -4632,7 +4596,7 @@ $resourceEntry
             }
         }
         root.addView(TextView(this).apply {
-            text = if (isKo) "\nComposeView로 기기에서 렌더링" else "Rendered on-device with ComposeView"
+            text = "Rendered on-device with ComposeView"
             textSize = 10f
             setTextColor("#76839A".toColorInt())
             setPadding(dp(16), dp(8), 0, dp(16))
@@ -4661,14 +4625,13 @@ $resourceEntry
     }
 
     private fun showComposablePreviewDialog(funcName: String, funcContent: String) {
-        val isKo = AppLanguage.isKorean(this)
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(16))
             setBackgroundColor("#21252B".toColorInt())
         }
         body.addView(TextView(this).apply {
-            text = if (isKo) "Composable 미리보기" else "Composable Preview"
+            text = "Composable Preview"
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -4700,7 +4663,7 @@ $resourceEntry
             visibility = View.GONE
         }
         val codeText = TextView(this).apply {
-            text = funcContent.ifEmpty { "// ${if (isKo) "빈 함수" else "empty function"}" }
+            text = funcContent.ifEmpty { "// ${"empty function"}" }
             textSize = 11f
             typeface = Typeface.MONOSPACE
             setTextColor(StudioUi.color(StudioUi.TextSoft))
@@ -4713,8 +4676,7 @@ $resourceEntry
         previewContainer.addView(codeScroll)
         body.addView(previewContainer)
         body.addView(TextView(this).apply {
-            text = if (isKo) "ComposeView로 기기에서 렌더링 (Material3 다크 테마)"
-            else "On-device ComposeView rendering (Material3 Dark theme)"
+            text = "On-device ComposeView rendering (Material3 Dark theme)"
             textSize = 10f
             setTextColor("#76839A".toColorInt())
             setPadding(0, dp(6), 0, 0)
@@ -4722,7 +4684,7 @@ $resourceEntry
 
         AlertDialog.Builder(this)
             .setView(body)
-            .setPositiveButton(if (isKo) "닫기" else "Close", null)
+            .setPositiveButton("Close", null)
             .show()
             .window?.setBackgroundDrawable(
                 GradientDrawable().apply {
@@ -4964,15 +4926,14 @@ $resourceEntry
     }
 
     // =========================================================================
-    // XML 속성 편집기
+    // XML attribute editor
     // =========================================================================
 
     private fun showXmlPropertyEditor(file: File) {
-        val isKo = AppLanguage.isKorean(this)
         val source = file.readText().orEmpty()
         val views = parseXmlViews(source)
         if (views.isEmpty()) {
-            showToast(if (isKo) "편집 가능한 위젯이 없습니다." else "No editable widgets found.")
+            showToast("No editable widgets found.")
             return
         }
         val body = LinearLayout(this).apply {
@@ -4981,7 +4942,7 @@ $resourceEntry
             setBackgroundColor(StudioUi.color(StudioUi.Surface2))
         }
         body.addView(TextView(this).apply {
-            text = if (isKo) "위젯 선택" else "Select Widget"
+            text = "Select Widget"
             textSize = 16f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
@@ -5011,7 +4972,7 @@ $resourceEntry
         body.addView(widgetList)
         AlertDialog.Builder(this)
             .setView(body)
-            .setPositiveButton(if (isKo) "닫기" else "Close", null)
+            .setPositiveButton("Close", null)
             .show()
             .window?.setBackgroundDrawable(
                 GradientDrawable().apply {
@@ -5041,7 +5002,6 @@ $resourceEntry
     private class WidgetViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView)
 
     private fun showWidgetPropertyEditor(file: File, source: String, tag: String, id: String) {
-        val isKo = AppLanguage.isKorean(this)
         val attrPattern = Regex("""${tag}[^>]*?(android:(\w+))\s*=\s*"([^"]*)"""")
         val attrs = attrPattern.findAll(source).map {
             it.groupValues[2] to it.groupValues[3]
@@ -5053,7 +5013,7 @@ $resourceEntry
             setBackgroundColor(StudioUi.color(StudioUi.Surface2))
         }
         body.addView(TextView(this).apply {
-            text = if (isKo) "<$tag> 속성 편집" else "<$tag> Property Editor"
+            text = "<$tag> Property Editor"
             textSize = 16f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
@@ -5073,46 +5033,46 @@ $resourceEntry
         )
 
         val allPropDefs = mutableListOf(
-            PropDef("text", if (isKo) "텍스트" else "Text", "text", visibility = "textOnly"),
-            PropDef("hint", if (isKo) "힌트" else "Hint", "text", visibility = "textOnly"),
-            PropDef("textColor", if (isKo) "글꼴색" else "Text Color", "color"),
-            PropDef("textSize", if (isKo) "글꼴크기(sp)" else "Text Size (sp)", "text"),
-            PropDef("textStyle", if (isKo) "글꼴스타일" else "Text Style", "enum",
+            PropDef("text", "Text", "text", visibility = "textOnly"),
+            PropDef("hint", "Hint", "text", visibility = "textOnly"),
+            PropDef("textColor", "Text Color", "color"),
+            PropDef("textSize", "Text Size (sp)", "text"),
+            PropDef("textStyle", "Text Style", "enum",
                 enums = listOf("normal", "bold", "italic")),
-            PropDef("gravity", if (isKo) "정렬" else "Gravity", "enum",
+            PropDef("gravity", "Gravity", "enum",
                 enums = listOf("left", "center", "right", "top", "bottom",
                     "center_vertical", "center_horizontal", "fill")),
-            PropDef("lines", if (isKo) "줄" else "Lines", "integer", visibility = "textOnly"),
+            PropDef("lines", "Lines", "integer", visibility = "textOnly"),
             PropDef("singleLine", "SingleLine", "boolean", visibility = "textOnly"),
-            PropDef("layout_width", if (isKo) "너비" else "Width", "enum",
+            PropDef("layout_width", "Width", "enum",
                 enums = listOf("match_parent", "wrap_content", "100dp", "150dp", "200dp", "250dp", "300dp")),
-            PropDef("layout_height", if (isKo) "높이" else "Height", "enum",
+            PropDef("layout_height", "Height", "enum",
                 enums = listOf("match_parent", "wrap_content", "40dp", "48dp", "56dp", "100dp", "150dp", "200dp", "250dp")),
-            PropDef("layout_weight", if (isKo) "가중치" else "Weight (layout)", "float"),
-            PropDef("layout_margin", if (isKo) "마진(dp)" else "Margin (dp)", "text"),
+            PropDef("layout_weight", "Weight (layout)", "float"),
+            PropDef("layout_margin", "Margin (dp)", "text"),
             PropDef("layout_marginLeft", "MarginLeft", "text"),
             PropDef("layout_marginTop", "MarginTop", "text"),
             PropDef("layout_marginRight", "MarginRight", "text"),
             PropDef("layout_marginBottom", "MarginBottom", "text"),
-            PropDef("padding", if (isKo) "패딩(dp)" else "Padding (dp)", "text"),
+            PropDef("padding", "Padding (dp)", "text"),
             PropDef("paddingLeft", "PaddingLeft", "text"),
             PropDef("paddingTop", "PaddingTop", "text"),
             PropDef("paddingRight", "PaddingRight", "text"),
             PropDef("paddingBottom", "PaddingBottom", "text"),
-            PropDef("background", if (isKo) "배경색" else "Background", "color"),
+            PropDef("background", "Background", "color"),
             PropDef("backgroundTint", "BackgroundTint", "color"),
-            PropDef("elevation", if (isKo) "그림자(dp)" else "Elevation (dp)", "text"),
-            PropDef("alpha", if (isKo) "투명도" else "Alpha", "enum",
+            PropDef("elevation", "Elevation (dp)", "text"),
+            PropDef("alpha", "Alpha", "enum",
                 enums = listOf("1.0", "0.9", "0.8", "0.7", "0.5", "0.3", "0.1")),
-            PropDef("rotation", if (isKo) "회전(도)" else "Rotation (deg)", "text"),
+            PropDef("rotation", "Rotation (deg)", "text"),
             PropDef("scaleX", "ScaleX", "float"),
             PropDef("scaleY", "ScaleY", "float"),
-            PropDef("visibility", if (isKo) "가시성" else "Visibility", "enum",
+            PropDef("visibility", "Visibility", "enum",
                 enums = listOf("visible", "invisible", "gone")),
-            PropDef("enabled", if (isKo) "활성화" else "Enabled", "boolean"),
-            PropDef("clickable", if (isKo) "클릭가능" else "Clickable", "boolean"),
-            PropDef("focusable", if (isKo) "포커스가능" else "Focusable", "boolean"),
-            PropDef("selected", if (isKo) "선택됨" else "Selected", "boolean"),
+            PropDef("enabled", "Enabled", "boolean"),
+            PropDef("clickable", "Clickable", "boolean"),
+            PropDef("focusable", "Focusable", "boolean"),
+            PropDef("selected", "Selected", "boolean"),
             PropDef("src", "Src/Drawable", "text", visibility = "textOnly"),
             PropDef("scaleType", "ScaleType", "enum",
                 enums = listOf("fitCenter", "centerCrop", "center", "fitXY", "fitStart", "fitEnd"),
@@ -5147,7 +5107,7 @@ $resourceEntry
             previewWidget.removeAllViews()
             val paramsMap = mutableMapOf<String, String>()
             for ((key, et) in editFields) paramsMap[key] = et.text.toString()
-            val w = createPreviewWidget(tag, paramsMap, isKo)
+            val w = createPreviewWidget(tag, paramsMap)
             currentPreview = w
             val lp = FrameLayout.LayoutParams(
                 paramsMap["layout_width"]?.let { parseDimension(it) } ?: dp(200),
@@ -5236,7 +5196,7 @@ $resourceEntry
                 "enum" -> {
                     val currentVal = attrs[prop.key].orEmpty()
                     val dropdown = TextView(this).apply {
-                        text = currentVal.ifBlank { if (isKo) "선택..." else "Select..." }
+                        text = currentVal.ifBlank { "Select..." }
                         textSize = 11f
                         setTextColor(Color.WHITE)
                         setBackgroundColor(StudioUi.color(StudioUi.Surface))
@@ -5289,7 +5249,7 @@ $resourceEntry
         }
 
         propsContainer.addView(TextView(this).apply {
-            text = if (isKo) "사용자 정의 속성" else "Custom Attributes"
+            text = "Custom Attributes"
             textSize = 11f
             setTextColor(StudioUi.color("#4F8EF7"))
             setPadding(0, dp(12), 0, dp(4))
@@ -5299,7 +5259,7 @@ $resourceEntry
             setPadding(0, dp(4), 0, 0)
         }
         val customKeyEdit = EditText(this).apply {
-            hint = if (isKo) "속성명" else "attr name"
+            hint = "attr name"
             textSize = 11f
             setTextColor(Color.WHITE)
             setHintTextColor(StudioUi.color(StudioUi.TextSoft))
@@ -5309,7 +5269,7 @@ $resourceEntry
             isSingleLine = true
         }
         val customValEdit = EditText(this).apply {
-            hint = if (isKo) "값" else "value"
+            hint = "value"
             textSize = 11f
             setTextColor(Color.WHITE)
             setHintTextColor(StudioUi.color(StudioUi.TextSoft))
@@ -5332,7 +5292,7 @@ $resourceEntry
         propsContainer.addView(customRow)
 
         propsContainer.addView(TextView(this).apply {
-            text = if (isKo) "\n실시간 미리보기" else "\nLive Preview"
+            text = "\nLive Preview"
             textSize = 12f
             setTextColor(StudioUi.color("#4F8EF7"))
             setPadding(0, dp(12), 0, dp(4))
@@ -5350,7 +5310,7 @@ $resourceEntry
             if (k.isNotBlank() && v.isNotBlank()) {
                 attrs[k] = v
                 customKeyEdit.setText(""); customValEdit.setText("")
-                showToast("$k=\"$v\" " + if (isKo) "추가됨" else "added")
+                showToast("$k=\"$v\" " + "added")
                 updatePreview()
             }
         }
@@ -5359,7 +5319,7 @@ $resourceEntry
 
         AlertDialog.Builder(this)
             .setView(body)
-            .setPositiveButton(if (isKo) "적용" else "Apply") { _, _ ->
+            .setPositiveButton("Apply") { _, _ ->
                 var newXml = source
                 for ((key, edit) in editFields) {
                     val newVal = edit.text.toString()
@@ -5378,9 +5338,9 @@ $resourceEntry
                     }
                 }
                 file.writeText(newXml)
-                showToast(if (isKo) "XML이 업데이트 되었습니다. 미리보기를 새로고침 하세요." else "XML updated. Refresh preview.")
+                showToast("XML updated. Refresh preview.")
             }
-            .setNegativeButton(if (isKo) "취소" else "Cancel", null)
+            .setNegativeButton("Cancel", null)
             .show()
             .window?.let { w ->
                 w.setBackgroundDrawable(
@@ -5407,14 +5367,13 @@ $resourceEntry
     )
 
     private fun showColorPickerDialog(onColorSelected: (String) -> Unit) {
-        val isKo = AppLanguage.isKorean(this)
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(16))
             setBackgroundColor(StudioUi.color(StudioUi.Surface2))
         }
         body.addView(TextView(this).apply {
-            text = if (isKo) "색상 선택" else "Pick a Color"
+            text = "Pick a Color"
             textSize = 16f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
@@ -5451,11 +5410,11 @@ $resourceEntry
         body.addView(chipGrid)
         AlertDialog.Builder(this)
             .setView(body)
-            .setPositiveButton(if (isKo) "선택" else "Select") { _, _ ->
+            .setPositiveButton("Select") { _, _ ->
                 val h = hexInput.text.toString().trim()
                 if (h.isNotBlank()) onColorSelected(h)
             }
-            .setNegativeButton(if (isKo) "취소" else "Cancel", null)
+            .setNegativeButton("Cancel", null)
             .show()
             .window?.setBackgroundDrawable(
                 GradientDrawable().apply {
@@ -5469,7 +5428,6 @@ $resourceEntry
         title: String, options: List<String>, current: String,
         onSelected: (String) -> Unit
     ) {
-        val isKo = AppLanguage.isKorean(this)
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(16), dp(20), dp(16))
@@ -5493,7 +5451,7 @@ $resourceEntry
         body.addView(list)
         val dialog = AlertDialog.Builder(this)
             .setView(body)
-            .setPositiveButton(if (isKo) "취소" else "Cancel", null)
+            .setPositiveButton("Cancel", null)
             .show()
         list.setOnItemClickListener { _, _, position, _ ->
             onSelected(options[position])
@@ -5507,7 +5465,7 @@ $resourceEntry
         )
     }
 
-    private fun createPreviewWidget(tag: String, params: MutableMap<String, String>, isKo: Boolean): View {
+    private fun createPreviewWidget(tag: String, params: MutableMap<String, String>): View {
         return when (tag) {
             "Button" -> Button(this).apply {
                 text = params["text"].orEmpty().ifBlank { "Button" }
@@ -5553,7 +5511,7 @@ $resourceEntry
     }
 
     // =========================================================================
-    // 유틸 헬퍼
+    // Utility helpers
     // =========================================================================
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()

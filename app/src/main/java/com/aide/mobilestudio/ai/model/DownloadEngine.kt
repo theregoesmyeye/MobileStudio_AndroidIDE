@@ -171,7 +171,7 @@ class DownloadEngine(
         onProgress: (DownloadProgress) -> Unit,
     ): DownloadOutcome {
         if (!running.add(spec.id)) {
-            return DownloadOutcome.Failed(DownloadFailure.DUPLICATE, "이미 진행 중인 다운로드입니다")
+            return DownloadOutcome.Failed(DownloadFailure.DUPLICATE, "Download already in progress")
         }
         try {
             return runDownload(spec, stop, onProgress)
@@ -187,21 +187,21 @@ class DownloadEngine(
     ): DownloadOutcome {
         val parts = spec.resolvedParts
         if (parts.isEmpty()) {
-            return DownloadOutcome.Failed(DownloadFailure.NETWORK, "다운로드할 파일이 없습니다")
+            return DownloadOutcome.Failed(DownloadFailure.NETWORK, "No files to download")
         }
         // Validate the whole set before touching the network: a split model is
         // only usable when every shard passes the same checks.
         for (part in parts) {
             if (!part.url.startsWith("https://") || !urlAllowed(part.url)) {
-                return DownloadOutcome.Failed(DownloadFailure.UNSAFE_URL, "허용되지 않은 다운로드 주소입니다")
+                return DownloadOutcome.Failed(DownloadFailure.UNSAFE_URL, "Download URL is not allowed")
             }
             if (!HuggingFaceApi.isSafeFileName(part.destination.name)) {
-                return DownloadOutcome.Failed(DownloadFailure.UNSAFE_NAME, "안전하지 않은 파일 이름입니다")
+                return DownloadOutcome.Failed(DownloadFailure.UNSAFE_NAME, "Unsafe file name")
             }
             part.destination.parentFile?.mkdirs()
         }
         if (parts.map { it.destination.absolutePath }.distinct().size != parts.size) {
-            return DownloadOutcome.Failed(DownloadFailure.UNSAFE_NAME, "다운로드 파일 이름이 서로 겹칩니다")
+            return DownloadOutcome.Failed(DownloadFailure.UNSAFE_NAME, "Download file names conflict")
         }
 
         val expectedTotal = when {
@@ -215,7 +215,7 @@ class DownloadEngine(
                 part.destination.length() == part.expectedBytes
         }
         if (alreadyComplete == parts.size) {
-            return DownloadOutcome.Failed(DownloadFailure.ALREADY_INSTALLED, "이미 설치된 파일입니다")
+            return DownloadOutcome.Failed(DownloadFailure.ALREADY_INSTALLED, "File is already installed")
         }
 
         var needed = 0L
@@ -234,7 +234,7 @@ class DownloadEngine(
         if (freeSpaceBytes() < needed + MIN_FREE_MARGIN) {
             return DownloadOutcome.Failed(
                 DownloadFailure.STORAGE_FULL,
-                "저장 공간이 부족합니다. 필요한 공간: 약 ${humanBytes(needed + MIN_FREE_MARGIN)}",
+                "Not enough storage space. Space needed: about ${humanBytes(needed + MIN_FREE_MARGIN)}",
             )
         }
 
@@ -340,7 +340,7 @@ class DownloadEngine(
         var response = fetcher.open(url, offset)
         if (!response.isSuccess) {
             response.stream?.close()
-            return PartOutcome.Failed(DownloadFailure.HTTP, "다운로드 실패 (HTTP ${response.status})")
+            return PartOutcome.Failed(DownloadFailure.HTTP, "Download failed (HTTP ${response.status})")
         }
         if (offset > 0 && !response.resumed) {
             // The server ignored Range (answered 200 with the whole file) or
@@ -349,7 +349,7 @@ class DownloadEngine(
             offset = 0L
         }
         val stream = response.stream
-            ?: return PartOutcome.Failed(DownloadFailure.NETWORK, "응답 스트림이 없습니다")
+            ?: return PartOutcome.Failed(DownloadFailure.NETWORK, "No response stream")
         val totalBytes = when {
             response.totalBytes > 0 -> response.totalBytes
             expectedBytes > 0 -> expectedBytes
@@ -371,7 +371,7 @@ class DownloadEngine(
                 }
             } catch (e: Exception) {
                 part.delete()
-                return PartOutcome.Failed(DownloadFailure.NETWORK, "이어받기 파일을 읽지 못했습니다")
+                return PartOutcome.Failed(DownloadFailure.NETWORK, "Could not read the resume file")
             }
         }
 
@@ -389,7 +389,7 @@ class DownloadEngine(
             stream.close()
             return PartOutcome.Failed(
                 DownloadFailure.STORAGE_FULL,
-                "파일을 열 수 없습니다: ${e.message ?: "알 수 없는 오류"}",
+                "Could not open the file: ${e.message ?: "Unknown error"}",
             )
         }
 
@@ -438,7 +438,7 @@ class DownloadEngine(
                     if (freeSpaceBytes() < MIN_FREE_MARGIN) {
                         return PartOutcome.Failed(
                             DownloadFailure.STORAGE_FULL,
-                            "저장 공간이 부족해 다운로드를 멈췄습니다. 이어받기로 재개할 수 있습니다.",
+                            "Download stopped because storage ran out. You can resume it later.",
                         )
                     }
                 }
@@ -448,7 +448,7 @@ class DownloadEngine(
             // Network/disk failure: keep the part file so a resume can finish it.
             return PartOutcome.Failed(
                 DownloadFailure.NETWORK,
-                "다운로드 중 연결이 끊겼습니다: ${e.message ?: e.javaClass.simpleName}",
+                "Connection lost during download: ${e.message ?: e.javaClass.simpleName}",
             )
         } finally {
             runCatching { output.close() }
@@ -459,14 +459,14 @@ class DownloadEngine(
             if (written > totalBytes) part.delete()
             return PartOutcome.Failed(
                 DownloadFailure.SIZE_MISMATCH,
-                "크기가 다릅니다: 받은 ${humanBytes(written)} / 서버 ${humanBytes(totalBytes)}",
+                "Size mismatch: received ${humanBytes(written)} / server ${humanBytes(totalBytes)}",
             )
         }
         if (expectedBytes > 0 && written != expectedBytes) {
             if (written > expectedBytes) part.delete()
             return PartOutcome.Failed(
                 DownloadFailure.SIZE_MISMATCH,
-                "크기가 다릅니다: 받은 ${humanBytes(written)} / 예상 ${humanBytes(expectedBytes)}",
+                "Size mismatch: received ${humanBytes(written)} / expected ${humanBytes(expectedBytes)}",
             )
         }
 
@@ -476,7 +476,7 @@ class DownloadEngine(
             part.delete()
             return PartOutcome.Failed(
                 DownloadFailure.CHECKSUM_MISMATCH,
-                "무결성 검사 실패: SHA-256이 서버 값과 다릅니다",
+                "Integrity check failed: SHA-256 does not match the server value",
             )
         }
 
@@ -488,19 +488,19 @@ class DownloadEngine(
         }
         if (info == null) {
             part.delete()
-            return PartOutcome.Failed(DownloadFailure.INVALID_GGUF, "GGUF 파일이 아닙니다")
+            return PartOutcome.Failed(DownloadFailure.INVALID_GGUF, "Not a GGUF file")
         }
         val fileFamily = Quant.familyOfGgmlType(info.fileType)
         if (expectedQuantFamily != null && fileFamily != null && fileFamily != expectedQuantFamily) {
             part.delete()
             return PartOutcome.Failed(
                 DownloadFailure.QUANT_MISMATCH,
-                "양자화 불일치: 파일은 ${fileFamily.label}, 파일 이름은 ${expectedQuantFamily.label}",
+                "Quantization mismatch: file is ${fileFamily.label}, file name is ${expectedQuantFamily.label}",
             )
         }
 
         if (destination.exists() && !destination.delete()) {
-            return PartOutcome.Failed(DownloadFailure.NETWORK, "기존 파일을 지우지 못했습니다")
+            return PartOutcome.Failed(DownloadFailure.NETWORK, "Could not delete the existing file")
         }
         if (!part.renameTo(destination)) {
             // Fall back to a copy when the filesystem refuses a rename (rare).
@@ -509,7 +509,7 @@ class DownloadEngine(
                 part.delete()
                 PartOutcome.Completed(destination, written, sha256, checksumVerified, fileFamily)
             } catch (e: Exception) {
-                PartOutcome.Failed(DownloadFailure.NETWORK, "파일을 저장하지 못했습니다: ${e.message ?: ""}")
+                PartOutcome.Failed(DownloadFailure.NETWORK, "Could not save the file: ${e.message ?: ""}")
             }
         }
         return PartOutcome.Completed(destination, written, sha256, checksumVerified, fileFamily)

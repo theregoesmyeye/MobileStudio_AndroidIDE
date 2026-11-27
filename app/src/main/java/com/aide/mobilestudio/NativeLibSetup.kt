@@ -16,12 +16,12 @@ object NativeLibSetup {
 
     @Volatile private var cachedLibDir: File? = null
 
-    /** lib<base>_<ver>.so ?턴 ??lib<base>.so.<ver> ?매핑 */
+    /* Maps the lib<base>_<ver>.so pattern to lib<base>.so.<ver> */
     private val PATTERN = Regex("""^(lib.+)_(\d+)\.so$""")
 
     /**
-     * ???작 ????번만 ?출. ??번째 ?출부?는 no-op.
-     * @return LD_LIBRARY_PATH ??prepend ???렉?리
+     * Called only once at startup. Later calls are a no-op.
+     * @return Directory to prepend to LD_LIBRARY_PATH
      */
     fun ensureVersionedLibs(context: Context): File {
         cachedLibDir?.let { return it }
@@ -37,7 +37,7 @@ object NativeLibSetup {
                 val (base, ver) = m.destructured
                 val link = File(outDir, "$base.so.$ver")
 
-                // ?? ?일 ?깃으?만들?져 ?으?skip
+                // Skip if the file already exists
                 if (link.exists()) {
                     if (sameTarget(link, f)) return@forEach
                     link.delete()
@@ -47,12 +47,12 @@ object NativeLibSetup {
                     Os.symlink(f.absolutePath, link.absolutePath)
                     Log.i(TAG, "symlink: ${link.name} -> ${f.name}")
                 } catch (e: ErrnoException) {
-                    // symlink ?패??기기??복사??백
+                    // If symlink fails, copy the file to the device instead
                     try {
                         f.copyTo(link, overwrite = true)
                         Log.w(TAG, "copied (symlink failed): ${link.name}")
                     } catch (e2: Exception) {
-                        Log.e(TAG, "복사 실패: ${link.name}", e2)
+                        Log.e(TAG, "Copy failed: ${link.name}", e2)
                     }
                 }
             }
@@ -65,7 +65,7 @@ object NativeLibSetup {
     fun getLibDir(context: Context): File =
         cachedLibDir ?: ensureVersionedLibs(context)
 
-    /** LD_LIBRARY_PATH 문자?을 바로 만들?주???의 ?수 */
+    /* Helper function that builds the LD_LIBRARY_PATH string directly */
     fun ldLibraryPath(context: Context): String {
         val lib = getLibDir(context).absolutePath
         val native = context.applicationInfo.nativeLibraryDir
@@ -74,7 +74,7 @@ object NativeLibSetup {
 
     private fun sameTarget(link: File, expected: File): Boolean {
         return try {
-            // ?링?면 readlink, ?니?그냥 존재 ???
+            // If a symlink, readlink; otherwise just check it exists
             val target = Os.readlink(link.absolutePath)
             target == expected.absolutePath
         } catch (_: Exception) {

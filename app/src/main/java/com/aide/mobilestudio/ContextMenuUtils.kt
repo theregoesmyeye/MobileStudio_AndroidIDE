@@ -92,37 +92,37 @@ object ContextMenuUtils {
 
     private fun buildDefaultActions(context: Context, file: File): List<String> {
         return buildList {
-            add(context.getStringIfKorean("열기", "Open"))
-            if (isTextLike(file)) add(context.getStringIfKorean("편집", "Edit"))
+            add("Open")
+            if (isTextLike(file)) add("Edit")
             if (file.extension.equals("apk", true)) add("Install APK")
             if (file.extension.equals("jar", true)) add("Run JAR")
-            if (file.extension.equals("exe", true)) add(context.getStringIfKorean("box64로 실행", "Run with box64"))
-            if (isArchive(file)) add(context.getStringIfKorean("압축 풀기", "Extract here"))
-            add(context.getStringIfKorean("경로 복사", "Copy Path"))
-            add(context.getStringIfKorean("복사", "Copy"))
-            add(context.getStringIfKorean("이동", "Move"))
-            add(context.getStringIfKorean("이름 바꾸기", "Rename"))
-            add(context.getStringIfKorean("삭제", "Delete"))
-            add(context.getStringIfKorean("권한", "Permissions"))
-            add(context.getStringIfKorean("실행 권한", "Set executable"))
+            if (file.extension.equals("exe", true)) add("Run with box64")
+            if (isArchive(file)) add("Extract here")
+            add("Copy Path")
+            add("Copy")
+            add("Move")
+            add("Rename")
+            add("Delete")
+            add("Permissions")
+            add("Set executable")
         }
     }
 
     private fun handleDefaultAction(activity: Activity, action: String, file: File) {
         when (action) {
-            activity.getStringIfKorean("열기", "Open") -> openFile(activity, file)
-            activity.getStringIfKorean("편집", "Edit") -> openTextFile(activity, file)
+            "Open" -> openFile(activity, file)
+            "Edit" -> openTextFile(activity, file)
             "Install APK" -> installApk(activity, file)
             "Run JAR" -> runJar(activity, file)
-            activity.getStringIfKorean("box64로 실행", "Run with box64") -> runExeWithBox64(activity, file)
-            activity.getStringIfKorean("압축 풀기", "Extract here") -> extractArchive(activity, file)
-            activity.getStringIfKorean("경로 복사", "Copy Path") -> copyPathToClipboard(activity, file)
-            activity.getStringIfKorean("복사", "Copy") -> prepareCopy(activity, file, move = false)
-            activity.getStringIfKorean("이동", "Move") -> prepareCopy(activity, file, move = true)
-            activity.getStringIfKorean("이름 바꾸기", "Rename") -> renameFile(activity, file)
-            activity.getStringIfKorean("삭제", "Delete") -> confirmDelete(activity, file)
-            activity.getStringIfKorean("권한", "Permissions") -> showPermissions(activity, file)
-            activity.getStringIfKorean("실행 권한", "Set executable") -> setExecutable(activity, file)
+            "Run with box64" -> runExeWithBox64(activity, file)
+            "Extract here" -> extractArchive(activity, file)
+            "Copy Path" -> copyPathToClipboard(activity, file)
+            "Copy" -> prepareCopy(activity, file, move = false)
+            "Move" -> prepareCopy(activity, file, move = true)
+            "Rename" -> renameFile(activity, file)
+            "Delete" -> confirmDelete(activity, file)
+            "Permissions" -> showPermissions(activity, file)
+            "Set executable" -> setExecutable(activity, file)
         }
     }
 

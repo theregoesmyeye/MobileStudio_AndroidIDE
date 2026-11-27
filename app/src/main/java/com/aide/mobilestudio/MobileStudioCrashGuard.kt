@@ -70,10 +70,9 @@ object MobileStudioCrashGuard {
                     Handler(Looper.getMainLooper()).post {
                         val activity = currentActivityRef
                         if (activity != null && !activity.isFinishing && !activity.isDestroyed) {
-                            val isKo = AppLanguage.isKorean(application)
                             ErrorLogDialog.show(
                                 activity,
-                                if (isKo) "앱 복구됨" else "App Recovered",
+                                "App Recovered",
                                 "MobileStudio recovered from an error. Crash log saved."
                             )
                         }
@@ -151,7 +150,7 @@ object MobileStudioCrashGuard {
                 val evidenceOfPreviousRun = heartbeat != null || crashCount(application) > 0
                 if (evidenceOfPreviousRun) {
                     val latestLog = getCrashLogs(application).firstOrNull()?.name
-                    toast(application, RunMarkerLogic.abnormalExitNotice(AppLanguage.isKorean(application), latestLog))
+                    toast(application, RunMarkerLogic.abnormalExitNotice(latestLog))
                 }
             }
         }

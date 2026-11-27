@@ -19,7 +19,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * AGP 업그레이드 결과 리포트 (성공/실패/경고/수동 필요 항목).
+ * AGP upgrade result report (success/failure/warnings/items needing manual action).
  */
 class AgpUpgradeReport {
 
@@ -82,7 +82,7 @@ class AgpUpgradeReport {
     }
 
     /**
-     * 실행 결과로부터 리포트 생성.
+     * Generates a report from the run result.
      */
     fun generateReport(
         planResult: AgpUpgradePlan.PlanResult,
@@ -124,7 +124,7 @@ class AgpUpgradeReport {
             )
         }
 
-        // 호환성 이슈를 경고로 변환
+        // Turn compatibility issues into warnings
         val warnings = compatibilityIssues.map { issue ->
             WarningItem(
                 type = when (issue.type) {
@@ -146,10 +146,10 @@ class AgpUpgradeReport {
             )
         }
 
-        // 수동 작업 필요 항목
+        // Items requiring manual work
         val manualActions = mutableListOf<ManualAction>()
 
-        // AGP 메이저 업그레이드 시
+        // On AGP major upgrade
         val currentMajor = scanResult.agpVersion.split(".").first().toIntOrNull() ?: 0
         val targetMajor = targetAgpVersion.split(".").first().toIntOrNull() ?: 0
         if (targetMajor > currentMajor) {
@@ -162,7 +162,7 @@ class AgpUpgradeReport {
             ))
         }
 
-        // Namespace 마이그레이션 필요
+        // Namespace migration needed
         if (targetMajor >= 8 && scanResult.namespace == null) {
             manualActions.add(ManualAction(
                 title = "Verify Namespace",
@@ -173,7 +173,7 @@ class AgpUpgradeReport {
             ))
         }
 
-        // 지원 중단 API 수동 검토
+        // Manually review deprecated APIs
         val deprecatedCount = scanResult.deprecatedApiUsages.count { it.severity == AgpCompatibilityMatrix.Severity.ERROR }
         if (deprecatedCount > 0) {
             manualActions.add(ManualAction(
@@ -185,7 +185,7 @@ class AgpUpgradeReport {
             ))
         }
 
-        // 빌드 테스트 필요
+        // Build test needed
         manualActions.add(ManualAction(
             title = "Run Build Verification",
             description = "Execute ./gradlew assembleDebug to verify the upgrade works correctly.",
@@ -194,7 +194,7 @@ class AgpUpgradeReport {
             priority = ManualAction.Priority.HIGH,
         ))
 
-        // 테스트 실행
+        // Run tests
         manualActions.add(ManualAction(
             title = "Run Unit/Instrumentation Tests",
             description = "Execute ./gradlew test and ./gradlew connectedAndroidTest to ensure no regressions.",
@@ -203,7 +203,7 @@ class AgpUpgradeReport {
             priority = ManualAction.Priority.MEDIUM,
         ))
 
-        // 문서 업데이트
+        // Update documentation
         manualActions.add(ManualAction(
             title = "Update Documentation",
             description = "Update project README, CHANGELOG, and developer docs with new AGP/Gradle/Kotlin versions.",
@@ -268,7 +268,7 @@ class AgpUpgradeReport {
         set(value) { field = value }
 
     /**
-     * 리포트를 텍스트 파일로 저장.
+     * Saves the report to a text file.
      */
     fun saveReport(report: Report, outputDir: File): File {
         outputDir.mkdirs()
@@ -347,14 +347,14 @@ class AgpUpgradeReport {
     }
 
     /**
-     * 리포트 액티비티로 표시.
+     * Displays the report in the report activity.
      */
     class ReportActivity : AppCompatActivity() {
 
         companion object {
             fun start(context: Context, report: Report) {
                 val intent = Intent(context, ReportActivity::class.java)
-                // 보고서 직렬화하여 전달 (실제로는 Parcelable 또는 JSON 사용)
+                // Serialize the report for delivery (in practice, use Parcelable or JSON)
                 intent.putExtra("report_summary", report.summary)
                 intent.putExtra("report_success", report.success)
                 intent.putExtra("report_target_agp", report.targetAgpVersion)

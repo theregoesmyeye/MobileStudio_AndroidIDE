@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 앱 내부 저장소 전체 (빌드 결과 APK 포함) -->
+    <!-- Whole internal storage (including built APKs) -->
     <files-path
         android:name="internal_files"
         android:path="." />
 
-    <!-- 캐시 디렉토리 -->
+    <!-- Cache directory -->
     <cache-path
         android:name="cache"
         android:path="." />
 
-    <!-- 외부 저장소 (Android 10 이하) -->
+    <!-- External storage (Android 10 and below) -->
     <external-path
         android:name="external"
         android:path="." />
 
-    <!-- 앱 전용 외부 저장소 -->
+    <!-- App-specific external storage -->
     <external-files-path
         android:name="external_files"
         android:path="." />

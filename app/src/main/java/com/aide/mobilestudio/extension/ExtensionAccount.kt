@@ -13,26 +13,26 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * ExtensionAccount — Extension Hub 계정/로그인 모듈.
+ * ExtensionAccount — Extension Hub account/login module.
  *
- * Gmail 로그인 (Google Sign-In)을 사용한다. OAuth Web Client ID는
- * [clientId]에서 읽는다 (strings.xml의 extension_hub_client_id 또는
- * 기본값). Play Services가 없는 기기에서는 [isGoogleSignInAvailable]이
- * false가 되어 로컬 폴백 프로필로 로그인 없이 공개 기능만 사용한다.
+ * Uses Gmail login (Google Sign-In). The OAuth Web Client ID is read from
+ * [clientId] (extension_hub_client_id in strings.xml, or the default).
+ * On devices without Play Services, [isGoogleSignInAvailable] is
+ * false, so it falls back to a local profile with no login and public features only.
  *
- * 계정 데이터 (로컬에 최소한으로만 저장):
- *   userId, displayName, photoUrl, email(기본 비공개), joinedAt, lastLogin,
+ * Account data (stored locally, kept to a minimum):
+ *   userId, displayName, photoUrl, email (private by default), joinedAt, lastLogin,
  *   myExtensions[], likedExtensions[], installedExtensions[]
  *
- * 로그인 불필요: 검색 / 상세 보기 / 다운로드·설치
- * 로그인 필요:   업로드 / 좋아요 / 후기 / 신고 / My Extensions
+ * No login needed: search / view details / download & install
+ * Login needed:   upload / like / review / report / My Extensions
  */
 class ExtensionAccount private constructor(private val context: Context) {
     companion object {
         private const val TAG = "ExtensionAccount"
         private const val PREFS = "extension_account"
 
-        /** OAuth Web Client ID — strings.xml의 extension_hub_client_id로 설정. */
+        /* OAuth Web Client ID — set via extension_hub_client_id in strings.xml. */
         fun clientId(context: Context): String = runCatching {
             val id = context.resources.getIdentifier("extension_hub_client_id", "string", context.packageName)
             if (id != 0) context.getString(id) else ""
@@ -56,7 +56,7 @@ class ExtensionAccount private constructor(private val context: Context) {
         val joinedAt: Long,
         val lastLogin: Long
     ) {
-        /** 이메일은 다른 사용자에게 기본적으로 공개하지 않는다. */
+        /* Email is not shown to other users by default. */
         fun publicJson(): JSONObject = JSONObject()
             .put("userId", userId)
             .put("displayName", displayName)
@@ -67,32 +67,32 @@ class ExtensionAccount private constructor(private val context: Context) {
 
     // ------------------------- session -------------------------
 
-    /** 로그인된 프로필, 없으면 null. lastLogin을 갱신한다. */
+    /* The logged-in profile, or null. Updates lastLogin. */
     fun current(): Profile? {
         val p = loadProfile() ?: return null
-        if (System.currentTimeMillis() - p.lastLogin > 30L * 24 * 3600 * 1000) return null // 30일 세션
+        if (System.currentTimeMillis() - p.lastLogin > 30L * 24 * 3600 * 1000) return null // 30-day session
         touchLastLogin(p.userId)
         return p
     }
 
     fun isLoggedIn(): Boolean = current() != null
 
-    /** 로그인이 필요한 기능(업로드/좋아요/후기/신고/My Extensions) 가드. */
+    /* Guard for features that need login (upload/like/review/report/My Extensions). */
     fun requireLogin(action: String): String? =
-        if (isLoggedIn()) null else "$action 하려면 Gmail 로그인이 필요합니다"
+        if (isLoggedIn()) null else "Gmail sign-in is required to $action"
 
     fun googleSignInClient(): GoogleSignInClient {
         if (googleClient == null) {
             val builder = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                 .requestEmail()
-            // Web Client ID가 설정되어 있으면 id token도 요청 (server-side 검증용)
+            // If a Web Client ID is set, also request an id token (for server-side verification)
             clientId(context).takeIf { it.isNotBlank() }?.let { builder.requestIdToken(it) }
             googleClient = GoogleSignIn.getClient(context, builder.build())
         }
         return googleClient!!
     }
 
-    /** Google Sign-In 결과 처리 — onActivityResult에서 호출. */
+    /* Handles the Google Sign-In result — called from onActivityResult. */
     fun handleSignInResult(data: Intent?): Profile? {
         return try {
             val acct = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
@@ -171,23 +171,23 @@ class ExtensionAccount private constructor(private val context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet(key, v).apply()
     }
 
-    /** 개발자가 만든 확장 목록 (extension id들). */
+    /* List of extensions the developer created (extension ids). */
     fun myExtensions(): List<String> = setOf_("my_extensions").toList()
 
     fun addMyExtension(id: String) { val s = setOf_("my_extensions"); s.add(id); putSet("my_extensions", s) }
 
-    /** 좋아요한 확장 목록. */
+    /* List of liked extensions. */
     fun likedExtensions(): List<String> = setOf_("liked_extensions").toList()
 
     fun setLikedExtensions(liked: List<String>) { putSet("liked_extensions", liked.toSet()) }
 
-    /** 설치한 확장 목록 (ExtensionManager 상태 기반). */
+    /* List of installed extensions (based on ExtensionManager state). */
     fun installedExtensions(): List<String> =
         ExtensionManager.get(context).installed().map { it.manifest.id }
 
     // ------------------------- statistics -------------------------
 
-    /** 로컬 계정 통계 요약 (공개 데이터만 포함). */
+    /* Local account stats summary (public data only). */
     fun accountSummary(): JSONObject {
         val p = current()
         return JSONObject()

@@ -69,18 +69,18 @@ object ExtensionServerClient {
                 val authorize = if (code == 200 && body != null)
                     JSONObject(body).optString("authorizeUrl") else ""
                 if (authorize.isBlank()) {
-                    onError(serverMessage(body) ?: "로그인 시작 실패 (HTTP $code)")
+                    onError(serverMessage(body) ?: "Failed to start sign-in (HTTP $code)")
                     return@Thread
                 }
                 activity.runOnUiThread {
                     try {
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authorize)))
                     } catch (e: Exception) {
-                        onError("브라우저를 열 수 없습니다: ${e.message}")
+                        onError("Could not open the browser: ${e.message}")
                     }
                 }
             } catch (e: Exception) {
-                onError("로그인 실패: ${e.message}")
+                onError("Sign-in failed: ${e.message}")
             }
         }.start()
     }
@@ -93,7 +93,7 @@ object ExtensionServerClient {
                 val (code, body) = get("${baseUrl(context)}/api/v1/auth/me", token)
                 if (code == 401) {
                     clearSession(context)
-                    onDone(null, "세션이 만료되었습니다 — 다시 로그인하세요")
+                    onDone(null, "Session expired — sign in again")
                 } else if (code == 200 && body != null) {
                     val login = JSONObject(body).optString("login")
                     if (login.isNotBlank()) prefs(context).edit().putString(KEY_LOGIN, login).apply()
@@ -125,14 +125,14 @@ object ExtensionServerClient {
     ) {
         val token = session(context)
         if (token == null) {
-            onDone(Result(false, "로그인이 필요합니다 — Login에서 브라우저로 로그인하세요"))
+            onDone(Result(false, "Sign-in required — sign in via the browser from Login"))
             return
         }
         Thread {
             val result = try {
                 send(context, token, msext, extensionId, onProgress)
             } catch (e: Exception) {
-                Result(false, "업로드 실패: ${e.message}")
+                Result(false, "Upload failed: ${e.message}")
             }
             onDone(result)
         }.start()
@@ -147,7 +147,7 @@ object ExtensionServerClient {
         extensionId: String,
         onProgress: (String) -> Unit
     ): Result {
-        onProgress("업로드 중…")
+        onProgress("Uploading…")
         val boundary = "----MobileStudioBoundary" + System.currentTimeMillis()
         val conn = URL("${baseUrl(context)}/api/v1/extensions/upload").openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
@@ -169,19 +169,19 @@ object ExtensionServerClient {
         val code = conn.responseCode
         val body = readBody(conn)
         conn.disconnect()
-        if (code == 401) return Result(false, "로그인이 만료되었습니다 — 다시 로그인하세요")
-        if (code !in 200..299) return Result(false, serverMessage(body) ?: "업로드 실패 (HTTP $code)")
+        if (code == 401) return Result(false, "Sign-in expired — sign in again")
+        if (code !in 200..299) return Result(false, serverMessage(body) ?: "Upload failed (HTTP $code)")
         val subId = if (body != null)
             runCatching { JSONObject(body).optString("submissionId") }.getOrNull() else null
-        if (subId.isNullOrBlank()) return Result(false, "서버 응답에 submissionId가 없습니다")
+        if (subId.isNullOrBlank()) return Result(false, "Server response has no submissionId")
 
-        onProgress("검사 대기…")
+        onProgress("Waiting for inspection…")
         var waited = 0L
         var lastLine = ""
         while (waited < POLL_MAX_MS) {
             Thread.sleep(POLL_MS); waited += POLL_MS
             val (scode, sbody) = get("${baseUrl(context)}/api/v1/extensions/submissions/$subId", token)
-            if (scode == 404) return Result(false, "submission을 찾을 수 없습니다 (서버가 재시작되었을 수 있습니다)")
+            if (scode == 404) return Result(false, "Could not find the submission (the server may have restarted)")
             if (sbody == null) continue
             val obj = runCatching { JSONObject(sbody) }.getOrNull() ?: continue
             val status = obj.optString("status")
@@ -193,16 +193,16 @@ object ExtensionServerClient {
                 "published" -> {
                     val ver = obj.optString("version")
                     val url = obj.optString("releaseUrl").ifBlank { obj.optString("downloadUrl") }
-                    return Result(true, "게시 완료: ${obj.optString("extensionId")} v$ver", url.ifBlank { null })
+                    return Result(true, "Publish complete: ${obj.optString("extensionId")} v$ver", url.ifBlank { null })
                 }
                 "failed" -> {
                     val errs = obj.optJSONArray("errors")
                     val msg = if (errs != null) (0 until errs.length()).joinToString("; ") { errs.getString(it) } else ""
-                    return Result(false, "게시 실패: ${msg.ifBlank { "검사 실패" }}")
+                    return Result(false, "Publish failed: ${msg.ifBlank { "Validation failed" }}")
                 }
             }
         }
-        return Result(false, "시간 초과 (15분) — 서버가 오래 걸리면 나중에 다시 확인하세요")
+        return Result(false, "Timed out (15 minutes) — if the server is taking a while, check again later")
     }
 
     private fun get(url: String, token: String?): Pair<Int, String?> {

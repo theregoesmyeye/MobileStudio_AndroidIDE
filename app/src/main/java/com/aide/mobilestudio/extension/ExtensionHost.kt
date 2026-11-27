@@ -57,9 +57,9 @@ object ExtensionHost {
         }
     }
 
-    /** 백그라운드 스레드. 확장 콜백이 어떤 I/O든 하면 UI가 얼지 않도록 보장한다.
-     *  (이전에는 dispatch 가 호출 스레드—대부분 메인—에서 동기 실행되어,
-     *   확장이 파일/네트워크 I/O 를 하면 메인스레드가 장시간 막혔다) */
+    /* Background thread. Guarantees the UI never freezes no matter what I/O an extension callback does.
+     *  (Previously, dispatch ran synchronously on the calling thread — usually main — so
+     *   an extension doing file/network I/O blocked the main thread for a long time) */
     private val dispatchExecutor: java.util.concurrent.ExecutorService =
         java.util.concurrent.Executors.newSingleThreadExecutor { r ->
             Thread(r, "ExtensionDispatch").apply { isDaemon = true }

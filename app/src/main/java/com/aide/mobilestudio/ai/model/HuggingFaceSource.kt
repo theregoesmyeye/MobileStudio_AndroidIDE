@@ -29,8 +29,8 @@ class HuggingFaceSource(
         )
         if (response.status !in 200..299) {
             throw HuggingFaceException(
-                "Hugging Face 검색 실패 (HTTP ${response.status})" +
-                    if (response.status == 429) " — 잠시 후 다시 시도하세요" else ""
+                "Hugging Face search failed (HTTP ${response.status})" +
+                    if (response.status == 429) " — try again shortly" else ""
             )
         }
         return HuggingFaceApi.parseSearch(response.body)
@@ -43,7 +43,7 @@ class HuggingFaceSource(
             HttpRequest("GET", url, mapOf("Accept" to "application/json"), null, timeoutMs)
         )
         if (response.status !in 200..299) {
-            throw HuggingFaceException("파일 목록 조회 실패 (HTTP ${response.status})")
+            throw HuggingFaceException("Failed to fetch file list (HTTP ${response.status})")
         }
         return HuggingFaceApi.parseTree(repoId, response.body)
     }

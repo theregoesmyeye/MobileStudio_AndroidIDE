@@ -65,7 +65,7 @@ object GitHubPublisher {
         body: JSONObject? = null,
         isUpload: Boolean = false
     ): Pair<Int, String?> {
-        val t = token(context) ?: throw Exception("GitHub 토큰이 설정되지 않았습니다")
+        val t = token(context) ?: throw Exception("GitHub token is not set")
         var conn = URL(urlStr).openConnection() as HttpURLConnection
         conn.requestMethod = method
         conn.setRequestProperty("Authorization", "Bearer $t")
@@ -99,7 +99,7 @@ object GitHubPublisher {
         contentType: String,
         file: File
     ): Pair<Int, String?> {
-        val t = token(context) ?: throw Exception("GitHub 토큰이 설정되지 않았습니다")
+        val t = token(context) ?: throw Exception("GitHub token is not set")
         val conn = URL(urlStr).openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Authorization", "Bearer $t")
@@ -128,19 +128,19 @@ object GitHubPublisher {
                 .put("description", description)
                 .put("private", false)
                 .put("auto_init", true)
-                // topic 이 있어야 GitHub Search 가 이 저장소를 전역 레지스트리 인덱스에 넣는다.
+                // GitHub Search only adds this repo to the global registry index if it has a topic.
                 .put("topics", JSONArray().put(REGISTRY_TOPIC))
             val (code, resp) = request(context, "$API/user/repos", "POST", body)
             if (code in 200..201) {
                 val url = JSONObject(resp ?: "{}").optString("html_url")
-                Result(true, "저장소 생성됨: $repoName", url)
+                Result(true, "Repository created: $repoName", url)
             } else {
                 val msg = try { JSONObject(resp ?: "{}").optJSONArray("errors")?.getJSONObject(0)?.optString("message") } catch (_: Exception) { null }
-                Result(false, "저장소 생성 실패 (HTTP $code): ${msg ?: resp?.take(120) ?: ""}")
+                Result(false, "Repository creation failed (HTTP $code): ${msg ?: resp?.take(120) ?: ""}")
             }
         } catch (e: Exception) {
             Log.e(TAG, "createRepo failed", e)
-            Result(false, "저장소 생성 실패: ${e.message}")
+            Result(false, "Repository creation failed: ${e.message}")
         }
     }
 
@@ -158,13 +158,13 @@ object GitHubPublisher {
             }
             val (code, resp) = request(context, "$API/repos/$owner/$repo/contents/$path", "PUT", body)
             if (code in 200..200) {
-                Result(true, "커밋됨: $path")
+                Result(true, "Committed: $path")
             } else {
-                Result(false, "커밋 실패 (HTTP $code): ${resp?.take(120) ?: ""}")
+                Result(false, "Commit failed (HTTP $code): ${resp?.take(120) ?: ""}")
             }
         } catch (e: Exception) {
             Log.e(TAG, "commitFile failed", e)
-            Result(false, "커밋 실패: ${e.message}")
+            Result(false, "Commit failed: ${e.message}")
         }
     }
 
@@ -179,13 +179,13 @@ object GitHubPublisher {
             if (code in 200..201) {
                 val json = JSONObject(resp ?: "{}")
                 val uploadUrl = json.optString("upload_url").substringBefore("{")
-                Result(true, "Release 생성됨: $tag", uploadUrl)
+                Result(true, "Release created: $tag", uploadUrl)
             } else {
-                Result(false, "Release 생성 실패 (HTTP $code): ${resp?.take(120) ?: ""}")
+                Result(false, "Release creation failed (HTTP $code): ${resp?.take(120) ?: ""}")
             }
         } catch (e: Exception) {
             Log.e(TAG, "createRelease failed", e)
-            Result(false, "Release 생성 실패: ${e.message}")
+            Result(false, "Release creation failed: ${e.message}")
         }
     }
 
@@ -194,13 +194,13 @@ object GitHubPublisher {
         return try {
             val (code, resp) = requestRaw(context, "$uploadUrl?name=$fileName", "application/octet-stream", file)
             if (code in 200..201) {
-                Result(true, "업로드됨: $fileName")
+                Result(true, "Uploaded: $fileName")
             } else {
-                Result(false, "업로드 실패 (HTTP $code): ${resp?.take(120) ?: ""}")
+                Result(false, "Upload failed (HTTP $code): ${resp?.take(120) ?: ""}")
             }
         } catch (e: Exception) {
             Log.e(TAG, "uploadAsset failed", e)
-            Result(false, "업로드 실패: ${e.message}")
+            Result(false, "Upload failed: ${e.message}")
         }
     }
 
@@ -211,10 +211,10 @@ object GitHubPublisher {
             if (code == 200) {
                 Result(true, JSONObject(resp ?: "{}").optString("login"))
             } else {
-                Result(false, "토큰 인증 실패 (HTTP $code)")
+                Result(false, "Token authentication failed (HTTP $code)")
             }
         } catch (e: Exception) {
-            Result(false, "토큰 인증 실패: ${e.message}")
+            Result(false, "Token authentication failed: ${e.message}")
         }
     }
 
@@ -234,9 +234,9 @@ object GitHubPublisher {
     fun ensurePublicRepo(context: Context, owner: String, repo: String): Result {
         val exists = repoExists(context, owner, repo)
         if (exists) {
-            // 이미 있는 저장소에도 topic 을 붙여 검색 인덱스에 들어가게 한다.
+            // Add a topic to existing repos too so they enter the search index.
             ensureTopic(context, owner, repo)
-            return Result(true, "저장소 확인됨: $owner/$repo")
+            return Result(true, "Repository confirmed: $owner/$repo")
         }
         return createRepo(context, repo, "MobileStudio Extension Repository")
     }
@@ -297,7 +297,7 @@ object GitHubPublisher {
                 val assetName = "$tag.msext"
                 val repoUrl = "https://github.com/$owner/$repo"
 
-                onProgress("인증 확인 중…")
+                onProgress("Verifying authentication…")
                 val who = whoAmI(context)
                 if (!who.success) { onDone(who); return@Thread }
                 val githubUser = who.message
@@ -313,27 +313,27 @@ object GitHubPublisher {
                 bodyJson.put("size", msextFile.length())
                 bodyJson.put("sha256", sha256(msextFile))
 
-                onProgress("Release 생성 중: $tag")
+                onProgress("Creating release: $tag")
                 val rel = createRelease(context, owner, repo, tag, "$name v$version",
                     bodyJson.toString(2))
                 if (!rel.success) { onDone(rel); return@Thread }
-                val uploadUrl = rel.url ?: run { onDone(Result(false, "upload URL 없음")); return@Thread }
+                val uploadUrl = rel.url ?: run { onDone(Result(false, "No upload URL")); return@Thread }
 
-                onProgress("업로드 중: $assetName")
+                onProgress("Uploading: $assetName")
                 val up1 = uploadAsset(context, uploadUrl, assetName, msextFile)
                 if (!up1.success) { onDone(up1); return@Thread }
 
-                onProgress("업로드 중: ${infFile.name}")
+                onProgress("Uploading: ${infFile.name}")
                 val up2 = uploadAsset(context, uploadUrl, infFile.name, infFile)
                 if (!up2.success) { onDone(up2); return@Thread }
 
                 // The topic is what puts this release into the GitHub Search index,
                 // so stamp it right before finishing — indexing starts immediately.
                 ensureTopic(context, owner, repo)
-                onDone(Result(true, "게시 완료: $name v$version\n$repoUrl/releases/tag/$tag", "$repoUrl/releases/tag/$tag"))
+                onDone(Result(true, "Publish complete: $name v$version\n$repoUrl/releases/tag/$tag", "$repoUrl/releases/tag/$tag"))
             } catch (e: Exception) {
                 Log.e(TAG, "publishExtension failed", e)
-                onDone(Result(false, "게시 실패: ${e.message}"))
+                onDone(Result(false, "Publish failed: ${e.message}"))
             }
         }.start()
     }

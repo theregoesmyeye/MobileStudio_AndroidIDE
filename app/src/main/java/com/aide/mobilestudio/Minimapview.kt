@@ -9,8 +9,8 @@ import android.view.MotionEvent
 import android.view.View
 
 /**
- * 코드 미니?- VSCode ?????측 미니 ?크롤바
- * ?체 코드?축소?서 보여주고 ????당 ?치??동
+ * Code minimap — VSCode-style minimap scrollbar on the side
+ * Shows the whole code shrunken down and scrolls to the corresponding position
  */
 class MinimapView @JvmOverloads constructor(
     context: Context,

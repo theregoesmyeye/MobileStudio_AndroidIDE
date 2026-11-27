@@ -82,7 +82,7 @@ object Arm64ToolsDownloader {
             )
         }
 
-        // 심볼릭 링크 대신 실제 바이너리 복사 (실행 권한 문제 해결).
+        // Copy the real binary instead of a symlink (fixes execute-permission issues).
         // Actually-ARM64-ELF sources are copied directly: linker64 wrapper scripts
         // break cmake's CMAKE_ROOT lookup ("Could not find CMAKE_ROOT") because
         // the executable's parent dir is not named "bin". Direct exec works on

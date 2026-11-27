@@ -10,9 +10,9 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
- * 프로젝트 루트 아래 소스 파일 변경을 감지하고 디바운스 후 콜백을 호출합니다.
- * FileObserver 기반이라 예전 NIO WatchService처럼 GC finalizer에서
- * ClosedWatchServiceException이 발생하지 않습니다.
+ * Detects source file changes under the project root and invokes the callback after debouncing.
+ * Because it is based on FileObserver, it does not throw
+ * ClosedWatchServiceException from a GC finalizer like the old NIO WatchService did.
  */
 class FileWatcher(
     private val rootDir: File,

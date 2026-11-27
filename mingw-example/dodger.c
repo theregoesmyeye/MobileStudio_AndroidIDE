@@ -1,11 +1,11 @@
 /*
- * mingw-example: 간단한 GUI 게임 (Windows)
- * "Dodger" - 화살표 키로 플레이어를 이동시켜 떨어지는 장애물 피하기
+ * mingw-example: Simple GUI game (Windows)
+ * "Dodger" - Move the player with the arrow keys to dodge falling obstacles
  * 
- * 빌드 (Linux 호스트, mingw-w64 교차 컴파일):
+ * Build (Linux host, mingw-w64 cross-compile):
  *   x86_64-w64-mingw32-gcc -O2 -o dodger.exe dodger.c -lgdi32 -luser32 -lwinmm -mwindows
  * 
- * 실행: MobileStudio > 도구 > Exe Runner > dodger.exe 선택 > 실행
+ * Run: MobileStudio > Tools > Exe Runner > select dodger.exe > Run
  */
 
 #include <windows.h>
@@ -22,7 +22,7 @@
 #define OBJ_SPEED     6
 #define FRAME_MS      16  /* ~60 FPS */
 
-/* 전역 상태 */
+/* Global state */
 static HWND   g_hwnd;
 static int    g_player_x = (WINDOW_WIDTH - PLAYER_WIDTH) / 2;
 static int    g_obj_x[MAX_OBJS];
@@ -51,7 +51,7 @@ static void init_game(void) {
     for (int i = 0; i < MAX_OBJS; i++) {
         g_obj_active[i] = 0;
     }
-    /* 처음 3개 장애물 생성 */
+    /* Create the first 3 obstacles */
     for (int i = 0; i < 3; i++) {
         reset_object(i);
         g_obj_count++;
@@ -61,12 +61,12 @@ static void init_game(void) {
 static void update_game(void) {
     if (g_game_over) return;
 
-    /* 장애물 이동 */
+    /* Move obstacles */
     for (int i = 0; i < MAX_OBJS; i++) {
         if (!g_obj_active[i]) continue;
         g_obj_y[i] += OBJ_SPEED;
 
-        /* 화면 아래로 떨어지면 제거하고 새 장애물 생성 */
+        /* Remove obstacles that fall off the bottom and create new ones */
         if (g_obj_y[i] > WINDOW_HEIGHT) {
             g_obj_active[i] = 0;
             g_obj_count--;
@@ -80,7 +80,7 @@ static void update_game(void) {
             }
         }
 
-        /* 충돌 체크: 플레이어와 장애물 */
+        /* Collision check: player and obstacles */
         int player_bottom = WINDOW_HEIGHT - 40;
         if (g_obj_y[i] + OBJ_SIZE > player_bottom &&
             g_obj_y[i] < player_bottom + PLAYER_HEIGHT &&
@@ -133,12 +133,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         PAINTSTRUCT ps;
         HDC hdc = BeginPaint(hwnd, &ps);
 
-        /* 배경 */
+        /* Background */
         RECT rect;
         GetClientRect(hwnd, &rect);
         FillRect(hdc, &rect, g_brush_bg);
 
-        /* 플레이어 */
+        /* Player */
         RECT player_rect = {
             g_player_x,
             WINDOW_HEIGHT - 40,
@@ -147,7 +147,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         };
         FillRect(hdc, &player_rect, g_brush_player);
 
-        /* 장애물 */
+        /* Obstacles */
         for (int i = 0; i < MAX_OBJS; i++) {
             if (!g_obj_active[i]) continue;
             RECT obj_rect = {
@@ -157,18 +157,18 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
             FillRect(hdc, &obj_rect, g_brush_obj);
         }
 
-        /* 점수 / 메시지 */
+        /* Score / message */
         char buf[128];
         SetBkMode(hdc, TRANSPARENT);
         SelectObject(hdc, g_pen_text);
 
         if (g_game_over) {
-            wsprintf(buf, "GAME OVER - Score: %d  (스페이스바로 재시작)", g_score);
+            wsprintf(buf, "GAME OVER - Score: %d  (press Space to restart)", g_score);
             TextOut(hdc, WINDOW_WIDTH/2 - 150, WINDOW_HEIGHT/2 - 20, buf, lstrlen(buf));
         } else {
-            wsprintf(buf, "Score: %d   (왼쪽/오른쪽 화살표로 이동)", g_score);
+            wsprintf(buf, "Score: %d   (move with Left/Right arrows)", g_score);
             TextOut(hdc, 20, 20, buf, lstrlen(buf));
-            wsprintf(buf, "장애물을 피하세요!");
+            wsprintf(buf, "Dodge the obstacles!");
             TextOut(hdc, 20, 45, buf, lstrlen(buf));
         }
 
@@ -205,7 +205,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     RegisterClass(&wc);
 
     HWND hwnd = CreateWindowEx(
-        0, CLASS_NAME, "Dodger - 장애물 피하기 게임",
+        0, CLASS_NAME, "Dodger - Obstacle Dodge Game",
         WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX,
         CW_USEDEFAULT, CW_USEDEFAULT,
         WINDOW_WIDTH + 16, WINDOW_HEIGHT + 39,

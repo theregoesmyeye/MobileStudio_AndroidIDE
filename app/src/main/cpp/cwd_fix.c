@@ -1,18 +1,18 @@
 /*
  * cwd_fix.c — zero-dependency getcwd() override
  *
- * Android NDK 로 빌드하지만 bionic/liblog 심볼을 일절 사용하지 않음.
- * → glibc 기반 BellSoft JDK 환경에서도 LD_PRELOAD 로 로드 가능.
+ * Built with the Android NDK, but uses no bionic/liblog symbols at all.
+ * -> Can also be loaded via LD_PRELOAD in a glibc-based BellSoft JDK environment.
  *
- * JVM platformProperties() 가 getcwd(NULL,0) 을 호출하면 /tmp 반환.
+ * When the JVM's platformProperties() calls getcwd(NULL,0), it returns /tmp.
  */
 
-/* 헤더 include 없음 — 외부 심볼 참조 방지 */
+/* No header includes - avoid referencing external symbols */
 typedef unsigned long size_t;
 typedef __PTRDIFF_TYPE__ ssize_t;
 
 #define CWD "/tmp"
-/* 정적 버퍼: JVM 이 free() 해도 glibc free() 는 힙 외부 포인터를 무시함 */
+/* Static buffer: even if the JVM calls free(), glibc free() ignores a pointer outside the heap */
 static char s_buf[8] = {'/','t','m','p',0,0,0,0};
 
 __attribute__((visibility("default")))
@@ -23,7 +23,7 @@ char *getcwd(char *buf, size_t size) {
     return buf;
 }
 
-/* bionic 내부 심볼 */
+/* bionic internal symbol */
 __attribute__((visibility("default")))
 char *__getcwd(char *b, size_t s) __attribute__((alias("getcwd")));
 

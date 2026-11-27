@@ -22,8 +22,8 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * AGP 업그레이드 변경 사항 미리보기 (Diff 뷰어).
- * 기존 DiffViewerActivity를 재사용/확장하여 사용.
+ * Preview of AGP upgrade changes (Diff viewer).
+ * Reuses/extends the existing DiffViewerActivity.
  */
 class AgpUpgradePreview {
 
@@ -46,7 +46,7 @@ class AgpUpgradePreview {
     private val backupCache = ConcurrentHashMap<File, String>()
 
     /**
-     * 업그레이드 계획에 따른 변경 사항 미리보기 생성.
+     * Generates a preview of the changes for the upgrade plan.
      */
     fun generatePreview(
         projectDir: File,
@@ -57,7 +57,7 @@ class AgpUpgradePreview {
     ): PreviewResult {
         val diffs = mutableListOf<FileDiff>()
 
-        // 1. gradle-wrapper.properties 미리보기
+        // 1. Preview gradle-wrapper.properties
         val wrapperFile = File(projectDir, "gradle/wrapper/gradle-wrapper.properties")
         if (wrapperFile.exists()) {
             val original = wrapperFile.readText()
@@ -72,7 +72,7 @@ class AgpUpgradePreview {
             }
         }
 
-        // 2. libs.versions.toml 미리보기
+        // 2. Preview libs.versions.toml
         scanResult.libsTomlPath?.let { file ->
             if (file.exists()) {
                 val original = file.readText()
@@ -110,25 +110,25 @@ class AgpUpgradePreview {
             }
         }
 
-        // 3. 모듈 build.gradle.kts 미리보기
+        // 3. Preview the module build.gradle.kts
         for (file in scanResult.moduleBuildGradlePaths) {
             if (file.exists()) {
                 val original = file.readText()
                 var modified = original
 
-                // AGP 버전
+                // AGP version
                 modified = modified.replace(
                     Regex("(id\\s*[(\"']com\\.android\\.(?:application|library)[\")']\\s*(?:version\\s*)?[(\")'][^\"']*([\")'])"),
                     "\$1$targetAgpVersion\$2"
                 )
 
-                // Kotlin 버전
+                // Kotlin version
                 modified = modified.replace(
                     Regex("""(id\s*[("']org\.jetbrains\.kotlin\.android[")']\s*(?:version\s*)?[("'])[^"']*([")'])"""),
                     "\$1$targetKotlinVersion\$2"
                 )
 
-                // NDK 버전
+                // NDK version
                 val recommendedNdk = AgpCompatibilityMatrix.getCompatibilityInfo(targetAgpVersion).recommendedNdkVersion
                 modified = modified.replace(
                     Regex("""ndkVersion\s*=\s*"[^"]+"""),
@@ -139,7 +139,7 @@ class AgpUpgradePreview {
                     "ndkVersion \"$recommendedNdk\""
                 )
 
-                // CMake 버전
+                // CMake version
                 val recommendedCmake = AgpCompatibilityMatrix.getCompatibilityInfo(targetAgpVersion).recommendedCmakeVersion
                 modified = modified.replace(
                     Regex("""cmake\s*\{\s*version\s+"[^"]+"""),
@@ -150,7 +150,7 @@ class AgpUpgradePreview {
                     "cmakeVersion = \"$recommendedCmake\""
                 )
 
-                // namespace 추가 (AGP 8.0+)
+                // Add namespace (AGP 8.0+)
                 val majorVersion = targetAgpVersion.split(".").first().toIntOrNull() ?: 0
                 if (majorVersion >= 8 && !modified.contains("namespace")) {
                     modified = modified.replace(
@@ -159,10 +159,10 @@ class AgpUpgradePreview {
                     )
                 }
 
-                // buildToolsVersion 제거
+                // Remove buildToolsVersion
                 modified = modified.replace(Regex("buildToolsVersion\\s*=\"[^\"]+\"\\s*\\n?"), "")
 
-                // 지원 중단 API 교체
+                // Replace deprecated APIs
                 modified = applyApiMigrations(modified)
 
                 if (original != modified) {
@@ -171,7 +171,7 @@ class AgpUpgradePreview {
             }
         }
 
-        // 4. settings.gradle.kts 미리보기
+        // 4. Preview settings.gradle.kts
         scanResult.settingsGradlePath?.let { file ->
             if (file.exists()) {
                 val original = file.readText()
@@ -188,7 +188,7 @@ class AgpUpgradePreview {
             }
         }
 
-        // 5. gradle.properties 미리보기
+        // 5. Preview gradle.properties
         scanResult.gradlePropertiesPath?.let { file ->
             if (file.exists()) {
                 val original = file.readText()
@@ -200,7 +200,7 @@ class AgpUpgradePreview {
                     "android.ndkVersion=$recommendedNdk"
                 )
 
-                // 지원 중단 속성 제거
+                // Remove deprecated properties
                 modified = modified.replace(Regex("android\\.enableR8\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = modified.replace(Regex("android\\.enableD8\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = modified.replace(Regex("android\\.useAndroidX\\s*=\"[^\"]+\"\\s*\\n?"), "")
@@ -243,7 +243,7 @@ class AgpUpgradePreview {
             "buildFeatures { viewBinding = true }"
         )
 
-        // 지원 중단 속성 제거
+        // Remove deprecated properties
         modified = modified.replace(Regex("android\\.enableR8\\s*=\"[^\"]+\"\\s*\\n?"), "")
         modified = modified.replace(Regex("android\\.enableD8\\s*=\"[^\"]+\"\\s*\\n?"), "")
         modified = modified.replace(Regex("android\\.useAndroidX\\s*=\"[^\"]+\"\\s*\\n?"), "")
@@ -266,7 +266,7 @@ class AgpUpgradePreview {
             )
         }
 
-        // renderScript 제거
+        // Remove renderScript
         modified = modified.replace(Regex("renderscriptSupportMode\\s*=\"[^\"]+\"\\s*\\n?"), "")
         modified = modified.replace(Regex("renderscriptTargetApi\\s*=\\d+\\s*\\n?"), "")
 
@@ -317,7 +317,7 @@ class AgpUpgradePreview {
     }
 
     /**
-     * DiffViewerActivity를 사용하여 미리보기 표시.
+     * Shows the preview using DiffViewerActivity.
      */
     fun showPreview(context: Context, preview: PreviewResult, index: Int = 0) {
         if (preview.diffs.isEmpty()) return
@@ -327,7 +327,7 @@ class AgpUpgradePreview {
     }
 
     /**
-     * 모든 diff를 순차적으로 표시.
+     * Shows all diffs in sequence.
      */
     fun showAllPreviews(context: Context, preview: PreviewResult) {
         for (diff in preview.diffs) {
@@ -354,8 +354,8 @@ class AgpUpgradePreview {
 }
 
 /**
- * Diff 미리보기를 위한 커스텀 액티비티 (DiffViewerActivity 확장).
- * 여러 파일의 diff를 탭으로 보여줌.
+ * Custom activity for diff previews (extends DiffViewerActivity).
+ * Shows diffs for multiple files as tabs.
  */
 class AgpUpgradePreviewActivity : Activity() {
 

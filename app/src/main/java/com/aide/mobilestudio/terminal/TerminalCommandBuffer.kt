@@ -3,34 +3,34 @@ package com.aide.mobilestudio.terminal
 /**
  * TerminalCommandBuffer
  *
- * Shell 입력을 실행하기 전에 관리하는 입력 버퍼.
+ * Input buffer that manages shell input before it is executed.
  *
- * 이 클래스는 shell 명령을 "실행"하거나 완전한 shell parser 역할을 하지 않는다.
- * 사용자가 입력한 명령이 아직 계속 입력되어야 하는지 판단하고,
- * 여러 줄 입력을 하나의 command로 관리하는 역할을 한다.
+ * This class does not "execute" shell commands or act as a full shell parser.
+ * It judges whether a command the user typed still needs more input, and
+ * manages multi-line input as a single command.
  *
- * 지원:
+ * Supported:
  *
- *  1. '\' 줄 연속
- *  2. 여러 줄 command buffer
- *  3. single quote 상태
- *  4. double quote 상태
- *  5. escape 상태
+ *  1. '\' line continuation
+ *  2. Multi-line command buffer
+ *  3. single quote state
+ *  4. double quote state
+ *  5. escape state
  *  6. (), [], {} balance
  *  7. heredoc <<EOF
  *  8. heredoc <<-EOF
- *  9. heredoc delimiter 관리
+ *  9. heredoc delimiter management
  * 10. continuation prompt
  * 11. command cancel
  * 12. command clear
- * 13. 현재 buffer 조회
- * 14. 현재 line 조회
+ * 13. current buffer lookup
+ * 14. current line lookup
  * 15. command preview
  * 16. command normalization
- * 17. shell syntax 상태 분석
+ * 17. shell syntax state analysis
  * 18. debug state
  *
- * 실제 shell 문법 해석은 Bash/sh에게 맡긴다.
+ * Actual shell syntax interpretation is left to Bash/sh.
  */
 class TerminalCommandBuffer {
 

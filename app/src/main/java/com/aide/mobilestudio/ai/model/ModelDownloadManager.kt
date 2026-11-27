@@ -130,14 +130,14 @@ class ModelDownloadManager(
                 stopFlags[id] = StopReason.CANCEL
                 // The engine deletes the part on its way out; a paused task has
                 // no running engine, so the part is removed here.
-                put(current.copy(state = DownloadState.CANCELLED, lastError = "취소됨", updatedAtMs = System.currentTimeMillis()))
+                put(current.copy(state = DownloadState.CANCELLED, lastError = "Cancelled", updatedAtMs = System.currentTimeMillis()))
                 persist()
             }
             DownloadState.PAUSED -> {
                 for (part in current.spec.resolvedParts) {
                     File(part.destination.parentFile, part.destination.name + ".part").delete()
                 }
-                put(current.copy(state = DownloadState.CANCELLED, lastError = "취소됨", updatedAtMs = System.currentTimeMillis()))
+                put(current.copy(state = DownloadState.CANCELLED, lastError = "Cancelled", updatedAtMs = System.currentTimeMillis()))
                 persist()
             }
             else -> Unit
@@ -193,11 +193,11 @@ class ModelDownloadManager(
                     },
                 )
             } catch (e: CancellationException) {
-                put(base.copy(state = DownloadState.CANCELLED, lastError = "취소됨", updatedAtMs = System.currentTimeMillis()))
+                put(base.copy(state = DownloadState.CANCELLED, lastError = "Cancelled", updatedAtMs = System.currentTimeMillis()))
                 persist()
                 throw e
             } catch (e: Throwable) {
-                DownloadOutcome.Failed(DownloadFailure.NETWORK, e.message ?: "다운로드 실패")
+                DownloadOutcome.Failed(DownloadFailure.NETWORK, e.message ?: "Download failed")
             }
             val done = when (outcome) {
                 is DownloadOutcome.Completed -> base.copy(
@@ -218,7 +218,7 @@ class ModelDownloadManager(
                 is DownloadOutcome.Cancelled -> base.copy(
                     state = DownloadState.CANCELLED,
                     progress = 0L,
-                    lastError = "취소됨",
+                    lastError = "Cancelled",
                     updatedAtMs = System.currentTimeMillis(),
                 )
                 is DownloadOutcome.Failed -> base.copy(
@@ -326,7 +326,7 @@ class ModelDownloadManager(
                 DownloadState.COMPLETED -> {
                     if (allPartsComplete(task.spec)) task else task.copy(
                         state = DownloadState.FAILED,
-                        lastError = "파일이 삭제되었거나 일부 샤드가 없습니다",
+                        lastError = "File was deleted or some shards are missing",
                         updatedAtMs = now,
                     )
                 }

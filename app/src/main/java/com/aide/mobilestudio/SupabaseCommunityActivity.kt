@@ -605,16 +605,16 @@ class SupabaseCommunityActivity : AppCompatActivity() {
     private fun showCreatePollDialog() {
         val room = selectedRoom ?: return
         if (!client.signedIn || room.role !in setOf("owner", "admin")) {
-            toast("관리자 또는 방장만 투표를 만들 수 있습니다.")
+            toast("Only admins or moderators can create polls.")
             return
         }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), 0, dp(8), 0)
         }
-        val question = EditText(this).apply { hint = "질문을 입력하세요" }
+        val question = EditText(this).apply { hint = "Enter a question" }
         val optionInputs = (1..5).map { index -> EditText(this).apply { hint = "׸ $index" } }
-        val durations = listOf(5 to "5분", 10 to "10분", 30 to "30분", 60 to "1시간", 300 to "5시간", 1440 to "1일", 4320 to "3일")
+        val durations = listOf(5 to "5 minutes", 10 to "10 minutes", 30 to "30 minutes", 60 to "1 hour", 300 to "5 hours", 1440 to "1 day", 4320 to "3 days")
         var selectedDuration = 60
         box.addView(label("Question")); box.addView(question)
         optionInputs.forEach { box.addView(it) }
@@ -625,14 +625,14 @@ class SupabaseCommunityActivity : AppCompatActivity() {
                     text = duration.second
                     setOnClickListener {
                         selectedDuration = duration.first
-                        toast("${duration.second} 선택됨")
+                        toast("${duration.second} selected")
                     }
                 }, LinearLayout.LayoutParams(0, dp(42), 1f))
             }
         }
         box.addView(durationRow)
         AlertDialog.Builder(this)
-            .setTitle("투표 만들기")
+            .setTitle("Create Poll")
             .setView(box)
             .setPositiveButton("Create") { _, _ ->
                 val options = optionInputs.map { it.text.toString().trim() }.filter { it.isNotBlank() }.distinct().take(5)
@@ -654,7 +654,7 @@ class SupabaseCommunityActivity : AppCompatActivity() {
         background = StudioUi.rounded(this@SupabaseCommunityActivity, fill = "#232D3B", stroke = "#2F3B4D", radiusDp = 18)
         val winner = poll.options.maxByOrNull { it.votes }
         addView(TextView(this@SupabaseCommunityActivity).apply {
-            text = if (poll.closed) "투표 종료 · ${poll.question}" else "투표 중 · ${poll.question}"
+            text = if (poll.closed) "Poll ended · ${poll.question}" else "Poll in progress · ${poll.question}"
             setTextColor(c("#E6EDF3"))
             typeface = Typeface.DEFAULT_BOLD
             textSize = 13f
@@ -668,7 +668,7 @@ class SupabaseCommunityActivity : AppCompatActivity() {
                     scope.launch {
                         val result = withContext(Dispatchers.IO) { runCatching { client.vote(poll.id, option.id) } }
                         result.onSuccess { selectedRoom?.let { refreshPolls(it) } }
-                            .onFailure { toast("이미 다른 옵션에 투표했습니다.") }
+                            .onFailure { toast("You've already voted for a different option.") }
                     }
                 }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)))
@@ -827,27 +827,27 @@ class SupabaseCommunityActivity : AppCompatActivity() {
             .replace(":(", "☹")
             .replace("<3", "♥")
             .replace("lol", "ㅎㅎ", ignoreCase = true)
-            .replace("hello", "안녕", ignoreCase = true)
-            .replace("thanks", "고마워", ignoreCase = true)
+            .replace("hello", "Hi", ignoreCase = true)
+            .replace("thanks", "Thanks", ignoreCase = true)
     }
 
     private fun confirmDeleteMessage(message: CommunityMessage) {
         AlertDialog.Builder(this)
-            .setTitle("삭제")
-            .setMessage("이 메시지를 삭제할까요?")
-            .setPositiveButton("삭제") { _, _ ->
+            .setTitle("Delete")
+            .setMessage("Delete this message?")
+            .setPositiveButton("Delete") { _, _ ->
                 scope.launch {
                     runCatching { withContext(Dispatchers.IO) { client.deleteMessage(message.id) } }
                         .onSuccess { refreshCurrent(silent = true) }
                         .onFailure { toast(it.message ?: "Delete failed") }
                 }
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
     private fun showModerationDialog(room: CommunityRoom, message: CommunityMessage) {
-        val actions = arrayOf("관리자로 승격", "강퇴", "차단")
+        val actions = arrayOf("Promote to Admin", "Kick", "Block")
         AlertDialog.Builder(this)
             .setTitle(message.author)
             .setItems(actions) { _, which ->

@@ -72,7 +72,6 @@ class BuildTaskDialog(private val activity: AppCompatActivity) {
         onRunBackground: (args: List<String>) -> Unit,
         onStop: () -> Unit
     ) {
-        val isKorean = AppLanguage.isKorean(activity)
         selectedVariant = currentTask?.let {
             when { it.contains("Release") -> "release"; else -> "debug" }
         } ?: "debug"
@@ -84,7 +83,7 @@ class BuildTaskDialog(private val activity: AppCompatActivity) {
         }
 
         // ???? Quick Actions ????????????????????????????????????????????????????????????????????????????????
-        root.addView(sectionLabel(if (isKorean) "빠른 빌드" else "Quick Build"))
+        root.addView(sectionLabel("Quick Build"))
 
         val quickRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -123,7 +122,7 @@ class BuildTaskDialog(private val activity: AppCompatActivity) {
 
         // ???? Build Variant ??????????????????????????????????????????????????????????????????????????????????
         if (variants.isNotEmpty()) {
-            root.addView(sectionLabel(if (isKorean) "빌드 변형" else "Build Variant"))
+            root.addView(sectionLabel("Build Variant"))
             val variantGroup = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
@@ -157,7 +156,7 @@ class BuildTaskDialog(private val activity: AppCompatActivity) {
         }
 
         // ???? Build Type ??????????????????????????????????????????????????????????????????????????????????????
-        root.addView(sectionLabel(if (isKorean) "빌드 타입" else "Build Type"))
+        root.addView(sectionLabel("Build Type"))
 
         val buildTypeGroup = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -194,7 +193,7 @@ class BuildTaskDialog(private val activity: AppCompatActivity) {
         root.addView(radioGroup)
 
         // ???? Task Type ????????????????????????????????????????????????????????????????????????????????????????
-        root.addView(sectionLabel(if (isKorean) "작업 유형" else "Task Type"))
+        root.addView(sectionLabel("Task Type"))
 
         val taskGroup = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -266,7 +265,7 @@ class BuildTaskDialog(private val activity: AppCompatActivity) {
         // The prefix is fixed and the rest is the user's: the radios seed it,
         // but anything after ./gradlew can be typed directly, so a one-off
         // "clean assembleDebug --offline" needs no new option here.
-        root.addView(sectionLabel(if (isKorean) "실행 명령" else "Command"))
+        root.addView(sectionLabel("Command"))
 
         val commandRow = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -316,14 +315,14 @@ class BuildTaskDialog(private val activity: AppCompatActivity) {
         }
 
         val dialog = AlertDialog.Builder(activity)
-            .setTitle("\uD83D\uDEE0\uFE0F " + (if (isKorean) "빌드" else "Build"))
+            .setTitle("\uD83D\uDEE0\uFE0F " + ("Build"))
             .setView(ScrollView(activity).apply {
                 addView(root)
                 setBackgroundColor(StudioUi.color(StudioUi.Surface2))
             })
-            .setPositiveButton(if (isKorean) "빌드 시작" else "Build", null)
-            .setNegativeButton(if (isKorean) "백그라운드" else "Background", null)
-            .setNeutralButton(if (isKorean) "중지" else "Stop", null)
+            .setPositiveButton("Build", null)
+            .setNegativeButton("Background", null)
+            .setNeutralButton("Stop", null)
             .create()
 
         dialog.setOnShowListener {
@@ -360,7 +359,7 @@ class BuildTaskDialog(private val activity: AppCompatActivity) {
                 if (args.isEmpty()) {
                     Toast.makeText(
                         activity,
-                        if (isKorean) "실행할 명령어를 입력하세요" else "Enter a command to run",
+                        "Enter a command to run",
                         Toast.LENGTH_SHORT,
                     ).show()
                     null
@@ -372,7 +371,7 @@ class BuildTaskDialog(private val activity: AppCompatActivity) {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
                 if (isBuildRunning) {
                     Toast.makeText(activity,
-                        if (isKorean) "빌드가 이미 실행 중입니다" else "Build already running",
+                        "Build already running",
                         Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }

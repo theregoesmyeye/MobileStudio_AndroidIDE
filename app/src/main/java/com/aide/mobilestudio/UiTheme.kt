@@ -409,7 +409,7 @@ object UiTheme {
     }
 
     // ═══════════════════════════════════════════════════════════════
-    // ONE DARK PRO — VS Code 스타일 다크/라이트 테마
+    // ONE DARK PRO — VS Code-style dark/light theme
     // ═══════════════════════════════════════════════════════════════
     private fun oneDarkProDarkPalette(): UiPalette {
         val accent = C("#61AFEF")

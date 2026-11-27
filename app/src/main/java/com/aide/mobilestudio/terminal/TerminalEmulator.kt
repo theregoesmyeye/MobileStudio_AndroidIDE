@@ -696,7 +696,7 @@ class TerminalEmulator(
          * which empties the input buffer but keeps the cursor on the SAME row
          * at column 0. Homing to (0,0) here would draw the cursor and the
          * dynamic prompt at the top-left while the shell is still further
-         * down ("지우기 눌려도 커서가 맨앞으로 가면 안됨").
+         * down ("Even when you press Clear, the cursor must not jump to the very front").
          */
         cursorRow = cursorRow.coerceIn(0, rows - 1)
         cursorCol = 0

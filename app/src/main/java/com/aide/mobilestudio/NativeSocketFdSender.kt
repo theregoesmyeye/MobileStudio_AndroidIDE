@@ -3,16 +3,16 @@ package com.aide.mobilestudio
 import android.util.Log
 
 /**
- * NativeSocketFdSender - Unix 도메인 소켓을 통해 파일 디스크립터를
- * SCM_RIGHTS ancillary 데이터로 원격 피어(Wine X11 클라이언트)에 전달합니다.
+ * NativeSocketFdSender - Passes a file descriptor to a remote peer (a Wine X11 client)
+ * via SCM_RIGHTS ancillary data over a Unix domain socket.
  *
- * Java의 Socket API는 SCM_RIGHTS를 지원하지 않으므로, JNI(libdri3_fd_send.so)를
- * 통해 sendmsg()로 fd를 전송합니다.
+ * Java's Socket API does not support SCM_RIGHTS, so the fd is sent with
+ * sendmsg() via JNI (libdri3_fd_send.so).
  *
- * 사용 흐름:
- *   1. MiniXServer가 클라이언트 연결 시 소켓 fd를 현재 스레드 컨텍스트에 등록
- *   2. DRI3 BufferFromPixmap 요청 처리 시, exportFd()로 확보한 fd를
- *      sendFd(clientSocketFd, exportedFd)로 클라이언트에 전달
+ * Usage flow:
+ *   1. When MiniXServer accepts a client connection, it registers the socket fd in the current thread context
+ *   2. When handling a DRI3 BufferFromPixmap request, the fd obtained via exportFd()
+ *      is passed to the client with sendFd(clientSocketFd, exportedFd)
  */
 object NativeSocketFdSender {
     private const val TAG = "NativeSocketFdSender"
@@ -31,8 +31,8 @@ object NativeSocketFdSender {
     }
 
     /**
-     * [targetSocket] 소켓을 통해 [fdToSend]를 SCM_RIGHTS로 전송합니다.
-     * 성공 시 0, 실패 시 -1을 반환합니다.
+     * Sends [fdToSend] via SCM_RIGHTS over the [targetSocket] socket.
+     * Returns 0 on success, -1 on failure.
      */
     fun sendFd(targetSocket: Any?, fdToSend: Int): Int {
         if (!isLoaded || targetSocket == null) return -1

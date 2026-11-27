@@ -331,7 +331,7 @@ fun IdeMainLayout(
     }
 }
 
-/** 에러 배너: 클립보드 이미지 읽기 불가 등 치명적 경고 */
+/* Error banner: fatal warnings such as unreadable clipboard images */
 @Composable
 private fun ErrorBanner(message: String) {
     Box(

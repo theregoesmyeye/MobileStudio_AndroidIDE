@@ -126,11 +126,11 @@ class AndroidShellActivity : AppCompatActivity() {
             }
             raw == "pwd" -> appendLine(TerminalKind.Output, cwdState?.absolutePath.orEmpty())
             raw.startsWith("cd ") -> changeDirectory(raw.removePrefix("cd ").trim())
-            // Java/Kotlin 스크립트 실행 (python 스타일)
+            // Run Java/Kotlin script (Python-style)
             matchesKotlinRun(raw) -> runKotlinScript(raw)
             matchesJavaRun(raw)   -> runJavaScript(raw)
             matchesLuaRun(raw)    -> runLuaScript(raw)
-            // 그 외 모든 명령어는 쉘에서 실행
+            // All other commands run in the shell
             else -> runShellCommand(raw)
         }
     }

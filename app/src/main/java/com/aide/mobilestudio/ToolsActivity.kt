@@ -341,7 +341,7 @@ printf("x = %d\\n", x);"""
             "build_gradle" to "Build & Gradle",
             "additional" to "Additional Tools",
             "godot" to "Godot Engine",
-            "exe_runner" to "EXE 실행기"
+            "exe_runner" to "EXE Runner"
         )
 
         for ((id, label) in categories) {
@@ -607,10 +607,10 @@ printf("x = %d\\n", x);"""
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
 
-        card.addView(sectionTitle("EXE 실행기"))
+        card.addView(sectionTitle("EXE Runner"))
 
         card.addView(TextView(host).apply {
-            text = "Windows/Linux ARM64 exe 실행기"
+            text = "Windows/Linux ARM64 EXE Runner"
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(StudioUi.color(StudioUi.Text))
@@ -618,7 +618,7 @@ printf("x = %d\\n", x);"""
         })
 
         card.addView(TextView(host).apply {
-            text = "exe 파일을 선택하고 실행하세요. GUI 앱은 X11, 콘솔 앱은 터미널에서 출력/입력 가능합니다."
+            text = "Select an exe file and run it. GUI apps use X11; console apps can use the terminal for input/output."
             textSize = 11f
             setTextColor(StudioUi.color(StudioUi.TextSoft))
             setPadding(0, 0, 0, dp(12))
@@ -644,7 +644,7 @@ printf("x = %d\\n", x);"""
             ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
         }
         pathRow.addView(exePathText)
-        pathRow.addView(secondaryButton("열기") {
+        pathRow.addView(secondaryButton("Open") {
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "application/octet-stream"
@@ -658,19 +658,19 @@ printf("x = %d\\n", x);"""
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, dp(8), 0, 0)
         }
-        btnRow.addView(primaryButton("실행") {
+        btnRow.addView(primaryButton("Run") {
             val exeFile = File(exePath, "main.exe")
             if (exeFile.exists()) {
                 runExe(exeFile)
             } else {
-                toast("exe 파일이 없습니다. 먼저 exe 파일을 선택하세요.")
+                toast("No exe file selected. Select an exe file first.")
             }
         })
-        btnRow.addView(secondaryButton("콘솔 지우기") { })
+        btnRow.addView(secondaryButton("Clear Console") { })
         card.addView(btnRow)
 
         card.addView(TextView(host).apply {
-            text = "exe 파일을 선택하고 '실행' 버튼을 누르세요."
+            text = "Select an exe file and press 'Run'."
             textSize = 11f
             setTextColor(StudioUi.color(StudioUi.Muted))
             setPadding(0, dp(8), 0, 0)
@@ -679,17 +679,17 @@ printf("x = %d\\n", x);"""
         return card
     }
 
-    /** exe 파일을 Wine/Box64 또는 네이티브 ARM64로 실행합니다. */
+    /* Runs an .exe file via Wine/Box64 or as a native ARM64 binary. */
     private fun runExe(exeFile: File) {
         val wineDir = File(filesDir, "wine-mobile")
         val wineBin = File(wineDir, "bin/wine")
         if (wineBin.exists()) {
-            // Wine이 설치되어 있으면 WineGuiActivity (X11 연동)로 실행
+            // If Wine is installed, run via WineGuiActivity (X11 integration)
             WineGuiActivity.start(host, exeFile.absolutePath, null)
             return
         }
-        // Wine이 없으면 안내
-        toast("Wine이 설치되지 않았습니다. 도구 > Exe Runner에서 Wine을 설치하세요.")
+        // If Wine is not installed, show guidance
+        toast("Wine is not installed. Install Wine from Tools > EXE Runner.")
     }
 
     private fun buildGodotCard(): View {
@@ -5391,41 +5391,29 @@ try {
         val currentVer = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
         }.getOrDefault("?")
-        val isKo = AppLanguage.isKorean(this)
         val message = buildString {
-            if (isKo) {
-                appendLine("새 버전 ${info.latestTag} 사용 가능!\n")
-                appendLine("현재: $currentVer")
-                appendLine("최신: ${info.latestTag}")
-                if (info.releaseNotes.isNotBlank()) {
-                    appendLine("\n--- 변경 사항 ---")
-                    append(info.releaseNotes.take(500))
-                }
-            } else {
-                appendLine("New version ${info.latestTag} available!\n")
-                appendLine("Current: $currentVer")
-                appendLine("Latest: ${info.latestTag}")
-                if (info.releaseNotes.isNotBlank()) {
-                    appendLine("\n--- Release Notes ---")
-                    append(info.releaseNotes.take(500))
-                }
+            appendLine("New version ${info.latestTag} available!\n")
+            appendLine("Current: $currentVer")
+            appendLine("Latest: ${info.latestTag}")
+            if (info.releaseNotes.isNotBlank()) {
+                appendLine("\n--- Release Notes ---")
+                append(info.releaseNotes.take(500))
             }
         }
         AlertDialog.Builder(this)
-            .setTitle(if (isKo) "업데이트 가능" else "Update Available")
+            .setTitle("Update Available")
             .setMessage(message)
-            .setPositiveButton(if (isKo) "지금 업데이트" else "Update Now") { _, _ ->
+            .setPositiveButton("Update Now") { _, _ ->
                 downloadUpdate(info)
             }
-            .setNegativeButton(if (isKo) "나중에" else "Later") { d, _ -> d.dismiss() }
+            .setNegativeButton("Later") { d, _ -> d.dismiss() }
             .show()
     }
 
     private fun downloadUpdate(info: AppUpdateManager.UpdateInfo) {
-        val isKo = AppLanguage.isKorean(this)
         val progress = AlertDialog.Builder(this)
             .setTitle("Downloading ${info.latestTag}")
-                .setMessage(if (isKo) "다운로드 중..." else "Downloading...")
+                .setMessage("Downloading...")
             .setCancelable(false)
             .show()
         AppUpdateManager.downloadAndInstall(this, info,

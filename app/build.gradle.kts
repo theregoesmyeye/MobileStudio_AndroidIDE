@@ -101,7 +101,7 @@ android {
         }
 
         resources {
-            // 충돌 방지 (중복 META-INF 처리)
+            // Avoid conflicts (handle duplicate META-INF entries)
             pickFirsts += setOf(
                 "META-INF/LICENSE*",
                 "META-INF/NOTICE*",
@@ -111,7 +111,7 @@ android {
                 "module-info.class"
             )
 
-            // 불필요한 충돌 리소스 제거
+            // Exclude unneeded conflicting resources
             excludes += setOf(
                 "META-INF/AL2.0",
                 "META-INF/LGPL2.1",
@@ -155,7 +155,7 @@ dependencies {
     implementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:1.9.25")
     implementation("com.google.code.gson:gson:2.11.0")
 
-    // ??XZ ??XZInputStream (.deb ?�축 ?�제), ?�으�?tukaani 미해�??�류
+    // XZ compression: XZInputStream for extracting .deb archives (tukaani XZ for Java)
     implementation("org.tukaani:xz:1.9")
 
     implementation("org.json:json:20240303")

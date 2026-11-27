@@ -3,8 +3,8 @@ package com.aide.mobilestudio
 import java.io.File
 
 /**
- * Android 프로젝트 메타데이터 모델
- * build.gradle 파싱 + :app:properties Gradle 결과 종합
+ * Android project metadata model
+ * Combines build.gradle parsing + the :app:properties Gradle result
  */
 data class AndroidProjectModel(
     val packageName: String = "",

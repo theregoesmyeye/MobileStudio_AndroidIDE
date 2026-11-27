@@ -5,8 +5,8 @@ import java.util.LinkedHashMap
 import java.util.regex.Pattern
 
 /**
- * libs.versions.toml 자동 업데이트 (TOML 파싱/쓰기).
- * Android Gradle Plugin 버전 카탈로그 관리.
+ * Automatic libs.versions.toml updates (TOML parsing/writing).
+ * Manages the Android Gradle Plugin version catalog.
  */
 class AgpVersionCatalog(private val tomlFile: File) {
 
@@ -52,7 +52,7 @@ class AgpVersionCatalog(private val tomlFile: File) {
     private var rawContent: String = ""
 
     /**
-     * TOML 파일 파싱.
+     * Parses the TOML file.
      */
     fun parse(): Catalog {
         if (!tomlFile.exists()) {
@@ -68,7 +68,7 @@ class AgpVersionCatalog(private val tomlFile: File) {
         while (i < lines.size) {
             val line = lines[i].trim()
 
-            // 섹션 헤더 감지
+            // Detect section headers
             when (line) {
                 "[versions]" -> currentSection = Section.VERSIONS
                 "[libraries]" -> currentSection = Section.LIBRARIES
@@ -76,7 +76,7 @@ class AgpVersionCatalog(private val tomlFile: File) {
                 "[bundles]" -> currentSection = Section.BUNDLES
                 else -> {
                     if (line.startsWith("#") || line.isBlank()) {
-                        // 주석 또는 빈 줄
+                        // Comment or blank line
                     } else if (line.contains("=")) {
                         parseEntry(line, currentSection, catalog)
                     }
@@ -96,7 +96,7 @@ class AgpVersionCatalog(private val tomlFile: File) {
         val key = parts[0].trim()
         var value = parts[1].trim()
 
-        // 따옴표 제거
+        // Strip quotes
         if (value.startsWith("\"") && value.endsWith("\"")) {
             value = value.substring(1, value.length - 1)
         }
@@ -106,21 +106,21 @@ class AgpVersionCatalog(private val tomlFile: File) {
                 catalog.versions[key] = VersionEntry(key, value, Section.VERSIONS)
             }
             Section.LIBRARIES -> {
-                // library 형식: name = { module = "x", version.ref = "y" } 또는 name = "group:artifact:version"
+                // library format: name = { module = "x", version.ref = "y" } or name = "group:artifact:version"
                 if (value.startsWith("{")) {
-                    // 인라인 테이블 파싱
+                    // Parse inline tables
                     val module = extractTomlValue(value, "module")
                     val versionRef = extractTomlValue(value, "version.ref")
                     val version = extractTomlValue(value, "version")
                     val group = extractTomlValue(value, "group")
                     catalog.libraries[key] = LibraryEntry(key, module ?: "", versionRef, version, group)
                 } else {
-                    // 단순 문자열
+                    // Plain string
                     catalog.libraries[key] = LibraryEntry(key, value, null, null, null)
                 }
             }
             Section.PLUGINS -> {
-                // plugin 형식: id = "plugin.id", version.ref = "x" 또는 version = "x"
+                // plugin format: id = "plugin.id", version.ref = "x" or version = "x"
                 val id = extractTomlValue(value, "id") ?: value
                 val versionRef = extractTomlValue(value, "version.ref")
                 val version = extractTomlValue(value, "version")
@@ -128,7 +128,7 @@ class AgpVersionCatalog(private val tomlFile: File) {
                 catalog.plugins[key] = PluginEntry(id, versionRef, version, apply)
             }
             Section.BUNDLES -> {
-                // bundle 형식: name = ["lib1", "lib2"]
+                // bundle format: name = ["lib1", "lib2"]
                 val modules = extractArray(value)
                 catalog.bundles[key] = BundleEntry(key, modules)
             }
@@ -162,7 +162,7 @@ class AgpVersionCatalog(private val tomlFile: File) {
     }
 
     /**
-     * 업데이트된 버전으로 TOML 파일 작성.
+     * Writes the TOML file with the updated versions.
      */
     fun write(catalog: Catalog): Boolean {
         if (!tomlFile.exists()) {
@@ -219,7 +219,7 @@ class AgpVersionCatalog(private val tomlFile: File) {
     }
 
     /**
-     * 특정 버전 키 업데이트.
+     * Updates a specific version key.
      */
     fun updateVersion(key: String, newValue: String): Boolean {
         if (!tomlFile.exists()) return false

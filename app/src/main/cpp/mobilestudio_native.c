@@ -1,16 +1,16 @@
 /**
- * mobilestudio_native.c  (v4 — 권한 문제 완전 해결)
+ * mobilestudio_native.c  (v4 - permission problem fully resolved)
  *
- * 변경 사항:
+ * Changes:
  *   1. apply_exec_recursive:
- *      - 심볼릭 링크 stat 대신 lstat 사용 (dangling symlink 방어)
- *      - 디렉토리도 rwx 부여
+ *      - Use lstat instead of stat for symlinks (defends against dangling symlinks)
+ *      - Give directories rwx too
  *
  *   2. memfd_create_compat:
- *      - /dev/shm fallback 제거 → /proc/self/fd 기반 경로만 사용
- *      - MFD_CLOEXEC 제거 (Java 로 fd 반환 후 exec 까지 살아있어야 함)
+ *      - Remove /dev/shm fallback -> use only the /proc/self/fd-based path
+ *      - Remove MFD_CLOEXEC (the fd must stay alive until exec after Java returns it)
  *
- *   3. mkdir_p 헬퍼 추가 (부모 디렉토리 재귀 생성)
+ *   3. Add the mkdir_p helper (recursively create parent directories)
  */
 
 #include <jni.h>
@@ -53,7 +53,7 @@
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, TAG, __VA_ARGS__)
 
 /* =========================================================
- * 유틸리티
+ * Utilities
  * ========================================================= */
 
 static jstring make_jstring(JNIEnv *env, const char *s) {
@@ -69,10 +69,10 @@ static void release_jstr(JNIEnv *env, jstring js, const char *cs) {
     if (js && cs) (*env)->ReleaseStringUTFChars(env, js, cs);
 }
 
-/* mkdir_p → ms_utils.h 의 ms_ms_mkdir_p() 사용 */
+/* mkdir_p -> use ms_ms_mkdir_p() in ms_utils.h */
 
 /* =========================================================
- * noexec 감지
+ * noexec detection
  * ========================================================= */
 
 JNIEXPORT jint JNICALL
@@ -107,23 +107,23 @@ Java_com_example_mobilestudio_NativeBridge_isNoexec(
 }
 
 /* =========================================================
- * chmod / 권한 조작
+ * chmod / permission manipulation
  * ========================================================= */
 
 /**
- * 파일/디렉토리에 재귀적으로 권한 부여.
- *   - 디렉토리: rwxr-xr-x (0755)
- *   - 일반 파일: rwxr-xr-x (0755)
- *   - 심볼릭 링크: lstat 로 확인하므로 skip (lchmod 없음)
+ * Grant permissions recursively to a file/directory.
+ *   - Directory: rwxr-xr-x (0755)
+ *   - Regular file: rwxr-xr-x (0755)
+ *   - Symbolic link: skipped because it is checked with lstat (no lchmod)
  */
 static int apply_exec_recursive(const char *dir_path) {
     int count = 0;
     struct stat st;
 
-    /* lstat: 심링크 자체를 stat (dangling symlink 방어) */
+    /* lstat: stat the symlink itself (defends against dangling symlinks) */
     if (lstat(dir_path, &st) != 0) return 0;
 
-    if (S_ISLNK(st.st_mode)) return 0;   /* 심링크는 건너뜀 */
+    if (S_ISLNK(st.st_mode)) return 0;   /* Skip symlinks */
 
     if (S_ISREG(st.st_mode)) {
         if (chmod(dir_path, 0755) == 0) count++;
@@ -132,7 +132,7 @@ static int apply_exec_recursive(const char *dir_path) {
     }
 
     if (S_ISDIR(st.st_mode)) {
-        chmod(dir_path, 0755);   /* 디렉토리도 rwx */
+        chmod(dir_path, 0755);   /* Directories get rwx too */
         DIR *d = opendir(dir_path);
         if (!d) return 0;
         struct dirent *ent;
@@ -172,7 +172,7 @@ Java_com_example_mobilestudio_NativeBridge_chmodNative(
 }
 
 /* =========================================================
- * 심링크 생성
+ * Symlink creation
  * ========================================================= */
 
 JNIEXPORT jint JNICALL
@@ -195,7 +195,7 @@ Java_com_example_mobilestudio_NativeBridge_symlinkNative(
 }
 
 /* =========================================================
- * memfd_create 기반 exec-in-memory
+ * memfd_create-based exec-in-memory
  * ========================================================= */
 
 #ifndef MFD_CLOEXEC
@@ -204,13 +204,13 @@ Java_com_example_mobilestudio_NativeBridge_symlinkNative(
 
 static int memfd_create_compat(const char *name) {
 #if defined(__NR_memfd_create)
-    /* MFD_CLOEXEC 제거: Java 로 fd 반환 후 /proc/<pid>/fd/<n> 경로로 사용해야 하므로
-       exec 후에도 fd 가 살아있어야 함 */
+    /* MFD_CLOEXEC removed: the fd is used via the /proc/<pid>/fd/<n> path after Java returns it, so
+       it must stay alive after exec */
     int fd = (int)syscall(__NR_memfd_create, name, 0);
     if (fd >= 0) return fd;
     LOGW("memfd_create syscall failed: %s", strerror(errno));
 #endif
-    /* Fallback: /proc/self/fd 기반 경로 사용 불가 → 실패 반환 */
+    /* Fallback: cannot use the /proc/self/fd-based path -> return failure */
     return -1;
 }
 
@@ -262,7 +262,7 @@ Java_com_example_mobilestudio_NativeBridge_getProcFdPath(
 }
 
 /* =========================================================
- * codeCacheDir 에 바이너리 복사 (noexec 우회)
+ * Copy a binary to codeCacheDir (noexec workaround)
  * ========================================================= */
 
 static int copy_file_native(const char *src, const char *dst) {
@@ -272,7 +272,7 @@ static int copy_file_native(const char *src, const char *dst) {
     struct stat st;
     fstat(in, &st);
 
-    /* 부모 디렉터리 재귀 생성 */
+    /* Recursively create the parent directory */
     char tmp[PATH_MAX];
     strncpy(tmp, dst, sizeof(tmp) - 1);
     char *slash = strrchr(tmp, '/');
@@ -318,7 +318,7 @@ Java_com_example_mobilestudio_NativeBridge_copyBinaryToExecDir(
 }
 
 /* =========================================================
- * .so 재귀 복사 (JVM 라이브러리용)
+ * Recursive .so copy (for JVM libraries)
  * ========================================================= */
 
 JNIEXPORT jint JNICALL
@@ -390,7 +390,7 @@ Java_com_example_mobilestudio_NativeBridge_copySharedLibsNative(
 }
 
 /* =========================================================
- * 파일 mtime 비교
+ * File mtime comparison
  * ========================================================= */
 
 JNIEXPORT jlong JNICALL
@@ -406,7 +406,7 @@ Java_com_example_mobilestudio_NativeBridge_getFileMtime(
 }
 
 /* =========================================================
- * spawnProcess (레거시 — 단일 전역 세션, 하위 호환용)
+ * spawnProcess (legacy - single global session, for backward compatibility)
  * ========================================================= */
 
 typedef struct {
@@ -539,7 +539,7 @@ Java_com_example_mobilestudio_NativeBridge_killProcess(
 }
 
 /* =========================================================
- * ABI / 플랫폼 정보
+ * ABI / platform information
  * ========================================================= */
 
 JNIEXPORT jstring JNICALL
@@ -567,7 +567,7 @@ Java_com_example_mobilestudio_NativeBridge_getAndroidApiLevel(
 }
 
 /* =========================================================
- * 디스크 여유 공간
+ * Disk free space
  * ========================================================= */
 
 JNIEXPORT jlong JNICALL

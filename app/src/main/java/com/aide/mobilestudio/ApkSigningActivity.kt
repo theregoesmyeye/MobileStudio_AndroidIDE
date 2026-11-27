@@ -86,7 +86,7 @@ class ApkSigningActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 0, 0, dp(12))
             addView(TextView(this@ApkSigningActivity).apply {
-                text = if (AppLanguage.isKorean(this@ApkSigningActivity)) "APK 서명" else "APK Signing"
+                text = "APK Signing"
                 textSize = 18f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(Color.WHITE)
@@ -103,8 +103,7 @@ class ApkSigningActivity : AppCompatActivity() {
         }
 
         container.addView(TextView(this).apply {
-            text = if (AppLanguage.isKorean(this@ApkSigningActivity))
-                "기본 debug.keystore 사용" else "Use default debug.keystore"
+            text = "Use default debug.keystore"
             textSize = 13f
             setTextColor("#C3CCD8".toColorInt())
             setPadding(0, 0, 0, dp(8))
@@ -134,8 +133,7 @@ class ApkSigningActivity : AppCompatActivity() {
         val apkFiles = findApkFiles()
         if (apkFiles.isEmpty()) {
             container.addView(TextView(this).apply {
-                text = if (AppLanguage.isKorean(this@ApkSigningActivity))
-                    "APK 파일이 없습니다. 먼저 빌드하세요." else "No APK files. Build first."
+                text = "No APK files. Build first."
                 textSize = 13f
                 setTextColor("#76839A".toColorInt())
             })

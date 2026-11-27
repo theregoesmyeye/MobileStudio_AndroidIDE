@@ -227,16 +227,16 @@ object NdkToolchain {
     const val PROMPT_COLOR = "#4E6FD8"
 
     // ---- PowerShell-style command token colors (10 palette) ----
-    const val CMD_COLOR_EXE = "#E3B84C"        // command/executable  (진한 노란색)
-    const val CMD_COLOR_TASK = "#46C07D"       // subcommand/task/arg (진한 초록색)
-    const val CMD_COLOR_FLAG = "#8E99AC"       // --flag / -x         (회색)
-    const val CMD_COLOR_WHITE = "#E8ECF4"      // plain text          (흰색)
-    const val CMD_COLOR_MINT = "#3FD0C6"       // path/url            (진한 민트색)
-    const val CMD_COLOR_ORANGE = "#E09A4C"     // number/version      (주황)
-    const val CMD_COLOR_PINK = "#E07BB0"       // assignment KEY=val  (분홍)
-    const val CMD_COLOR_PURPLE = "#B389F0"     // env var $VAR        (보라)
-    const val CMD_COLOR_RED = "#F05C5C"        // error/unsafe        (빨강)
-    const val CMD_COLOR_OP = "#7E8AA0"         // operators | ; && >  (청회색)
+    const val CMD_COLOR_EXE = "#E3B84C"        // command/executable  (dark yellow)
+    const val CMD_COLOR_TASK = "#46C07D"       // subcommand/task/arg (dark green)
+    const val CMD_COLOR_FLAG = "#8E99AC"       // --flag / -x         (gray)
+    const val CMD_COLOR_WHITE = "#E8ECF4"      // plain text          (white)
+    const val CMD_COLOR_MINT = "#3FD0C6"       // path/url            (dark mint)
+    const val CMD_COLOR_ORANGE = "#E09A4C"     // number/version      (orange)
+    const val CMD_COLOR_PINK = "#E07BB0"       // assignment KEY=val  (pink)
+    const val CMD_COLOR_PURPLE = "#B389F0"     // env var $VAR        (purple)
+    const val CMD_COLOR_RED = "#F05C5C"        // error/unsafe        (red)
+    const val CMD_COLOR_OP = "#7E8AA0"         // operators | ; && >  (blue-gray)
 
     /**
      * Splits a typed command into [CommandSpan]s, each carrying its own color,

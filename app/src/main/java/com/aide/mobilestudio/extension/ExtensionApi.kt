@@ -19,17 +19,17 @@ object ExtensionApi {
 
     /** Permissions an extension can request. Sensitive ones are flagged in the UI. */
     val KNOWN_PERMISSIONS = listOf(
-        Permission("editor", "코드 편집", false),
-        Permission("project.read", "프로젝트 파일 읽기", false),
-        Permission("project.write", "프로젝트 파일 수정", false),
-        Permission("filesystem", "파일 시스템 접근", true),
-        Permission("terminal", "터미널 명령 실행", true),
-        Permission("network", "네트워크 접근", true),
-        Permission("device", "기기 제어 (APK 설치/ADB)", true),
-        Permission("runtime", "코드 실행 (게임/스크립트)", true),
-        Permission("ui", "UI 등록 (툴윈도우/메뉴/배너)", false),
-        Permission("build", "빌드 훅/태스크 등록", false),
-        Permission("storage", "확장 전용 저장소", false)
+        Permission("editor", "Code editing", false),
+        Permission("project.read", "Read project files", false),
+        Permission("project.write", "Modify project files", false),
+        Permission("filesystem", "File system access", true),
+        Permission("terminal", "Run terminal commands", true),
+        Permission("network", "Network access", true),
+        Permission("device", "Device control (APK install/ADB)", true),
+        Permission("runtime", "Run code (games/scripts)", true),
+        Permission("ui", "Register UI (tool windows/menus/banners)", false),
+        Permission("build", "Register build hooks/tasks", false),
+        Permission("storage", "Extension-only storage", false)
     )
 
     data class Permission(val id: String, val label: String, val sensitive: Boolean)

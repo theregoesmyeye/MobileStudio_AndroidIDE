@@ -22,19 +22,19 @@ import java.util.zip.ZipFile
 import kotlin.concurrent.thread
 
 /**
- * MT Manager 스타일 개발자 전용 APK 편집기.
+ * MT Manager style developer-only APK editor.
  *
- * APK 내부 구조를 탐색하고, 주요 파일을 편집/재서명할 수 있습니다.
+ * Lets you explore the APK's internal structure and edit / re-sign key files.
  *
- * 주요 기능:
- * - APK 내부 파일 탐색 (classes.dex, resources.arsc, AndroidManifest.xml, assets, res 등)
- * - 텍스트 파일 편집 (AndroidManifest.xml, resources.arsc 원시, smali, xml, json 등)
- * - APK 재서명 (디버그 키 / 사용자 키스토어)
- * - 권한(permissions) 편집 (AndroidManifest.xml 기반)
- * - 클래스/메서드 검색 (classes.dex 원시 문자열 기반)
- * - 문자열 검색 (APK 내부 전체 파일)
- * - APK 분할/병합 준비 (파일 복사/이동)
- * - APK 최적화 정보 표시 (zipalign 체크 등)
+ * Key features:
+ * - Browse APK internals (classes.dex, resources.arsc, AndroidManifest.xml, assets, res, etc.)
+ * - Edit text files (AndroidManifest.xml, raw resources.arsc, smali, xml, json, etc.)
+ * - Re-sign APKs (debug key / user keystore)
+ * - Edit permissions (based on AndroidManifest.xml)
+ * - Search classes/methods (based on raw strings in classes.dex)
+ * - Search strings (across all files inside the APK)
+ * - APK split/merge preparation (file copy/move)
+ * - APK optimization info (zipalign check, etc.)
  */
 class MTManagerActivity : AppCompatActivity() {
 
@@ -94,7 +94,7 @@ class MTManagerActivity : AppCompatActivity() {
         fileList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         rootContainer.addView(fileList)
 
-        // Intent에서 APK 경로 전달 받기
+        // Receive APK path from Intent
         val apkPath = intent.getStringExtra("apk_path")
         if (apkPath != null) {
             openApk(File(apkPath))

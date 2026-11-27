@@ -28,9 +28,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.aide.mobilestudio.AppLanguage
 import java.io.File
 
-/** Bilingual label for IDE chrome (the app's own translation table is keyed on Korean). */
-private fun Context.ideLabel(en: String, ko: String): String =
-    if (AppLanguage.current(this).code == "ko") ko else en
 
 /** True when the open file can be rendered by the layout preview engine. */
 internal fun File?.isPreviewableLayout(): Boolean =
@@ -443,10 +440,10 @@ private fun Context.buildChrome(): View {
             StudioUi.enforceMinTouchTarget(this)
         }, LinearLayout.LayoutParams(dp(60), ViewGroup.LayoutParams.MATCH_PARENT))
 
-        addView(topTab(R.id.tab_top_project, "프로젝트", "Project", selected = true))
-        addView(topTab(R.id.tab_top_run, "실행", "Run"))
-        addView(topTab(R.id.tab_top_debug, "디버그", "Debug"))
-        addView(topTab(R.id.tab_top_deploy, "배포", "Deploy"))
+        addView(topTab(R.id.tab_top_project, "Project", "Project", selected = true))
+        addView(topTab(R.id.tab_top_run, "Run", "Run"))
+        addView(topTab(R.id.tab_top_debug, "Debug", "Debug"))
+        addView(topTab(R.id.tab_top_deploy, "Deploy", "Deploy"))
         addView(topTab(R.id.tab_top_ai, "AI", "AI"))
 
         addView(View(this@buildChrome), LinearLayout.LayoutParams(0, 1, 1f))
@@ -696,15 +693,15 @@ private fun Context.buildTabStrip(): View {
  */
 private fun Context.buildSideRail(): View {
     val items = listOf(
-        Triple(R.id.side_item_project, "🗂", "프로젝트" to "Project"),
-        Triple(R.id.side_item_search, "🔍", "검색" to "Search"),
-        Triple(R.id.side_item_problems, "✖", "문제" to "Problems"),
+        Triple(R.id.side_item_project, "🗂", "Project" to "Project"),
+        Triple(R.id.side_item_search, "🔍", "Search" to "Search"),
+        Triple(R.id.side_item_problems, "✖", "Problems" to "Problems"),
         Triple(R.id.side_item_git, "⑂", "Git" to "Git"),
-        Triple(R.id.side_item_shell, ">_", "터미널" to "Terminal"),
+        Triple(R.id.side_item_shell, ">_", "Terminal" to "Terminal"),
         Triple(R.id.side_item_chat, "💬", "Chat" to "Chat"),
         Triple(R.id.side_item_ai, "✦", "AI" to "AI"),
-        Triple(R.id.side_item_extensions, "🧩", "확장" to "Extensions"),
-        Triple(R.id.side_item_settings, "⚙", "설정" to "Settings"),
+        Triple(R.id.side_item_extensions, "🧩", "Extensions" to "Extensions"),
+        Triple(R.id.side_item_settings, "⚙", "Settings" to "Settings"),
     )
     return LinearLayout(this).apply {
         id = R.id.side_bar
@@ -878,7 +875,7 @@ private fun Context.buildWelcomeScreen(): View {
     return ScrollView(this).apply {
         id = R.id.welcome_screen
         setBackgroundColor(c(StudioUi.Ink))
-        // 오른쪽 가장자리에 스크롤바 두께만큼 흰 줄이 보이던 것 제거
+        // Remove the white line as thick as the scrollbar that appeared at the right edge
         isVerticalScrollBarEnabled = false
         isScrollbarFadingEnabled = false
         addView(LinearLayout(this@buildWelcomeScreen).apply {
@@ -963,8 +960,8 @@ private fun Context.buildWelcomeScreen(): View {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, dp(22))
-                // 하드코딩된 hex는 테마 리맵 대상이 아니어서 밝은 테마에서
-                // "어두운 글자 + 어두운 배경"이 된다. 반드시 시맨틱 팔레트 상수를 쓴다.
+                // Hardcoded hex is not a theme-remap target, so in a light theme
+                // it becomes "dark text + dark background". Always use semantic palette constants.
                 addView(actionButton(R.id.btn_new_project, "New Project", StudioUi.Blue, "#FFFFFF"))
                 addView(actionButton(R.id.btn_open_project, "Open Project", StudioUi.Card2, StudioUi.Text))
                 addView(actionButton(R.id.btn_ai_welcome, "AI", StudioUi.Purple, "#FFFFFF").apply {
@@ -1024,8 +1021,8 @@ private fun Context.buildEditorContainer(): View {
                 gravity = Gravity.CENTER_VERTICAL
                 background = StudioUi.rounded(this@buildEditorContainer, fill = StudioUi.LayerToolbar, stroke = "#00000000", radiusDp = 0)
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32))
-                // 편집기 툴바도 상단과 같은 규칙: 아이콘은 단일 톤, 의미가 겹치지 않게 아이콘 분리.
-                // (기존: Command Palette 와 AI Chat 이 둘 다 wrench 를 썼다)
+                // The editor toolbar follows the same rule as the top: icons in a single tone, separated so their meanings don't overlap.
+                // (Previously: both Command Palette and AI Chat used wrench)
                 addView(ImageButton(this@buildEditorContainer).apply {
                     id = R.id.btn_shell_toggle
                     setImageResource(android.R.drawable.ic_menu_sort_by_size)
@@ -1520,10 +1517,10 @@ private fun Context.buildBottomPanel(): View {
                     addView(StudioUi.emptyState(
                         this@buildBottomPanel,
                         glyph = "\u25B6",
-                        title = AppLanguage.literal(this@buildBottomPanel, "아직 빌드 기록이 없습니다"),
+                        title = AppLanguage.literal(this@buildBottomPanel, "No build history yet"),
                         hint = AppLanguage.literal(
                             this@buildBottomPanel,
-                            "재생산 아이콘을 눌러 첫 빌드를 시작하세요",
+                            "Tap the rebuild icon to start your first build",
                         ),
                     ).apply { id = R.id.build_output_empty }, FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1692,7 +1689,7 @@ addView(LinearLayout(this@buildBottomPanel).apply {
                         textSize = 14f
                         setTextColor(StudioUi.color(StudioUi.Text))
                         setHintTextColor(StudioUi.color(StudioUi.TextSoft))
-                        hint = "명령어 입력..."
+                        hint = "Enter a command..."
                         isSingleLine = true
                         setPadding(dp(2), dp(6), dp(8), dp(6))
                         background = null
@@ -1736,7 +1733,7 @@ private fun Context.performShellInput(root: View) {
         try {
             val cwd = com.aide.mobilestudio.StorageHelper.projectsRoot(this@performShellInput)
 
-            // Native ELF tool auto-detection: clang/ninja/make 등 모든 네이티브 실행파일
+            // Native ELF tool auto-detection: all native executables such as clang/ninja/make
             val tokens = cmd.split("\\s+".toRegex())
             val firstToken = tokens.firstOrNull()?.removeSuffix(".exe") ?: ""
             val nativeBinary = if (firstToken in NATIVE_TOOL_NAMES) resolveNativeToolBinary(firstToken) else null
@@ -2038,10 +2035,10 @@ private fun Context.buildPanelTabs(): View {
                 // output they came from. Search and AI are gone from here -
                 // they live on the rail now, where they are reachable whether
                 // the panel is open or not.
-                addView(panelTab(R.id.tab_problems, ideLabel("Problems", "문제"), iconColor = StudioUi.ActiveRed))
-                addView(panelTab(R.id.tab_build, ideLabel("Build", "출력"), selected = true, iconColor = StudioUi.ActiveGreen))
-                addView(panelTab(R.id.tab_shell, ideLabel("Terminal", "터미널"), iconColor = StudioUi.ActivePurple))
-                addView(panelTab(R.id.tab_logcat, ideLabel("Logcat", "로그캣"), iconColor = StudioUi.ActiveAmber))
+                addView(panelTab(R.id.tab_problems, "Problems", iconColor = StudioUi.ActiveRed))
+                addView(panelTab(R.id.tab_build, "Build", selected = true, iconColor = StudioUi.ActiveGreen))
+                addView(panelTab(R.id.tab_shell, "Terminal", iconColor = StudioUi.ActivePurple))
+                addView(panelTab(R.id.tab_logcat, "Logcat", iconColor = StudioUi.ActiveAmber))
             })
         })
         // Build progress indicator
@@ -2224,7 +2221,7 @@ private fun Context.buildDrawerSurface(): View {
                 })
                 addView(TextView(this@buildDrawerSurface).apply {
                     id = R.id.btn_tutorial
-                    text = if (AppLanguage.isKorean(this@buildDrawerSurface)) "튜토리얼" else "Tutorial"
+                    text = "Tutorial"
                     textSize = 11f
                     setTextColor(c(StudioUi.Muted))
                     setPadding(dp(8), dp(4), dp(8), dp(4))
@@ -2275,7 +2272,7 @@ private fun Context.buildDrawerSurface(): View {
             })
             addView(EditText(this@buildDrawerSurface).apply {
                 id = R.id.et_file_tree_search
-                hint = if (AppLanguage.isKorean(this@buildDrawerSurface)) "파일 검색..." else "Search files..."
+                hint = "Search files..."
                 setHintTextColor(c(StudioUi.Muted))
                 setTextColor(c(StudioUi.Text))
                 textSize = 12f
@@ -2304,7 +2301,7 @@ private fun Context.buildDrawerSurface(): View {
             setBackgroundColor(c(StudioUi.Surface))
             addView(TextView(this@buildDrawerSurface).apply {
                 id = R.id.btn_settings
-                text = if (AppLanguage.isKorean(this@buildDrawerSurface)) "설정" else "Settings"
+                text = "Settings"
                 textSize = 11f
                 setTextColor(c(StudioUi.TextSoft))
                 setPadding(dp(14), dp(6), dp(14), dp(6))
@@ -2314,7 +2311,7 @@ private fun Context.buildDrawerSurface(): View {
             })
             addView(TextView(this@buildDrawerSurface).apply {
                 id = R.id.btn_theme
-                text = if (AppLanguage.isKorean(this@buildDrawerSurface)) "테마" else "Theme"
+                text = "Theme"
                 textSize = 11f
                 setTextColor(c(StudioUi.TextSoft))
                 setPadding(dp(14), dp(6), dp(14), dp(6))

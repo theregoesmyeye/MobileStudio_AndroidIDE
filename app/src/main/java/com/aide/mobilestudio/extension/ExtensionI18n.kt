@@ -43,8 +43,8 @@ object ExtensionI18n {
     ): String {
         if (original.isBlank()) return original
         val code = AppLanguage.current(context).code
-        // Source languages need no translation, and the toggle must win.
-        if (code == "ko" || code == "en" || !isEnabled(context)) return original
+        // Source language needs no translation, and the toggle must win.
+        if (code == "en" || !isEnabled(context)) return original
 
         bundled(extensionDir, original, code)?.let { return it }
 

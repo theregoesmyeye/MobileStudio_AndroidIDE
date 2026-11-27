@@ -107,8 +107,8 @@ class ExtensionBuilder(
                 Result(
                     ok = false, dex = null,
                     errors = listOf(
-                        "entryPoint '$entryPoint'이 선언되어 있지만 찾을 수 있는 .java 소스가 없습니다 " +
-                            "(src/ 아래에 확장 클래스를 두세요)"
+                        "entryPoint '$entryPoint' is declared but no .java source could be found " +
+                            "(Put extension classes under src/)"
                     ),
                 )
             } else {
@@ -119,14 +119,14 @@ class ExtensionBuilder(
 
         // ------------------------------------------------------ tool availability
         val missing = buildList {
-            if (javac == null || !javac.isFile) add("javac을 찾을 수 없습니다 — JDK를 먼저 설치하세요")
-            if (androidJar == null || !androidJar.isFile) add("android.jar을 찾을 수 없습니다 — Android SDK 플랫폼을 먼저 설치하세요")
-            if (d8 == null || !d8.isFile) add("d8을 찾을 수 없습니다 — Android SDK build-tools를 먼저 설치하세요")
+            if (javac == null || !javac.isFile) add("Could not find javac — install the JDK first")
+            if (androidJar == null || !androidJar.isFile) add("Could not find android.jar — install an Android SDK platform first")
+            if (d8 == null || !d8.isFile) add("Could not find d8 — install Android SDK build-tools first")
         }
         if (missing.isNotEmpty()) return Result(ok = false, dex = null, errors = missing)
         if (!apiJar.isFile) {
             return Result(ok = false, dex = null,
-                errors = listOf("확장 API 스텁 jar를 찾을 수 없습니다 (${apiJar.name})"))
+                errors = listOf("Could not find the extension API stub jar (${apiJar.name})"))
         }
 
         val buildDir = File(projectDir, "build")
@@ -136,7 +136,7 @@ class ExtensionBuilder(
         dexDir.deleteRecursively(); dexDir.mkdirs()
 
         // ------------------------------------------------------------- javac
-        onProgress("Java 소스 ${sources.size}개 컴파일 중...")
+        onProgress("Compiling ${sources.size} Java sources...")
         val javacArgs = mutableListOf(
             javac!!.absolutePath,
             "-nowarn", "-proc:none", "-encoding", "UTF-8",
@@ -154,11 +154,11 @@ class ExtensionBuilder(
         val classes = classesDir.walkTopDown().filter { it.isFile && it.name.endsWith(".class") }.toList()
         if (classes.isEmpty()) {
             return Result(ok = false, dex = null,
-                errors = listOf("javac이 클래스를 생성하지 않았습니다"))
+                errors = listOf("javac did not generate any classes"))
         }
 
         // ----------------------------------------------------------------- d8
-        onProgress("DEX 변환 중 (${classes.size}개 클래스)...")
+        onProgress("Converting to DEX (${classes.size} classes)...")
         val d8Args = mutableListOf(
             d8!!.absolutePath,
             "--release",
@@ -177,19 +177,19 @@ class ExtensionBuilder(
         val produced = File(dexDir, "classes.dex")
         if (!produced.isFile) {
             return Result(ok = false, dex = null,
-                errors = listOf("d8이 classes.dex를 생성하지 않았습니다"), compiledClasses = classes.size)
+                errors = listOf("d8 did not generate classes.dex"), compiledClasses = classes.size)
         }
 
         val target = File(buildDir, "classes.dex")
         target.parentFile?.mkdirs()
         if (target.exists() && !target.delete()) {
             return Result(ok = false, dex = null,
-                errors = listOf("기존 classes.dex를 교체할 수 없습니다: ${target.absolutePath}"))
+                errors = listOf("Could not replace the existing classes.dex: ${target.absolutePath}"))
         }
         if (!produced.renameTo(target)) {
             produced.copyTo(target, overwrite = true)
         }
-        onProgress("classes.dex 생성됨 (${target.length()} bytes)")
+        onProgress("classes.dex created (${target.length()} bytes)")
         return Result(ok = true, dex = target, errors = emptyList(), compiledClasses = classes.size)
     }
 
@@ -216,7 +216,7 @@ class ExtensionBuilder(
     private data class RunResult(val exitCode: Int, val output: String) {
         fun diagnostics(): List<String> {
             val lines = output.lines().filter { it.isNotBlank() }
-            return if (lines.isEmpty()) listOf("도구가 오류 출력 없이 실패했습니다 (exit $exitCode)")
+            return if (lines.isEmpty()) listOf("Tool failed with no error output (exit $exitCode)")
             else lines.take(MAX_DIAGNOSTICS)
         }
     }
@@ -230,7 +230,7 @@ class ExtensionBuilder(
         val finished = process.waitFor(timeoutMs, TimeUnit.MILLISECONDS)
         if (!finished) {
             runCatching { process.destroyForcibly() }
-            return RunResult(-1, "타임아웃 (${timeoutMs / 1000}s)")
+            return RunResult(-1, "Timed out (${timeoutMs / 1000}s)")
         }
         return RunResult(process.exitValue(), output)
     }

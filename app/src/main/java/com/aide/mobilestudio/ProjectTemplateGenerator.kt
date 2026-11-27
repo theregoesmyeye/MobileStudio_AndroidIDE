@@ -100,7 +100,7 @@ class ProjectTemplateGenerator(private val context: Context) {
         }
     }
 
-    // StorageHelper 기반 파일 액세스 (권한 불필요)
+    // StorageHelper-based file access (no permission needed)
     val projectsRoot: File
         get() = StorageHelper.projectsRoot(context)
 
@@ -192,7 +192,7 @@ class ProjectTemplateGenerator(private val context: Context) {
         writeGradleWrapper(projectRoot)
     }
 
-    // gradlew: wrapper jar 불필요, 자체 gradle 직접 호출
+    // gradlew: no wrapper jar needed, call own gradle directly
     private fun isGradleDaemonEnabled(projectRoot: File, currentLines: List<String>? = null): Boolean {
         return readGradleDaemonFlag(currentLines) == true ||
             readGradleDaemonFlag(File(projectRoot, "gradle.properties")) == true ||
@@ -2498,7 +2498,7 @@ main "${'$'}@"
         writeIfChanged(gradlewFile, gradlewContent)
         gradlewFile.setExecutable(true, false)
 
-    // gradle-wrapper.properties (wrapper 자체파일 삭제 후 경고 무시)
+    // gradle-wrapper.properties (ignore warning after deleting the wrapper's own file)
         writeIfChanged(wrapperDir.resolve("gradle-wrapper.properties"),
             "distributionBase=GRADLE_USER_HOME\n" +
             "distributionPath=wrapper/dists\n" +
@@ -2507,7 +2507,7 @@ main "${'$'}@"
             "zipStorePath=wrapper/dists\n"
         )
 
-    // gradle-wrapper.jar: assets에서 로드하여 사용한다.
+    // gradle-wrapper.jar: load from assets and use.
         val wrapperJarOut = wrapperDir.resolve("gradle-wrapper.jar")
         if (!wrapperJarOut.exists() && AssetUtils.assetExists(context, "gradle-wrapper.jar")) {
             AssetUtils.copyAsset(context, "gradle-wrapper.jar", wrapperJarOut, overwrite = true)
@@ -2523,7 +2523,7 @@ main "${'$'}@"
     }
 
     private fun writeRootFiles(root: File, cfg: ProjectConfig) {
-        // libs.versions.toml (공통)
+        // libs.versions.toml (shared)
         write(File(root, "gradle").apply { mkdirs() }, "libs.versions.toml", """
             [versions]
             agp = "${cfg.agpVersion}"
@@ -2548,7 +2548,7 @@ main "${'$'}@"
         """.trimIndent())
 
         if (cfg.buildDsl == BuildDsl.KTS) {
-    // KTS 파일
+    // KTS file
             write(root, "settings.gradle.kts", """
                 pluginManagement {
                     repositories {
@@ -2573,7 +2573,7 @@ main "${'$'}@"
                 }
             """.trimIndent())
         } else {
-    // Groovy 파일
+    // Groovy file
             write(root, "settings.gradle", """
                 pluginManagement {
                     repositories {
@@ -2611,11 +2611,11 @@ main "${'$'}@"
             ""
         )
 
-        // local.properties: Android SDK 경로
+        // local.properties: Android SDK path
         // write(root, "local.properties", "sdk.dir=/opt/android-sdk\n")
     }
 
-    // app/build.gradle 파일
+    // app/build.gradle file
     private fun writeAppModule(root: File, cfg: ProjectConfig) {
         val app = File(root, "app").apply { mkdirs() }
         val buildFileName = if (cfg.buildDsl == BuildDsl.KTS) "build.gradle.kts" else "build.gradle"
@@ -2668,7 +2668,7 @@ main "${'$'}@"
         } else ""
 
         if (cfg.buildDsl == BuildDsl.KTS) {
-    // KTS 파일
+    // KTS file
             val buildFeatures = buildList {
                 if (cfg.useViewBinding && !isCompose) add("viewBinding = true")
                 if (isCompose) add("compose = true")
@@ -2741,7 +2741,7 @@ ${composeDeps.prependIndent("                    ")}
             """.trimIndent()
         }
 
-    // Groovy 파일
+    // Groovy file
         val buildFeatures = buildList {
             if (cfg.useViewBinding && !isCompose) add("viewBinding true")
             if (isCompose) add("compose true")
@@ -2817,7 +2817,7 @@ ${composeDeps.prependIndent("                ")}
         """.trimIndent()
     }
 
-    // src/main 파일
+    // src/main files
     private fun writeSrcMain(root: File, cfg: ProjectConfig) {
         val pkgPath = cfg.packageName.replace('.', '/')
         val isJavaXml = cfg.template == Template.EMPTY_JAVA_ACTIVITY
@@ -3105,7 +3105,7 @@ ${composeDeps.prependIndent("                ")}
         }
     }
 
-    // Basic Activity 파일
+    // Basic Activity files
     private fun writeBasicActivity(srcDir: File, layoutDir: File, cfg: ProjectConfig) {
         write(srcDir, "MainActivity.kt", """
             package ${cfg.packageName}
@@ -3172,7 +3172,7 @@ ${composeDeps.prependIndent("                ")}
         </androidx.coordinatorlayout.widget.CoordinatorLayout>
     """.trimIndent()
 
-    // Navigation Drawer 파일
+    // Navigation Drawer files
     private fun writeNavigationDrawer(srcDir: File, layoutDir: File, menuDir: File, cfg: ProjectConfig) {
         val uiDir = File(srcDir.parentFile, "${cfg.packageName.replace('.', '/')}/ui").apply { mkdirs() }
         write(srcDir, "MainActivity.kt", """
@@ -3344,7 +3344,7 @@ ${composeDeps.prependIndent("                ")}
         </androidx.constraintlayout.widget.ConstraintLayout>
     """.trimIndent()
 
-    // Bottom Navigation 파일
+    // Bottom Navigation files
     private fun writeBottomNavigation(srcDir: File, layoutDir: File, menuDir: File, cfg: ProjectConfig) {
         val uiDir = File(srcDir.parentFile, "${cfg.packageName.replace('.', '/')}/ui").apply { mkdirs() }
         write(srcDir, "MainActivity.kt", """
@@ -3470,7 +3470,7 @@ ${composeDeps.prependIndent("                ")}
         </androidx.constraintlayout.widget.ConstraintLayout>
     """.trimIndent()
 
-    // Settings Activity 파일
+    // Settings Activity files
     private fun writeSettingsActivity(srcDir: File, layoutDir: File, cfg: ProjectConfig) {
         val uiDir = File(srcDir.parentFile, "${cfg.packageName.replace('.', '/')}/ui").apply { mkdirs() }
         write(srcDir, "MainActivity.kt", """
@@ -6301,13 +6301,13 @@ static GLuint ms_link_program(const char* vsSrc, const char* fsSrc) {
 
         write(root, "dodger.c", """
             /*
-             * mingw-example: 간단한 GUI 게임 (Windows)
-             * "Dodger" - 화살표 키로 플레이어를 이동시켜 떨어지는 장애물 피하기
+             * mingw-example: a simple GUI game (Windows)
+             * "Dodger" - move the player with the arrow keys to dodge falling obstacles
              *
-             * 빌드 (Linux 호스트, mingw-w64 교차 컴파일):
+             * Build (Linux host, mingw-w64 cross-compile):
              *   x86_64-w64-mingw32-gcc -O2 -o dodger.exe dodger.c -lgdi32 -luser32 -lwinmm -mwindows
              *
-             * 실행: MobileStudio > 도구 > EXE 실행기 > dodger.exe 선택 > 실행
+             * Run: MobileStudio > Tools > EXE Runner > select dodger.exe > Run
              */
 
             #include <windows.h>
@@ -6456,12 +6456,12 @@ static GLuint ms_link_program(const char* vsSrc, const char* fsSrc) {
                     SelectObject(hdc, g_pen_text);
 
                     if (g_game_over) {
-                        wsprintf(buf, "GAME OVER - Score: %d  (스페이스바로 재시작)", g_score);
+                        wsprintf(buf, "GAME OVER - Score: %d  (press Space to restart)", g_score);
                         TextOut(hdc, WINDOW_WIDTH/2 - 150, WINDOW_HEIGHT/2 - 20, buf, lstrlen(buf));
                     } else {
-                        wsprintf(buf, "Score: %d   (왼쪽/오른쪽 화살표로 이동)", g_score);
+                        wsprintf(buf, "Score: %d   (move with Left/Right arrows)", g_score);
                         TextOut(hdc, 20, 20, buf, lstrlen(buf));
-                        wsprintf(buf, "장애물을 피하세요!");
+                        wsprintf(buf, "Dodge the obstacles!");
                         TextOut(hdc, 20, 45, buf, lstrlen(buf));
                     }
 
@@ -6498,7 +6498,7 @@ static GLuint ms_link_program(const char* vsSrc, const char* fsSrc) {
                 RegisterClass(&wc);
 
                 HWND hwnd = CreateWindowEx(
-                    0, CLASS_NAME, "Dodger - 장애물 피하기 게임",
+                    0, CLASS_NAME, "Dodger - Obstacle Dodge Game",
                     WS_OVERLAPPEDWINDOW & ~WS_THICKFRAME & ~WS_MAXIMIZEBOX,
                     CW_USEDEFAULT, CW_USEDEFAULT,
                     WINDOW_WIDTH + 16, WINDOW_HEIGHT + 39,
@@ -6521,77 +6521,77 @@ static GLuint ms_link_program(const char* vsSrc, const char* fsSrc) {
 
         write(root, "build.sh", """
             #!/bin/bash
-            # mingw-example 빌드 스크립트 (Linux 호스트)
+            # mingw-example build script (Linux host)
 
             set -e
 
-            echo "=== mingw-example 빌드 ==="
+            echo "=== mingw-example build ==="
 
             if ! command -v x86_64-w64-mingw32-gcc &> /dev/null; then
-                echo "오류: x86_64-w64-mingw32-gcc가 설치되지 않았습니다."
-                echo "설치: sudo apt install mingw-w64"
+                echo "Error: x86_64-w64-mingw32-gcc is not installed."
+                echo "Install: sudo apt install mingw-w64"
                 exit 1
             fi
 
-            echo "dodger.c 컴파일 중..."
+            echo "Compiling dodger.c..."
             x86_64-w64-mingw32-gcc -O2 -o dodger.exe dodger.c -lgdi32 -luser32 -lwinmm -mwindows
 
             if [ -f dodger.exe ]; then
-                echo "=== 빌드 완료: dodger.exe ==="
+                echo "=== Build complete: dodger.exe ==="
                 echo ""
-                echo "실행: MobileStudio > 도구 > EXE 실행기 > dodger.exe 선택 > 실행"
-                echo "또는 Wine으로 직접 실행: wine dodger.exe"
+                echo "Run: MobileStudio > Tools > EXE Runner > select dodger.exe > Run"
+                echo "Or run directly with Wine: wine dodger.exe"
             else
-                echo "=== 빌드 실패 ==="
+                echo "=== Build failed ==="
                 exit 1
             fi
         """.trimIndent())
 
         write(root, "README.md", """
-            # mingw-example - 간단한 GUI 게임 (Windows)
+            # mingw-example - Simple GUI game (Windows)
 
-            이 프로젝트는 MobileStudio의 **도구 > EXE 실행기**에서 실행할 수 있는 간단한 GUI 게임입니다.
+            This project is a simple GUI game you can run from MobileStudio's **Tools > EXE Runner**.
 
-            ## 게임 설명
+            ## Game
 
-            **Dodger** - 화살표 키(←/→)로 플레이어(파란색 바)를 이동시켜 떨어지는 장애물(빨간색 사각형)을 피하는 게임입니다.
+            **Dodger** - Move the player (blue bar) with the arrow keys (←/→) to dodge falling obstacles (red squares).
 
-            - 장애물을 피할 때마다 점수 +10
-            - 장애물에 닿으면 게임 오버 (스페이스바로 재시작)
+            - +10 points for every obstacle dodged
+            - Touching an obstacle ends the game (press Space to restart)
 
-            ## 빌드 방법
+            ## How to build
 
-            ### Linux 호스트 (mingw-w64 교차 컴파일)
+            ### Linux host (mingw-w64 cross-compile)
 
             \`\`\`bash
-            # mingw-w64 설치 (Ubuntu/Debian)
+            # Install mingw-w64 (Ubuntu/Debian)
             sudo apt install mingw-w64
 
-            # 컴파일
+            # Compile
             x86_64-w64-mingw32-gcc -O2 -o dodger.exe dodger.c -lgdi32 -luser32 -lwinmm -mwindows
             \`\`\`
 
-            ### Windows 호스트 (MinGW)
+            ### Windows host (MinGW)
 
             \`\`\`bash
             gcc -O2 -o dodger.exe dodger.c -lgdi32 -luser32 -lwinmm -mwindows
             \`\`\`
 
-            ## MobileStudio에서 실행
+            ## Run in MobileStudio
 
-            1. MobileStudio 앱 실행
-            2. **도구 > EXE 실행기** 선택
-            3. dodger.exe 파일이 포함된 프로젝트 열기
-            4. **실행** 버튼 클릭
-            5. Wine + X11로 게임이 실행됩니다 (X 서버가 실행 중이어야 함)
+            1. Launch the MobileStudio app
+            2. Select **Tools > EXE Runner**
+            3. Open the project containing dodger.exe
+            4. Click the **Run** button
+            5. The game runs via Wine + X11 (an X server must be running)
 
-            ## 파일 구성
+            ## Files
 
-            | 파일 | 설명 |
+            | File | Description |
             |------|------|
-            | dodger.c | 게임 소스 코드 (Win32 API + GDI) |
-            | build.sh | Linux에서 mingw로 컴파일하는 스크립트 |
-            | README.md | 이 설명서 |
+            | dodger.c | Game source code (Win32 API + GDI) |
+            | build.sh | Script that compiles with mingw on Linux |
+            | README.md | This document |
         """.trimIndent())
 
         write(root, ".gitignore", """

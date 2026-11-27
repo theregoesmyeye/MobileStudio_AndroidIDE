@@ -9,19 +9,19 @@ import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
 
 /**
- * NativeToolRunner - arm64-v8a 네이티브 실행파일 (java, clang, clangd, clang-tidy,
- * lld, cling 등)을 안전하게 실행하기 위한 헬퍼.
+ * NativeToolRunner - Helper for safely running arm64-v8a native executables
+ * (java, clang, clangd, clang-tidy, lld, cling, etc.).
  *
- * Android에는 /system/bin/sh가 네이티브 ELF 실행파일의 인터프리터(loader)를
- * 자동으로 처리해주지 않을 수 있으므로, /system/bin/linker64를 명시적으로
- * 인터프리터로 사용해 실행하고, LD_LIBRARY_PATH로 필요한 공유 라이브러리
- * 경로를 제공합니다.
+ * Android's /system/bin/sh may not automatically handle the interpreter (loader)
+ * of a native ELF executable, so /system/bin/linker64 is explicitly used as the
+ * interpreter to run it, and LD_LIBRARY_PATH provides the paths to the required
+ * shared libraries.
  *
- * 기능:
- *  1. findTool(toolName): 설치된 실행파일 경로를 후보 목록에서 탐색
- *  2. isArm64Elf(file): ELF 헤더로 arm64 실행파일 판별
- *  3. runTool(tool, args): linker64 또는 직접 실행, 출력 결과 반환
- *  4. runToolVersion(toolName): <tool> --version 실행
+ * Features:
+ *  1. findTool(toolName): searches candidate lists for the installed executable path
+ *  2. isArm64Elf(file): identifies arm64 executables from the ELF header
+ *  3. runTool(tool, args): runs via linker64 or directly, returns the output
+ *  4. runToolVersion(toolName): runs <tool> --version
  */
 object NativeToolRunner {
     private const val TAG = "NativeToolRunner"
@@ -34,10 +34,10 @@ object NativeToolRunner {
     private const val DT_NEEDED = 1
     private const val EM_AARCH64 = 183
 
-    /** /system/bin/linker64 경로 */
+    /* /system/bin/linker64 path */
     private const val LINKER64 = "/system/bin/linker64"
 
-    /** 툴별 후보 경로 (arm64-v8a 우선) */
+    /* Candidate paths per tool (arm64-v8a first) */
     private val TOOL_PATHS = mapOf(
         "java" to listOf(
             "/system/bin/java",
@@ -79,17 +79,17 @@ object NativeToolRunner {
         ),
     )
 
-    /** 앱 내부 clang 도구 설치 디렉토리 */
+    /* App-internal clang tool install directory */
     fun clangToolsDir(): File =
         File(System.getProperty("user.dir", "/data/data/com.aide.mobilestudio"), "toolchain/clang-tools").apply { mkdirs() }
 
     /**
-     * 툴 이름으로 설치된 arm64 실행파일 경로를 찾습니다.
-     * 클랑 툴은 앱 내부 설치 디렉토리(clang-tools)에서도 찾습니다.
+     * Finds the path of an installed arm64 executable by tool name.
+     * Clang tools are also searched in the app-internal install directory (clang-tools).
      */
     fun findTool(toolName: String): File? {
         val candidates = TOOL_PATHS[toolName] ?: emptyList()
-        // 클랑 도구는 앱 내부 설치 경로 우선
+        // Clang tools prefer the in-app install path
         val clangTools = clangToolsDir()
         val appTool = File(clangTools, toolName)
         if (appTool.isFile && appTool.canExecute() && isArm64Elf(appTool)) {
@@ -108,7 +108,7 @@ object NativeToolRunner {
     }
 
     /**
-     * 파일이 arm64 ELF 실행파일인지 검사합니다.
+     * Checks whether a file is an arm64 ELF executable.
      */
     private fun isArm64Elf(file: File): Boolean {
         if (!file.isFile || file.length() < 20) return false
@@ -130,8 +130,8 @@ object NativeToolRunner {
     }
 
     /**
-     * ELF 동적 섹션에서 DT_NEEDED(필요 공유 라이브러리) 목록을 추출합니다.
-     * 파싱 실패 시 빈 목록 반환.
+     * Extracts the DT_NEEDED (required shared library) list from an ELF dynamic section.
+     * Returns an empty list on parse failure.
      */
     fun resolveNeededLibraries(executable: File): List<String> {
         val needed = mutableListOf<String>()
@@ -150,11 +150,11 @@ object NativeToolRunner {
                 val le = ident[EI_DATA].toInt() == 1
                 val bo = if (le) ByteOrder.LITTLE_ENDIAN else ByteOrder.BIG_ENDIAN
 
-                // ELF 헤더 스킵: e_type(2) e_machine(2) e_version(4)
+                // Skip ELF header: e_type(2) e_machine(2) e_version(4)
                 dis.skipBytes(8)
-                // e_entry (4 또는 8)
+                // e_entry (4 or 8)
                 if (is64) dis.skipBytes(8) else dis.skipBytes(4)
-                // e_phoff (4 또는 8)
+                // e_phoff (4 or 8)
                 val phoff = if (is64) dis.readLong() else dis.readInt().toInt()
                 // e_shoff(4) e_flags(4) e_ehsize(2)
                 dis.skipBytes(10)
@@ -165,20 +165,20 @@ object NativeToolRunner {
                     dis.skipBytes(phoff.toInt() + i * phentsize)
                     val pType = dis.readInt()
                     if (pType != PT_DYNAMIC) continue
-                    // p_offset (4 또는 8)
+                    // p_offset (4 or 8)
                     val pOffset = if (is64) dis.readInt().toLong() else dis.readInt().toLong()
-                    // p_vaddr, p_paddr, p_filesz, p_memsz, p_flags, p_align 스킵
+                    // Skip p_vaddr, p_paddr, p_filesz, p_memsz, p_flags, p_align
                     val skipBytes = if (is64) 40 else 24
                     dis.skipBytes(skipBytes)
 
-                    // 동적 엔트리 읽기 (DT_NULL 만날 때까지)
+                    // Read dynamic entries (until DT_NULL)
                     dis.skipBytes(pOffset.toInt())
                     while (true) {
                         val tag = if (is64) dis.readLong().toInt() else dis.readInt()
                         if (tag == 0) break // DT_NULL
                         val val_ = if (is64) dis.readLong() else dis.readInt().toLong()
                         if (tag == DT_NEEDED) {
-                            // val_은 문자열 테이블 오프셋. 이름만 대략 기록.
+                            // val_ is the string table offset. Record only the name approximately.
                             needed.add("lib_$val_.so")
                         }
                     }
@@ -192,8 +192,8 @@ object NativeToolRunner {
     }
 
     /**
-     * 지정된 실행파일을 /system/bin/linker64를 인터프리터로 사용해 실행합니다.
-     * LD_LIBRARY_PATH에 실행파일 디렉토리와 시스템 라이브러리 경로를 설정합니다.
+     * Runs the given executable using /system/bin/linker64 as the interpreter.
+     * Sets LD_LIBRARY_PATH to the executable's directory and the system library paths.
      */
     fun runTool(
         toolName: String,
@@ -213,7 +213,7 @@ object NativeToolRunner {
         val env = mutableMapOf<String, String>()
         env["LD_LIBRARY_PATH"] = libDirs.joinToString(":")
 
-        // linker64가 존재하면 사용, 없으면 직접 실행
+        // Use linker64 if present, otherwise execute directly
         val linker = File(LINKER64)
         val cmdArgs = mutableListOf<String>()
         if (linker.isFile) {
@@ -226,14 +226,14 @@ object NativeToolRunner {
     }
 
     /**
-     * `<tool> --version`을 실행하고 출력 결과를 반환합니다.
+     * Runs `<tool> --version` and returns its output.
      */
     fun runToolVersion(toolName: String): String {
         return runTool(toolName, listOf("--version"), 15)
     }
 
     /**
-     * 프로세스를 실행하고 결합된 stdout/stderr 출력을 문자열로 반환합니다.
+     * Runs a process and returns the combined stdout/stderr output as a string.
      */
     private fun runProcess(
         cmdArgs: List<String>,

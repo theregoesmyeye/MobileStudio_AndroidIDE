@@ -9,7 +9,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * 업그레이드 후 검증 (./gradlew assembleDebug 자동 실행, 테스트).
+ * Post-upgrade verification (runs ./gradlew assembleDebug automatically, plus tests).
  */
 class AgpPostUpgradeChecks(
     private val projectDir: File,
@@ -37,37 +37,37 @@ class AgpPostUpgradeChecks(
     )
 
     /**
-     * 전체 검증 실행.
+     * Runs the full verification.
      */
     fun runAllChecks(onProgress: (String, Boolean) -> Unit): VerificationReport {
         val checks = mutableListOf<CheckResult>()
         val startTime = System.currentTimeMillis()
 
-        // 1. Gradle wrapper 검증
+        // 1. Verify the Gradle wrapper
         onProgress("Verifying Gradle wrapper...", false)
         checks.add(verifyGradleWrapper())
 
-        // 2. 프로젝트 동기화 (gradle sync)
+        // 2. Sync the project (gradle sync)
         onProgress("Syncing Gradle project...", false)
         checks.add(syncGradleProject())
 
-        // 3. 의존성 해결 확인
+        // 3. Verify dependency resolution
         onProgress("Resolving dependencies...", false)
         checks.add(resolveDependencies())
 
-        // 4. 컴파일 체크 (assembleDebug)
+        // 4. Compile check (assembleDebug)
         onProgress("Building debug APK (assembleDebug)...", false)
         checks.add(runAssembleDebug())
 
-        // 5. 린트 체크 (선택적)
+        // 5. Lint check (optional)
         onProgress("Running lint checks...", false)
         checks.add(runLint())
 
-        // 6. 단위 테스트 (선택적)
+        // 6. Unit tests (optional)
         onProgress("Running unit tests...", false)
         checks.add(runUnitTests())
 
-        // 7. 컴파일 체크 (compileDebugKotlin)
+        // 7. Compile check (compileDebugKotlin)
         onProgress("Compiling Kotlin sources...", false)
         checks.add(compileKotlin())
 
@@ -333,7 +333,7 @@ class AgpPostUpgradeChecks(
     }
 
     /**
-     * 빠른 검증 (assembleDebug만).
+     * Quick verification (assembleDebug only).
      */
     fun runQuickCheck(onProgress: (String, Boolean) -> Unit): CheckResult {
         onProgress("Building debug APK...", false)
@@ -341,14 +341,14 @@ class AgpPostUpgradeChecks(
     }
 
     /**
-     * 쉘을 통한 직접 실행 (GradleRunner 없이).
+     * Direct execution via shell (without GradleRunner).
      */
     fun runGradleCommand(tasks: List<String>, timeoutMinutes: Int = 10): ShellRunner.Result {
         val gradleCmd = File(projectDir, "gradlew").absolutePath
         val args = mutableListOf(gradleCmd)
         args.addAll(tasks)
         
-        // JVM 옵션 설정
+        // Set JVM options
         val env = mapOf(
             "GRADLE_OPTS" to "-Xmx2g -Dorg.gradle.jvmargs=-Xmx2g",
             "GRADLE_USER_HOME" to BuildToolchain.gradleUserHome(context).absolutePath,

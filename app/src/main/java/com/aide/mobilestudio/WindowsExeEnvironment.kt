@@ -15,24 +15,24 @@ import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
 import com.aide.mobilestudio.wine.MiniXServer
 
 /**
- * Windows .exe 실행 환경 (Box64 + Wine, mobox 아키텍처 이식).
+ * Windows .exe run environment (Box64 + Wine, ported from the mobox architecture).
  *
- * 구성 요소 (모두 mobox GitLab 저장소에서 tar.xz로 배포):
- *  - glibc-prefix        : aarch64 glibc 런타임 (box64 자신 실행용) + x86_64 glibc libs
- *  - box86-box64-binaries: box64 (aarch64 ELF, glibc 링크, x86_64 에뮬레이터)
- *  - wine-ge-custom      : x86_64 Wine (box64가 에뮬레이션)
+ * Components (all distributed as tar.xz from the mobox GitLab repository):
+ *  - glibc-prefix        : aarch64 glibc runtime (for running box64 itself) + x86_64 glibc libs
+ *  - box86-box64-binaries: box64 (aarch64 ELF, glibc-linked, x86_64 emulator)
+ *  - wine-ge-custom      : x86_64 Wine (emulated by box64)
  *
- * 실행 체인 (Android noexec/SELinux 우회):
+ * Run chain (bypassing Android noexec/SELinux):
  *   /system/bin/linker64 <box64> <wine64> app.exe [args...]   (bionic, app data)
- *   <box64> ...                                              (native lib dir: 커널 직접 exec)
+ *   <box64> ...                                              (native lib dir: direct kernel exec)
  *   ld-linux-aarch64.so.1 <box64> ...                        (glibc)
- *   - /data/data·/data/user는 untrusted_app execve를 SELinux로 차단하므로
- *     app-data ELF를 직접 exec하면 EACCES/126 → /system/bin/linker64가 로드
- *     (JRE 방식). libfork_loader.so는 e_entry=0인 JNI 공유오브젝트라 프로그램
- *     으로 exec하면 SIGILL(exit 132)이 나므로 사용하지 않는다.
- *   - box64는 glibc 링크 바이너리 → ld-linux-aarch64.so.1이 로드하고,
- *     ld.so가 box64에게 argv=[box64, args...]를 넘긴다 (elf 중복 금지).
- *   - wine64는 x86_64 ELF → box64가 에뮬레이션, x86_64 glibc libs는 BOX64_LD_LIBRARY_PATH로 제공
+ *   - /data/data·/data/user blocks direct exec of app-data ELFs by untrusted_app via SELinux,
+ *     so it fails with EACCES/126 → /system/bin/linker64 loads it
+ *     (JRE approach). libfork_loader.so is a JNI shared object with e_entry=0, so exec'ing it
+ *     as a program gives SIGILL (exit 132), so it is not used.
+ *   - box64 is a glibc-linked binary → ld-linux-aarch64.so.1 loads it, and
+ *     ld.so passes box64 argv=[box64, args...] (no duplicate elf).
+ *   - wine64 is an x86_64 ELF → box64 emulates it; the x86_64 glibc libs are provided via BOX64_LD_LIBRARY_PATH
  */
 class WindowsExeEnvironment(private val context: Context) {
 
@@ -67,7 +67,7 @@ class WindowsExeEnvironment(private val context: Context) {
             val envInstance = WindowsExeEnvironment(context)
             if (!envInstance.isInstalled) {
                 throw IllegalStateException(
-                    "Windows .exe 실행 환경이 설치되어 있지 않습니다. 먼저 Install 하세요."
+                    "The Windows .exe runtime is not installed. Install it first."
                 )
             }
             val wine64 = envInstance.wine64Path()
@@ -102,8 +102,8 @@ class WindowsExeEnvironment(private val context: Context) {
 
     fun loaderPath(): File? {
         cachedLoader?.let { if (it.exists()) return it }
-        // glibc-prefix 우선, mobox box64 패키지/win64 루트에 번들된
-        // ld-linux-aarch64.so.1도 fallback으로 검색
+        // glibc-prefix takes priority, bundled in the mobox box64 package / win64 root
+        // also search for ld-linux-aarch64.so.1 as a fallback
         val found = listOf(glibcPkgDir, box64PkgDir, win64Dir)
             .mapNotNull { findFileRecursive(it, "ld-linux-aarch64.so.1") }
             .firstOrNull()
@@ -113,7 +113,7 @@ class WindowsExeEnvironment(private val context: Context) {
 
     /**
      * Finds all directories containing glibc shared libraries (*.so.6, *.so.1)
-     * — glibc-prefix + box64 패키지(자체 ARM64 libs: libgcc_s, libstdc++ 등) 포함.
+     * — including glibc-prefix + the box64 package (its own ARM64 libs: libgcc_s, libstdc++, etc.).
      */
     fun glibcLibDirs(): List<File> {
         val dirs = mutableSetOf<File>()
@@ -458,7 +458,7 @@ fun install(onProgress: (String) -> Unit) {
     }
 
     // =====================================================================
-    // X11 디스플레이 서버 (Wine GUI용)
+    // X11 display server (for Wine GUI)
     // =====================================================================
 
     private val xServerPackages = listOf(
@@ -496,10 +496,10 @@ fun install(onProgress: (String) -> Unit) {
     }
 
     // =========================================================================
-    // Box64 ARM64 네이티브 실행 경로
+    // Box64 ARM64 native execution path
     // =========================================================================
 
-    /** 사용할 box64 파일: native lib dir에 libbox64.so가 있으면 최우선. */
+    /* The box64 file to use: libbox64.so in the native lib dir takes top priority if present. */
     fun effectiveBox64(): File? {
         File(context.applicationInfo.nativeLibraryDir, "libbox64.so")
             .takeIf { it.isFile && it.length() > 0L }
@@ -518,24 +518,24 @@ fun install(onProgress: (String) -> Unit) {
     }
 
     /**
-     * box64 실행 앞단 명령 (app 인자는 뒤에 붙인다):
+     * Command prefix for running box64 (app args are appended after it):
      *  - glibc box64: [ld-linux-aarch64.so.1, box64] + appArgs
-     *  - bionic box64 (native lib): [libbox64.so] + appArgs (커널 직접 exec)
+     *  - bionic box64 (native lib): [libbox64.so] + appArgs (direct kernel exec)
      *  - bionic box64 (app data):   [/system/bin/linker64, box64] + appArgs
      *
-     * argv 규칙:
+     * argv rules:
      *  - bionic: execve(linker64, [linker64, box64] + appArgs) →
-     *    box64 argv = [box64, appArgs...] (linker64가 box64를 로드, JRE 방식).
+     *    box64 argv = [box64, appArgs...] (linker64 loads box64, JRE approach).
      *  - glibc: execve(ld.so, [ld.so, box64] + appArgs) →
-     *    ld.so가 box64에게 [box64, appArgs...] 를 넘긴다.
-     *    target_argv에 box64를 또 넣으면 box64가 자기 자신을
-     *    x86-64 대상으로 에뮬레이션하려 한다 (금지).
-     *  예) box64 --version       → appArgs = [--version]
+     *    ld.so passes box64 [box64, appArgs...].
+     *    Putting box64 in target_argv again makes box64 try to
+     *    emulate itself as an x86-64 target (forbidden).
+     *  e.g. box64 --version       → appArgs = [--version]
      *      box64 wine64 test.exe → appArgs = [wine64, test.exe]
      *
-     *  (fork_loader는 패키징된 libfork_loader.so가 e_entry=0인 JNI 공유
-     *   오브젝트여서 프로그램으로 exec 시 SIGILL/exit=132가 나므로 사용하지
-     *   않는다.)
+     *  (fork_loader is not used because the packaged libfork_loader.so is a JNI shared
+     *   object with e_entry=0, so exec'ing it as a program
+     *   gives SIGILL/exit=132.)
      */
     fun box64LaunchPrefix(): List<String> {
         val box64 = effectiveBox64() ?: throw IllegalStateException("box64 not installed")
@@ -543,32 +543,32 @@ fun install(onProgress: (String) -> Unit) {
             "bionic" -> {
                 val nativeCopy = File(context.applicationInfo.nativeLibraryDir, "libbox64.so")
                 if (nativeCopy.isFile) {
-                    // apk_data_file: 커널 직접 exec 허용
+                    // apk_data_file: allow direct kernel exec
                     listOf(nativeCopy.absolutePath)
                 } else {
-                    // app-data bionic box64 → linker64 로딩 (JRE 방식).
-                    // untrusted_app의 app-data execve는 SELinux가 차단하므로
-                    // 커널 직접 exec 대신 /system/bin/linker64가 box64를 로드한다.
+                    // app-data bionic box64 → linker64 loading (JRE approach).
+                    // SELinux blocks execve of app-data by untrusted_app, so
+                    // /system/bin/linker64 loads box64 instead of a direct kernel exec.
                     listOf("/system/bin/linker64", box64.absolutePath)
                 }
             }
             else -> {
-                // glibc box64 → ld.so가 box64를 로드 (run_argv = [ld.so, box64] + appArgs)
+                // glibc box64 → ld.so loads box64 (run_argv = [ld.so, box64] + appArgs)
                 val ld = loaderPath() ?: throw IllegalStateException("glibc loader not installed")
                 listOf(ld.absolutePath, box64.absolutePath)
             }
         }
     }
 
-    /** box64에 전달할 app 인자를 포함한 전체 명령. */
+    /* The full command, including the app args to pass to box64. */
     fun buildBox64Command(appArgs: List<String>): List<String> = box64LaunchPrefix() + appArgs
 
     /**
-     * box64 실행용 환경.
-     * glibc box64는 fork_loader가 자식 LD_LIBRARY_PATH로 사용할
-     * FORK_LOADER_NATIVE_DIR에 aarch64 glibc lib dirs만 넣는다
-     * (x86_64 디렉터리를 섞으면 "wrong ELF class"로 크래시).
-     * bionic box64는 box64 패키지 lib dirs + native lib dir을 넣는다.
+     * Environment for running box64.
+     * glibc box64 puts only the aarch64 glibc lib dirs in
+     * FORK_LOADER_NATIVE_DIR, which fork_loader uses as the child LD_LIBRARY_PATH
+     * (mixing in x86_64 directories crashes with "wrong ELF class").
+     * bionic box64 puts in the box64 package lib dirs + the native lib dir.
      */
     fun box64Env(): Map<String, String> {
         val env = buildEnvironment().toMutableMap()
@@ -594,7 +594,7 @@ fun install(onProgress: (String) -> Unit) {
     }
 
     /**
-     * box64 실행 (--version 등 단순 인자) — 단계별 테스트에서 사용.
+     * Runs box64 (--version and other simple args) — used in step-by-step tests.
      *
      * @return exit code (-1 = timeout)
      */
@@ -623,27 +623,27 @@ fun install(onProgress: (String) -> Unit) {
     }
 
     /**
-     * 단계별 실행 테스트 (linker64 로딩 검증 → box64 → wine64 → test.exe):
+     * Step-by-step run test (linker64 load check → box64 → wine64 → test.exe):
      *
-     *   S0  linker64 로딩 검증: /system/bin/linker64로 /system/bin/echo를
-     *       bionic 로드해 "FORK_LOADER_OK" 출력 확인 (app-data ELF 실행 경로)
-     *   S1  box64 --version          : box64가 Android에서 네이티브 실행되는지
-     *   S2  box64 wine64 --version   : x86-64 Wine64가 box64 에뮬레이션으로 뜨는지
-     *   S3  box64 wine64 test.exe    : 전체 체인 (test.exe는 win64/test.exe 또는
-     *       filesDir/test.exe에서 탐색, 없으면 Build .exe로 생성 안내)
+     *   S0  linker64 load check: loads /system/bin/echo via /system/bin/linker64 as
+     *       bionic and confirms "FORK_LOADER_OK" output (app-data ELF run path)
+     *   S1  box64 --version          : checks whether box64 runs natively on Android
+     *   S2  box64 wine64 --version   : checks whether x86-64 Wine64 starts under box64 emulation
+     *   S3  box64 wine64 test.exe    : the full chain (test.exe is searched in win64/test.exe or
+     *       filesDir/test.exe; if absent, it guides the user to create it via Build .exe)
      */
     fun runChainTest(onLine: (String) -> Unit) {
         fun log(m: String) { Log.i(TAG, m); onLine(m) }
         log("=== WinEXE Chain Test (linker64 → box64 → wine64 → exe) ===")
 
-        log("S0: linker64 로딩 검증 (execve linker64 → echo)...")
+        log("S0: Verifying linker64 loading (execve linker64 → echo)...")
         val s0 = ForkLoader.selfTest(context)
         log("S0: $s0")
 
         val box64 = effectiveBox64()
         val wine64 = wine64Path()
         if (box64 == null || wine64 == null) {
-            log("SKIP: box64/wine64 not installed (Install 먼저)")
+            log("SKIP: box64/wine64 not installed (install first)")
             log("=== done ===")
             return
         }
@@ -654,7 +654,7 @@ fun install(onProgress: (String) -> Unit) {
         val v1 = runBox64(listOf("--version")) { line -> log("  | $line") }
         log("S2: exit=$v1")
         if (v1 != 0) {
-            log("S2: box64 실행 실패 — ld-linux/linker64 로딩 문제 또는 EACCES/noexec 확인")
+            log("S2: box64 failed to run — check ld-linux/linker64 loading or EACCES/noexec")
         }
 
         log("S3: wine64 --version ...")
@@ -670,7 +670,7 @@ fun install(onProgress: (String) -> Unit) {
             }
             log("S4: exit=$v3")
         } else {
-            log("S4: SKIP — test.exe 없음. win64/test.exe에 배치하거나 Build .exe로 생성하세요.")
+            log("S4: SKIP — no test.exe. Place it at win64/test.exe or generate one with Build .exe.")
         }
         log("=== done ===")
     }
@@ -793,15 +793,15 @@ fun install(onProgress: (String) -> Unit) {
             val ld = loaderPath()
             if (box == null || ld == null) "no-box64-or-loader"
             else {
-                // 실운영 체인과 동일한 env 사용:
-                // FORK_LOADER_NATIVE_DIR = aarch64 glibc lib dirs (x86_64 제외)
+                // Use the same env as the real runtime chain:
+                // FORK_LOADER_NATIVE_DIR = aarch64 glibc lib dirs (excluding x86_64)
                 val env = box64Env().toMutableMap().apply {
                     put("BOX64_LOG", "1")
                     put("LD_LIBRARY_PATH", "/system/lib64:/system/lib:" + ld.parentFile.absolutePath)
                 }
-                // glibc 모드: run_argv=[ld.so, box64] + target_argv 이므로
-                // 프로그램은 argv=[box64, --version] 을 받는다.
-                // (target_argv에 box64를 또 넣으면 box64가 자기 자신을 에뮬레이션하려 함)
+                // In glibc mode, run_argv=[ld.so, box64] + target_argv, so
+                // the program receives argv=[box64, --version].
+                // (adding box64 to target_argv again would make box64 try to emulate itself)
                 val code = ForkLoader.runForkLoader(
                     context,
                     box.absolutePath,
@@ -909,7 +909,7 @@ fun install(onProgress: (String) -> Unit) {
         runCatching { wine64.setExecutable(true, false); wine64.setReadable(true, false) }
         require(exeFile.isFile) { "exe not found: ${exeFile.absolutePath}" }
 
-        // Box64 → Wine64 → EXE (box64는 ARM64 네이티브로 실행, wine64는 box64가 에뮬레이션)
+        // Box64 → Wine64 → EXE (box64 runs ARM64-native, wine64 is emulated by box64)
         val command = buildBox64Command(listOf(wine64.absolutePath, exeFile.absolutePath) + args)
         Log.i(TAG, "Start: ${command.joinToString(" ")}")
 

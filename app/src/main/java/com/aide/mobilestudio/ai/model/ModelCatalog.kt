@@ -92,22 +92,22 @@ class ModelCatalog(
             }
             else -> {
                 val options = config().providers[providerId]?.optJSONObject("options")
-                    ?: return failureOrCache(providerId, "이 제공자는 모델 목록 조회를 지원하지 않습니다")
+                    ?: return failureOrCache(providerId, "This provider does not support fetching the model list")
                 baseUrl = options.optString("baseURL", "")
                 apiKey = options.optString("apiKey").takeIf { it.isNotBlank() }
             }
         }
-        if (baseUrl.isBlank()) return failureOrCache(providerId, "Base URL이 설정되지 않았습니다")
+        if (baseUrl.isBlank()) return failureOrCache(providerId, "Base URL is not set")
         return try {
             val models = apiFetcher.listModels(baseUrl, apiKey, AuthStyle.BEARER)
             if (models.isEmpty()) {
-                failureOrCache(providerId, "서버가 모델 목록을 반환하지 않았습니다")
+                failureOrCache(providerId, "Server did not return a model list")
             } else {
                 saveCache(providerId, models)
                 LiveResult.Ok(models, System.currentTimeMillis(), cached = false)
             }
         } catch (e: Exception) {
-            failureOrCache(providerId, e.message ?: "모델 목록 조회 실패")
+            failureOrCache(providerId, e.message ?: "Failed to fetch model list")
         }
     }
 
@@ -145,11 +145,11 @@ class ModelCatalog(
      * main thread. Failures are reported, not shown as an empty catalogue.
      */
     fun searchDownloadable(query: String, limit: Int = 20, maxRepos: Int = 12): SearchResult {
-        if (query.isBlank()) return SearchResult.Failure("검색어를 입력하세요")
+        if (query.isBlank()) return SearchResult.Failure("Enter a search term")
         return try {
             SearchResult.Ok(hfSource.searchEntries(query, limit, maxRepos))
         } catch (e: Exception) {
-            SearchResult.Failure(e.message ?: "검색에 실패했습니다")
+            SearchResult.Failure(e.message ?: "Search failed")
         }
     }
 
@@ -168,7 +168,7 @@ class ModelCatalog(
     ): SearchResult = try {
         SearchResult.Ok(hfSource.searchEntries("", limit, maxRepos, maxParams))
     } catch (e: Exception) {
-        SearchResult.Failure(e.message ?: "인기 모델을 불러오지 못했습니다")
+        SearchResult.Failure(e.message ?: "Could not load popular models")
     }
 
     /**
@@ -177,19 +177,19 @@ class ModelCatalog(
      */
     fun downloadableFromRepo(rawRepo: String): SearchResult {
         val repoId = HuggingFaceApi.parseRepoId(rawRepo)
-            ?: return SearchResult.Failure("owner/repo 형식의 Hugging Face 주소를 입력하세요")
+            ?: return SearchResult.Failure("Enter a Hugging Face address in owner/repo format")
         return try {
             val entries = hfSource.entriesForRepo(repoId)
             if (entries.isEmpty()) {
                 SearchResult.Failure(
-                    "이 리포지토리에는 내려받을 수 있는 GGUF 모델이 없습니다. " +
-                        "프로젝터·어댑터·보정 파일은 실행 모델이 아니며, 분할 모델은 모든 샤드가 있어야 표시됩니다",
+                    "This repository has no downloadable GGUF models. " +
+                        "Projector, adapter, and calibration files are not runnable models, and split models are only shown when all shards are present",
                 )
             } else {
                 SearchResult.Ok(entries)
             }
         } catch (e: Exception) {
-            SearchResult.Failure(e.message ?: "리포지토리 파일 목록을 불러오지 못했습니다")
+            SearchResult.Failure(e.message ?: "Could not load the repository file list")
         }
     }
 
@@ -254,7 +254,7 @@ class ModelCatalog(
 
     /** Deletes an installed model file and forgets it. Returns the failure text. */
     fun deleteInstalled(entry: ModelEntry): String? {
-        val path = entry.localPath ?: return "파일 경로를 알 수 없습니다"
+        val path = entry.localPath ?: return "Unknown file path"
         val file = File(path)
         if (!file.isFile) {
             entry.modelRef?.substringAfter('/')?.let { modelManager.removeModel(it) }
@@ -272,13 +272,13 @@ class ModelCatalog(
             } else {
                 listOf(file)
             }
-            if (!file.delete()) return "파일을 삭제하지 못했습니다"
+            if (!file.delete()) return "Could not delete the file"
             for (sibling in siblings) runCatching { sibling.delete() }
             val id = file.nameWithoutExtension
             modelManager.removeModel(id)
             null
         } catch (e: Exception) {
-            e.message ?: "삭제 실패"
+            e.message ?: "Delete failed"
         }
     }
 }

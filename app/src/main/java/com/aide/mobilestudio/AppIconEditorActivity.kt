@@ -93,7 +93,7 @@ class AppIconEditorActivity : AppCompatActivity() {
                 setOnClickListener { finish() }
             })
             addView(TextView(this@AppIconEditorActivity).apply {
-                text = if (AppLanguage.isKorean(this@AppIconEditorActivity)) "앱 아이콘 편집기" else "App Icon Editor"
+                text = "App Icon Editor"
                 textSize = 18f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(Color.WHITE)
@@ -152,7 +152,7 @@ class AppIconEditorActivity : AppCompatActivity() {
             })
             addView(makeButton("Camera") {
                 Toast.makeText(this@AppIconEditorActivity,
-                    if (AppLanguage.isKorean(this@AppIconEditorActivity)) "카메라에서 촬영하기" else "Take a photo",
+                    "Take a photo",
                     Toast.LENGTH_SHORT).show()
             }.also {
                 it.layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
@@ -273,7 +273,7 @@ class AppIconEditorActivity : AppCompatActivity() {
     private fun applyIcon() {
         val bitmap = selectedBitmap ?: run {
             Toast.makeText(this,
-                if (AppLanguage.isKorean(this)) "먼저 이미지를 선택하세요" else "Select an image first",
+                "Select an image first",
                 Toast.LENGTH_SHORT).show()
             return
         }
@@ -306,12 +306,10 @@ class AppIconEditorActivity : AppCompatActivity() {
         generateAdaptiveIconXml(resDir)
 
         Toast.makeText(this,
-            if (AppLanguage.isKorean(this)) "아이콘 생성 완료: ${count}개 파일"
-            else "Icon generated: $count files",
+            "Icon generated: $count files",
             Toast.LENGTH_LONG).show()
 
-        tvStatus.text = if (AppLanguage.isKorean(this))
-            "아이콘이 성공적으로 적용되었습니다!" else "Icon applied successfully!"
+        tvStatus.text = "Icon applied successfully!"
         tvStatus.setTextColor("#4CAF50".toColorInt())
     }
 
@@ -365,14 +363,13 @@ class AppIconEditorActivity : AppCompatActivity() {
                     "xxxhdpi (192x192)" to 192
                 )
                 Toast.makeText(this,
-                    if (AppLanguage.isKorean(this)) "이미지 로드됨: ${bitmap.width}x${bitmap.height}"
-                    else "Image loaded: ${bitmap.width}x${bitmap.height}",
+                    "Image loaded: ${bitmap.width}x${bitmap.height}",
                     Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             ErrorLogDialog.show(
                 this,
-                if (AppLanguage.isKorean(this)) "이미지 로드 오류" else "Image Load Error",
+                "Image Load Error",
                 "Error: ${e.message}"
             )
         }

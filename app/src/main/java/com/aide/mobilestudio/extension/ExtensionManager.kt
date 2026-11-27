@@ -347,7 +347,7 @@ class ExtensionManager(private val context: Context) {
      */
     fun refreshRepo(force: Boolean = false, onDone: (List<RepoEntry>?, String?) -> Unit) {
         if (!force && repoCache.get().isNotEmpty()) { onDone(repoCache.get(), null); return }
-        if (!fetching.compareAndSet(false, true)) { onDone(null, "이미 가져오는 중"); return }
+        if (!fetching.compareAndSet(false, true)) { onDone(null, "Already importing"); return }
         Thread {
             var result: List<RepoEntry>? = null
             var error: String? = null
@@ -383,7 +383,7 @@ class ExtensionManager(private val context: Context) {
                         else -> officialError = "HTTP $code"
                     }
                 } catch (e: Exception) {
-                    officialError = e.message ?: "네트워크 오류"
+                    officialError = e.message ?: "Network error"
                     Log.w(TAG, "refreshRepo failed", e)
                 } finally {
                     conn?.disconnect()
@@ -405,7 +405,7 @@ class ExtensionManager(private val context: Context) {
                 // indexed, so their Releases show up without a re-publish.
                 stampPublisherTopic(prefs)
             } catch (e: Exception) {
-                error = e.message ?: "네트워크 오류"
+                error = e.message ?: "Network error"
                 Log.w(TAG, "refreshRepo failed", e)
             }
             if (result == null) {
@@ -558,20 +558,20 @@ class ExtensionManager(private val context: Context) {
         Thread {
             val staging = File(context.cacheDir, "ext-stage-${entry.id}-${System.currentTimeMillis()}")
             try {
-                onProgress("다운로드 중: ${entry.name}")
+                onProgress("Downloading: ${entry.name}")
                 val tmp = File(context.cacheDir, "ext-${entry.id}-${System.currentTimeMillis()}.msext")
                 downloadFile(entry.download, tmp, onProgress)
 
-                onProgress("SHA-256 계산 중...")
+                onProgress("Calculating SHA-256...")
                 val downloadedSha256 = sha256Of(tmp)
 
-                onProgress("검증 중: ${entry.name}")
+                onProgress("Verifying: ${entry.name}")
                 staging.mkdirs()
                 val extractedBytes = try {
                     extractMsext(tmp, staging)
                 } catch (e: SecurityException) {
                     staging.deleteRecursively(); tmp.delete()
-                    onDone(false, "패키지 거부: ${e.message}"); return@Thread
+                    onDone(false, "Package rejected: ${e.message}"); return@Thread
                 }
                 tmp.delete()
 
@@ -604,7 +604,7 @@ class ExtensionManager(private val context: Context) {
                 }
                 if (manifest == null) {
                     staging.deleteRecursively()
-                    onDone(false, "extension.json 없음 또는 손상")
+                    onDone(false, "extension.json missing or corrupted")
                     return@Thread
                 }
 
@@ -612,24 +612,24 @@ class ExtensionManager(private val context: Context) {
                     Thread {
                         try {
                             commitInstall(entry.id, manifest, staging, approved)
-                            onProgress("설치 완료: ${manifest.name} ${manifest.version}")
-                            onDone(true, "${manifest.name} ${manifest.version} 설치됨")
+                            onProgress("Installed: ${manifest.name} ${manifest.version}")
+                            onDone(true, "${manifest.name} ${manifest.version} installed")
                         } catch (e: Exception) {
                             Log.e(TAG, "install commit failed", e)
                             staging.deleteRecursively()
-                            onDone(false, "설치 실패: ${e.message}")
+                            onDone(false, "Install failed: ${e.message}")
                         }
                     }.start()
                 }
 
                 if (verdict.needsApproval && onPermissionsRequired != null) {
-                    onProgress("권한 승인 필요: ${verdict.newPermissions.joinToString(", ")}")
+                    onProgress("Permission approval required: ${verdict.newPermissions.joinToString(", ")}")
                     onPermissionsRequired(manifest, verdict.newPermissions) { proceed ->
                         if (proceed) {
                             commit(granted + verdict.newPermissions)
                         } else {
                             staging.deleteRecursively()
-                            onDone(false, "권한을 거부하여 설치를 취소했습니다")
+                            onDone(false, "Installation cancelled: permissions denied")
                         }
                     }
                 } else {
@@ -640,7 +640,7 @@ class ExtensionManager(private val context: Context) {
             } catch (e: Exception) {
                 Log.e(TAG, "install failed", e)
                 staging.deleteRecursively()
-                onDone(false, "설치 실패: ${e.message}")
+                onDone(false, "Install failed: ${e.message}")
             }
         }.start()
     }
@@ -717,7 +717,7 @@ class ExtensionManager(private val context: Context) {
                 while (input.read(buf).also { read = it } != -1) {
                     out.write(buf, 0, read)
                     totalRead += read
-                    if (total > 0) onProgress("다운로드 중: ${totalRead * 100 / total}%")
+                    if (total > 0) onProgress("Downloading: ${totalRead * 100 / total}%")
                 }
             }
         }
@@ -777,9 +777,9 @@ class ExtensionManager(private val context: Context) {
      */
     fun packMsext(projectDir: File, outputFile: File, onProgress: (String) -> Unit): Pair<File, File>? {
         val manifestFile = File(projectDir, "extension.json")
-        if (!manifestFile.isFile) throw Exception("extension.json 없음 — 확장 프로젝트 형식이 아닙니다")
-        val manifest = readManifest(projectDir) ?: throw Exception("extension.json 손상")
-        onProgress("패키징 중: ${manifest.name}")
+        if (!manifestFile.isFile) throw Exception("No extension.json — not an extension project")
+        val manifest = readManifest(projectDir) ?: throw Exception("extension.json is corrupted")
+        onProgress("Packaging: ${manifest.name}")
 
         // Copy extension.json + all non-build files into the package
         val packageDir = File(projectDir, "build/.msext-work")
@@ -809,7 +809,7 @@ class ExtensionManager(private val context: Context) {
         if (dex == null) {
             // Metadata-only extensions (blank entryPoint) legitimately ship no code.
             if (manifest.entryPoint.isNotBlank()) {
-                throw Exception("classes.dex 없음 — 먼저 확장을 빌드하세요 (build/classes.dex)")
+                throw Exception("No classes.dex — build the extension first (build/classes.dex)")
             }
         } else {
             dex.copyTo(File(packageDir, "classes.dex"), overwrite = true)
@@ -841,7 +841,7 @@ class ExtensionManager(private val context: Context) {
                 "author=${manifest.author}\n" +
                 "description=$desc\n"
         )
-        onProgress("패키징 완료: ${msextFile.name}")
+        onProgress("Packaging complete: ${msextFile.name}")
         return msextFile to infFile
     }
 
@@ -992,7 +992,7 @@ class ExtensionManager(private val context: Context) {
      * Runs the same [ExtensionInstallGate] as a registry download — byte limits,
      * decompression-bomb ratio, Extension API / studio version compatibility,
      * entryPoint<->classes.dex consistency, suspension and permission approval.
-     * Without this, "기기에서 설치" would be a way to slip arbitrary code past
+     * Without this, "Install from device" would be a way to slip arbitrary code past
      * every check the download path enforces. The one thing a local file has no
      * counterpart for is the server's scan record, so that SHA-256 pin is blank.
      */
@@ -1005,12 +1005,12 @@ class ExtensionManager(private val context: Context) {
         Thread {
             val staging = File(context.cacheDir, "ext-local-${System.currentTimeMillis()}")
             try {
-                if (!file.isFile) { onDone(false, "파일 없음: ${file.name}"); return@Thread }
+                if (!file.isFile) { onDone(false, "No file: ${file.name}"); return@Thread }
                 if (!file.name.endsWith(".msext", ignoreCase = true)) {
-                    onDone(false, ".msext 파일만 설치할 수 있습니다"); return@Thread
+                    onDone(false, "Only .msext files can be installed"); return@Thread
                 }
 
-                onProgress("패키지 검증 중: ${file.name}")
+                onProgress("Verifying package: ${file.name}")
                 val packageSha256 = sha256Of(file)
                 val sizeBytes = file.length()
 
@@ -1019,13 +1019,13 @@ class ExtensionManager(private val context: Context) {
                     extractMsext(file, staging)
                 } catch (e: SecurityException) {
                     staging.deleteRecursively()
-                    onDone(false, "패키지 거부: ${e.message}"); return@Thread
+                    onDone(false, "Package rejected: ${e.message}"); return@Thread
                 }
 
                 val manifest = readManifest(staging)
                 if (manifest == null) {
                     staging.deleteRecursively()
-                    onDone(false, "extension.json 없음 또는 손상"); return@Thread
+                    onDone(false, "extension.json missing or corrupted"); return@Thread
                 }
                 val id = manifest.id
                 val hasDex = File(staging, "classes.dex").isFile
@@ -1057,26 +1057,26 @@ class ExtensionManager(private val context: Context) {
                 val commit: (approved: Set<String>) -> Unit = { approved ->
                     Thread {
                         try {
-                            onProgress("설치 중: ${manifest.name}")
+                            onProgress("Installing: ${manifest.name}")
                             commitInstall(id, manifest, staging, approved)
-                            onProgress("설치 완료: ${manifest.name} ${manifest.version}")
-                            onDone(true, "${manifest.name} ${manifest.version} 설치됨")
+                            onProgress("Installed: ${manifest.name} ${manifest.version}")
+                            onDone(true, "${manifest.name} ${manifest.version} installed")
                         } catch (e: Exception) {
                             Log.e(TAG, "installFromFile commit failed", e)
                             staging.deleteRecursively()
-                            onDone(false, "설치 실패: ${e.message}")
+                            onDone(false, "Install failed: ${e.message}")
                         }
                     }.start()
                 }
 
                 if (verdict.needsApproval && onPermissionsRequired != null) {
-                    onProgress("권한 승인 필요: ${verdict.newPermissions.joinToString(", ")}")
+                    onProgress("Permission approval required: ${verdict.newPermissions.joinToString(", ")}")
                     onPermissionsRequired(manifest, verdict.newPermissions) { proceed ->
                         if (proceed) {
                             commit(granted + verdict.newPermissions)
                         } else {
                             staging.deleteRecursively()
-                            onDone(false, "권한을 거부하여 설치를 취소했습니다")
+                            onDone(false, "Installation cancelled: permissions denied")
                         }
                     }
                 } else {
@@ -1085,7 +1085,7 @@ class ExtensionManager(private val context: Context) {
             } catch (e: Exception) {
                 Log.e(TAG, "installFromFile failed", e)
                 staging.deleteRecursively()
-                onDone(false, "설치 실패: ${e.message}")
+                onDone(false, "Install failed: ${e.message}")
             }
         }.start()
     }

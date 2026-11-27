@@ -48,7 +48,7 @@ class ApiModelFetcher(
      *   key or URL query in the message.
      */
     fun listModels(baseUrl: String, apiKey: String?, authStyle: AuthStyle = AuthStyle.BEARER): List<String> {
-        if (baseUrl.isBlank()) throw ApiModelException("Base URL이 비어 있습니다")
+        if (baseUrl.isBlank()) throw ApiModelException("Base URL is empty")
         val headers = mutableMapOf("Accept" to "application/json")
         if (!apiKey.isNullOrBlank()) {
             when (authStyle) {
@@ -61,10 +61,10 @@ class ApiModelFetcher(
         if (response.status !in 200..299) {
             throw ApiModelException(
                 when (response.status) {
-                    401, 403 -> "인증 실패 (HTTP ${response.status}) — API 키를 확인하세요"
-                    404 -> "모델 목록 API를 찾을 수 없습니다 (HTTP 404)"
-                    429 -> "요청 제한 (HTTP 429) — 잠시 후 다시 시도하세요"
-                    else -> "모델 목록 조회 실패 (HTTP ${response.status})"
+                    401, 403 -> "Authentication failed (HTTP ${response.status}) — check your API key"
+                    404 -> "Model list API not found (HTTP 404)"
+                    429 -> "Rate limited (HTTP 429) — try again shortly"
+                    else -> "Failed to fetch model list (HTTP ${response.status})"
                 }
             )
         }

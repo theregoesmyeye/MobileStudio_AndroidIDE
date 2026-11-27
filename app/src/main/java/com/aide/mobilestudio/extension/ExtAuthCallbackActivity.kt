@@ -21,11 +21,11 @@ class ExtAuthCallbackActivity : Activity() {
         }.toMap()
         val session = params["session"]
         if (session.isNullOrBlank()) {
-            Toast.makeText(this, "GitHub 로그인 실패: 세션을 받지 못했습니다", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "GitHub sign-in failed: no session received", Toast.LENGTH_LONG).show()
         } else {
             val expiresIn = params["expiresIn"]?.toLongOrNull() ?: 0L
             ExtensionServerClient.saveSession(this, session, expiresIn)
-            Toast.makeText(this, "GitHub 로그인 완료", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "GitHub sign-in complete", Toast.LENGTH_SHORT).show()
             ExtensionServerClient.refreshMe(this) { _, _ -> }
         }
         finish()

@@ -17,9 +17,9 @@ import com.aide.mobilestudio.StudioUi
 /**
  * MyExtensionsActivity — Extension Hub "My Extensions".
  *
- * 표시: 내 확장의 이름/버전/검사 상태/진행률(예상 시간은 실측 기반,
- * 확실하지 않으면 estimated/unknown 명시)/다운로드 수/좋아요 수/후기 수/
- * 신고 수/공개 여부.
+ * Shows: my extensions' name/version/check status/progress (estimated time is measurement-based,
+ * marked estimated/unknown if uncertain)/download count/like count/review count/
+ * report count/public or not.
  */
 class MyExtensionsActivity : Activity() {
     companion object {
@@ -76,24 +76,24 @@ class MyExtensionsActivity : Activity() {
         val account = ExtensionAccount.get(this)
         val profile = account.current()
         if (profile == null) {
-            listHost.addView(note("Gmail 로그인이 필요합니다. Extensions 화면의 Login 버튼을 사용하세요."))
+            listHost.addView(note("Gmail sign-in is required. Use the Login button on the Extensions screen."))
             return
         }
         ExtensionUploadQueue.get(this).restore()
         val queue = ExtensionUploadQueue.get(this)
         val marketplace = ExtensionMarketplace.get(this)
 
-        // 내 업로드 (대기열 상태 + 진행률)
+        // My uploads (queue status + progress)
         val uploads = queue.myUploads(profile.displayName)
         listHost.addView(sectionText("Uploads / Scan Status (${uploads.size})"))
         if (uploads.isEmpty()) {
-            listHost.addView(note("업로드한 확장이 없습니다. Extensions 화면에서 Upload Extension을 사용하세요."))
+            listHost.addView(note("You have not uploaded any extensions. Use Upload Extension on the Extensions screen."))
         }
         for (item in uploads) {
             listHost.addExtensionCard(item, queue, marketplace)
         }
 
-        // 통계
+        // Statistics
         listHost.addView(sectionText("Statistics"))
         val stats = TextView(this).apply {
             text = buildString {
@@ -109,7 +109,7 @@ class MyExtensionsActivity : Activity() {
         }
         listHost.addView(stats)
 
-        // 관리자 (일반 사용자에게 노출하지 않음)
+        // Admin (not exposed to regular users)
         if (marketplace.isAdmin()) {
             listHost.addView(sectionText("Admin"))
             listHost.addView(Button(this).apply {
@@ -151,7 +151,7 @@ class MyExtensionsActivity : Activity() {
             setTypeface(Typeface.MONOSPACE, Typeface.NORMAL)
             setPadding(0, dp(4), 0, 0)
         })
-        // 검사 단계 진행률
+        // Inspection step progress
         card.addView(TextView(this@MyExtensionsActivity).apply {
             val sb = StringBuilder()
             for ((i, stage) in ExtensionUploadQueue.SCAN_STAGES.withIndex()) {

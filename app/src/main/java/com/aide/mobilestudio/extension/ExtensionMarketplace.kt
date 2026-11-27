@@ -7,20 +7,20 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * ExtensionMarketplace — Extension Hub 검색/좋아요/후기/신고 모듈.
+ * ExtensionMarketplace — Extension Hub search/like/review/report module.
  *
- * 데이터: GitHub Releases 레지스트리 (ExtensionManager.refreshRepo) + 로컬 상태 (likes/reviews/
- * reports/stats). 원격 계정 동기화가 없는 동안 통계는 이 기기 기준으로 집계되며,
- * 추후 GitHub 저장소 기반 동기화로 확장된다.
+ * Data: GitHub Releases registry (ExtensionManager.refreshRepo) + local state (likes/reviews/
+ * reports/stats). While there is no remote account sync, stats are aggregated per device,
+ * and will later be extended to GitHub-repository-based sync.
  *
- * Abuse protection (기본 방어):
- *  - 좋아요: 계정당 확장 1회, 토글 취소, 분당 10회 rate limit
- *  - 후기:   설치한 확장만, 계정당 1개(수정/삭제 가능), 분당 3회 rate limit
- *  - 신고:   동일 확장 하루 1회, 하루 전체 10회 rate limit
- *  - 신고 5건(24시간) 누적 → 자동 다운로드 일시 중지 + Under review (악성코드 확정 아님)
- *  - 계정 생성 직후(10분) 대량 활동 제한
+ * Abuse protection (basic defenses):
+ *  - Likes: 1 per account per extension, toggle to cancel, 10/min rate limit
+ *  - Reviews:   installed extensions only, 1 per account (editable/deletable), 3/min rate limit
+ *  - Reports:   1 per extension per day, 10 total per day rate limit
+ *  - 5 reports accumulated (24 hours) → auto download suspension + Under review (not confirmed malware)
+ *  - Bulk activity right after account creation (10 min) is restricted
  *
- * 개인정보는 최소한으로 수집한다 (IP/기기 기반 감지는 로컬에서만 익명 카운터로 사용).
+ * Personal data is collected minimally (IP/device-based detection is used locally only as anonymous counters).
  */
 class ExtensionMarketplace private constructor(private val context: Context) {
     companion object {
@@ -28,18 +28,18 @@ class ExtensionMarketplace private constructor(private val context: Context) {
         private const val PREFS = "extension_marketplace"
 
         const val REPORT_MALWARE = "Malware / Security"
-        const val REPORT_PRIVACY = "개인정보 침해"
-        const val REPORT_COPYRIGHT = "저작권 문제"
-        const val REPORT_INAPPROPRIATE = "부적절한 콘텐츠"
-        const val REPORT_FALSE_INFO = "허위 정보"
-        const val REPORT_SPAM = "스팸"
-        const val REPORT_BROKEN = "정상적으로 작동하지 않음"
-        const val REPORT_OTHER = "기타"
+        const val REPORT_PRIVACY = "Privacy violation"
+        const val REPORT_COPYRIGHT = "Copyright issue"
+        const val REPORT_INAPPROPRIATE = "Inappropriate content"
+        const val REPORT_FALSE_INFO = "False information"
+        const val REPORT_SPAM = "Spam"
+        const val REPORT_BROKEN = "Not working properly"
+        const val REPORT_OTHER = "Other"
         val REPORT_REASONS = listOf(REPORT_MALWARE, REPORT_PRIVACY, REPORT_COPYRIGHT,
             REPORT_INAPPROPRIATE, REPORT_FALSE_INFO, REPORT_SPAM, REPORT_BROKEN, REPORT_OTHER)
 
-        private const val AUTO_SUSPEND_THRESHOLD = 5      // 24시간 유효 신고 5건
-        private const val RATE_WINDOW_MS = 60_000L        // 1분
+        private const val AUTO_SUSPEND_THRESHOLD = 5      // 5 reports valid for 24 hours
+        private const val RATE_WINDOW_MS = 60_000L        // 1 minute
 
         @Volatile private var instance: ExtensionMarketplace? = null
         fun get(context: Context): ExtensionMarketplace =
@@ -72,7 +72,7 @@ class ExtensionMarketplace private constructor(private val context: Context) {
 
     data class SearchQuery(
         val text: String = "",
-        val category: String = "",          // 확장 type/category
+        val category: String = "",          // Extension type/category
         val minMobileStudioVersion: String = "",
         val officialOnly: Boolean = false,
         val communityOnly: Boolean = false,
@@ -81,7 +81,7 @@ class ExtensionMarketplace private constructor(private val context: Context) {
         val sort: Sort = Sort.LIKES
     )
 
-    /** GitHub Releases 레지스트리 기반 검색/정렬/필터. */
+    /* Search/sort/filter based on the GitHub Releases registry. */
     fun search(query: SearchQuery): List<ExtensionManager.RepoEntry> {
         val repo = ExtensionManager.get(context).cachedRepo()
         val manager = ExtensionManager.get(context)
@@ -109,10 +109,10 @@ class ExtensionMarketplace private constructor(private val context: Context) {
 
         results = when (query.sort) {
             Sort.LIKES -> results.sortedByDescending { likeCount(it.id) }
-            Sort.NEWEST -> results.sortedByDescending { it.id } // 등록 순 정보가 없으면 ID 정렬로 대체
+            Sort.NEWEST -> results.sortedByDescending { it.id } // If no registration-order info exists, fall back to sorting by ID
             Sort.DOWNLOADS -> results.sortedByDescending { downloadCount(it.id) }
             Sort.RECENTLY_UPDATED -> results.sortedByDescending {
-                // 버전 요소를 0-padding 문자열로 만들어 사전식 비교 (SemVer 정렬)
+                // Zero-pad version components into strings for lexicographic comparison (SemVer sorting)
                 it.versionCode().joinToString(".") { v -> "%06d".format(v) }
             }
             Sort.NAME -> results.sortedBy { it.name.lowercase() }
@@ -120,7 +120,7 @@ class ExtensionMarketplace private constructor(private val context: Context) {
         return results
     }
 
-    /** 다운로드 수 (이 기기 기준 집계; 원격 통계는 추후 저장소 기반 동기화). */
+    /* Download count (aggregated per device; remote stats via later repository-based sync). */
     fun downloadCount(extId: String): Int = prefs().getInt("downloads_$extId", 0)
 
     fun recordDownload(extId: String) {
@@ -146,7 +146,7 @@ class ExtensionMarketplace private constructor(private val context: Context) {
 
     private fun likeKey(extId: String): String = "rate_like_$extId"
 
-    /** 좋아요 수 (이 기기 기준 집계 + 로컬 좋아요 반영). */
+    /* Like count (aggregated per device + local likes reflected). */
     fun likeCount(extId: String): Int {
         val base = prefs().getInt("likes_$extId", 0)
         val mine = ExtensionAccount.get(context).likedExtensions().contains(extId)
@@ -154,12 +154,12 @@ class ExtensionMarketplace private constructor(private val context: Context) {
     }
 
     /**
-     * 좋아요 토글 (계정당 1회, 재누르면 취소). 로그인 필요.
+     * Like toggle (once per account; press again to cancel). Login required.
      * Returns error message or null on success.
      */
     fun toggleLike(extId: String): String? {
-        ExtensionAccount.get(context).requireLogin("좋아요")?.let { return it }
-        if (rateLimited(likeKey(extId), 10)) return "요청이 너무 많습니다. 잠시 후 다시 시도하세요."
+        ExtensionAccount.get(context).requireLogin("Like")?.let { return it }
+        if (rateLimited(likeKey(extId), 10)) return "Too many requests. Please try again later."
         val acct = ExtensionAccount.get(context)
         val liked = acct.likedExtensions().toMutableList()
         if (extId in liked) {
@@ -196,20 +196,20 @@ class ExtensionMarketplace private constructor(private val context: Context) {
     }
 
     /**
-     * 후기 작성: 실제 설치한 사용자만, 계정당 1개, rate limit. 로그인 필요.
+     * Write a review: only users who actually installed it, 1 per account, rate limit. Login required.
      */
     fun addReview(extId: String, content: String): String? {
         val account = ExtensionAccount.get(context)
-        account.requireLogin("후기 작성")?.let { return it }
+        account.requireLogin("Write a review")?.let { return it }
         if (!ExtensionManager.get(context).isInstalled(extId)) {
-            return "후기는 설치한 확장에만 작성할 수 있습니다"
+            return "You can only review extensions you have installed"
         }
         if (reviews(extId).any { it.userId == account.current()?.userId }) {
-            return "이미 후기를 작성했습니다 (수정할 수 있습니다)"
+            return "You have already written a review (you can edit it)"
         }
-        if (rateLimited(reviewKey(extId), 3)) return "요청이 너무 많습니다. 잠시 후 다시 시도하세요."
+        if (rateLimited(reviewKey(extId), 3)) return "Too many requests. Please try again later."
         val text = content.trim()
-        if (text.length < 4) return "후기가 너무 짧습니다"
+        if (text.length < 4) return "Review is too short"
         val review = Review(
             id = "rev_${System.currentTimeMillis()}",
             extId = extId,
@@ -225,12 +225,12 @@ class ExtensionMarketplace private constructor(private val context: Context) {
 
     fun editReview(extId: String, reviewId: String, content: String): String? {
         val account = ExtensionAccount.get(context)
-        account.requireLogin("후기 수정")?.let { return it }
+        account.requireLogin("Edit review")?.let { return it }
         val all = reviews(extId).toMutableList()
         val idx = all.indexOfFirst { it.id == reviewId && it.userId == account.current()?.userId }
-        if (idx < 0) return "수정 권한이 없습니다"
+        if (idx < 0) return "You do not have permission to edit"
         val text = content.trim()
-        if (text.length < 4) return "후기가 너무 짧습니다"
+        if (text.length < 4) return "Review is too short"
         all[idx] = all[idx].copy(content = text, edited = true)
         persistReviews(extId, all)
         return null
@@ -238,11 +238,11 @@ class ExtensionMarketplace private constructor(private val context: Context) {
 
     fun deleteReview(extId: String, reviewId: String): String? {
         val account = ExtensionAccount.get(context)
-        account.requireLogin("후기 삭제")?.let { return it }
+        account.requireLogin("Delete review")?.let { return it }
         val all = reviews(extId).toMutableList()
         val idx = all.indexOfFirst { it.id == reviewId && it.userId == account.current()?.userId }
         val removed = if (idx >= 0) all.removeAt(idx) else null
-            ?: return "삭제 권한이 없습니다"
+            ?: return "You do not have permission to delete"
         persistReviews(extId, all)
         return null
     }
@@ -267,7 +267,7 @@ class ExtensionMarketplace private constructor(private val context: Context) {
 
     private fun reportKey(extId: String): String = "rate_report_$extId"
 
-    /** 신고 수 (24시간 유효 기준). */
+    /* Report count (valid for 24 hours). */
     fun reportCount(extId: String): Int {
         val raw = prefs().getString("reports_$extId", null) ?: return 0
         return try {
@@ -280,24 +280,24 @@ class ExtensionMarketplace private constructor(private val context: Context) {
     }
 
     /**
-     * 신고 접수. 하루 1회/확장, rate limit. 로그인 필요.
-     * 24시간 유효 신고가 [AUTO_SUSPEND_THRESHOLD]건 이상이면 자동 다운로드 일시 중지
-     * + Under review 상태로 전환한다 (악성코드 확정이 아니라 관리자 검토 대상).
+     * Accepts a report. Once per day per extension, rate limit. Login required.
+     * If valid reports within 24 hours reach [AUTO_SUSPEND_THRESHOLD] or more, downloads are auto-suspended
+     * and it switches to Under review status (not a malware confirmation, but a target for admin review).
      */
     fun addReport(extId: String, reason: String, message: String): String? {
-        ExtensionAccount.get(context).requireLogin("신고")?.let { return it }
-        if (reason !in REPORT_REASONS) return "잘못된 신고 사유입니다"
-        if (rateLimited(reportKey(extId), 5)) return "이 확장은 하루에 한 번만 신고할 수 있습니다"
+        ExtensionAccount.get(context).requireLogin("Report")?.let { return it }
+        if (reason !in REPORT_REASONS) return "Invalid report reason"
+        if (rateLimited(reportKey(extId), 5)) return "You can only report this extension once a day"
         val account = ExtensionAccount.get(context)
         val userId = account.current()?.userId ?: ""
         val raw = prefs().getString("reports_$extId", null)
         val arr = try { JSONArray(raw ?: "[]") } catch (e: Exception) { JSONArray() }
-        // 동일 계정 중복 신고 방지 (24시간)
+        // Prevent duplicate reports from the same account (24 hours)
         val dayAgo = System.currentTimeMillis() - 24L * 3600 * 1000
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
             if (o.optString("userId") == userId && o.optLong("createdAt") > dayAgo) {
-                return "이미 신고한 확장입니다 (하루 1회)"
+                return "You have already reported this extension (once a day)"
             }
         }
         arr.put(JSONObject()
@@ -306,9 +306,9 @@ class ExtensionMarketplace private constructor(private val context: Context) {
         prefs().edit().putString("reports_$extId", arr.toString()).apply()
         auditLog("report", "ext=$extId reason=$reason user=${userId.take(8)}…")
 
-        // 24시간 유효 신고 임계치 → 자동 다운로드 일시 중지 + Under review
+        // 24-hour valid report threshold → auto-pause downloads + Under review
         if (reportCount(extId) >= AUTO_SUSPEND_THRESHOLD) {
-            setDownloadSuspended(extId, true, "신고 ${reportCount(extId)}건 누적 (관리자 검토 필요)")
+            setDownloadSuspended(extId, true, "${reportCount(extId)} reports accumulated (admin review needed)")
             auditLog("auto_suspend", "ext=$extId")
         }
         return null
@@ -316,7 +316,7 @@ class ExtensionMarketplace private constructor(private val context: Context) {
 
     // ------------------------- admin / moderation -------------------------
 
-    /** 관리자 목록 — 관리자 기능은 일반 사용자에게 노출하지 않는다. */
+    /* Admin list — admin features are not exposed to regular users. */
     fun isAdmin(): Boolean {
         val admin = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("admin_user", null)
         return admin != null && admin == ExtensionAccount.get(context).current()?.userId
@@ -326,7 +326,7 @@ class ExtensionMarketplace private constructor(private val context: Context) {
         prefs().edit().putString("admin_user", userId).apply()
     }
 
-    /** 다운로드 일시 중지 상태 (신고 누적 / 관리자 차단). */
+    /* Download suspended state (accumulated reports / admin block). */
     fun isDownloadSuspended(extId: String): Boolean =
         prefs().getBoolean("suspended_$extId", false)
 
@@ -338,29 +338,29 @@ class ExtensionMarketplace private constructor(private val context: Context) {
     fun suspensionReason(extId: String): String =
         prefs().getString("suspended_reason_$extId", "") ?: ""
 
-    /** 관리자: Restore / Keep blocked / Remove. audit log에 기록. */
+    /* Admin: Restore / Keep blocked / Remove. Recorded in the audit log. */
     fun adminResolve(extId: String, action: String): String? {
-        if (!isAdmin()) return "관리자 권한이 필요합니다"
+        if (!isAdmin()) return "Administrator privileges required"
         when (action) {
             "restore" -> {
                 setDownloadSuspended(extId, false, "")
                 auditLog("admin_restore", "ext=$extId")
             }
             "keep_blocked" -> {
-                setDownloadSuspended(extId, true, "관리자 차단 유지")
+                setDownloadSuspended(extId, true, "Admin block remains")
                 auditLog("admin_keep_blocked", "ext=$extId")
             }
             "remove" -> {
                 ExtensionManager.get(context).uninstall(extId)
-                setDownloadSuspended(extId, true, "확장 제거됨")
+                setDownloadSuspended(extId, true, "Extension removed")
                 auditLog("admin_remove", "ext=$extId")
             }
-            else -> return "알 수 없는 작업: $action"
+            else -> return "Unknown action: $action"
         }
         return null
     }
 
-    /** 관리자 abuse/audit 로그 (로컬 파일, 최소 정보만). */
+    /* Admin abuse/audit log (local file, minimal information only). */
     fun auditLog(action: String, detail: String) {
         try {
             val f = File(context.filesDir, "extensions/audit.log")
@@ -370,5 +370,5 @@ class ExtensionMarketplace private constructor(private val context: Context) {
         }
     }
 
-    // ------------------------- (ExtensionAccount members 사용) -------------------------
+    // ------------------------- (uses ExtensionAccount members) -------------------------
 }

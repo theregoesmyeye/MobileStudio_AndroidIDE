@@ -473,7 +473,7 @@
     <string name="setup_jdk21_desc">Newer features, recommended for Gradle 8.5+</string>
     <string name="setup_jdk_version">JDK Version</string>
     <string name="setup_language_english">English</string>
-    <string name="setup_language_english_desc">영어 인터페이스</string>
+    <string name="setup_language_english_desc">Englische Benutzeroberfläche</string>
     <string name="setup_language_korean">한국어</string>
     <string name="setup_language_korean_desc">Korean language interface</string>
     <string name="setup_mobile_studio">MobileStudio Setup</string>

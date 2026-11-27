@@ -1,42 +1,42 @@
-# MobileStudio Analytics — 통합 테스트 계획
+# MobileStudio Analytics — Integration Test Plan
 
-## 테스트 환경
+## Test Environment
 
-| 항목 | 값 |
+| Item | Value |
 |------|-----|
 | PostHog Host | `https://us.i.posthog.com` |
 | PostHog Project API Key | `phc_oZR4vEy7BhXdRgDsyzQaLm9E3HzGvZSs2wqEZznqsQgC` |
-| 테스트 사용자 | `test-user-integration-001` (별도 테스트 ID 사용) |
-| 테스트 데이터 | 실제 사용자 데이터 절대 사용 금지 |
+| Test User | `test-user-integration-001` (use a separate test ID) |
+| Test Data | Never use real user data |
 
-## 테스트 케이스 목록
+## Test Case List
 
-### TC-001: Android 전체 빌드
+### TC-001: Android Full Build
 
-| 단계 | 기대 결과 |
+| Step | Expected Result |
 |------|----------|
-| `./gradlew :app:assembleDebug` 실행 | BUILD SUCCESSFUL |
-| APK 생성 | `app/build/outputs/apk/debug/app-debug.apk` 존재 |
+| Run `./gradlew :app:assembleDebug` | BUILD SUCCESSFUL |
+| APK generated | `app/build/outputs/apk/debug/app-debug.apk` exists |
 
-**결과**: ✅ 성공 (2026-11-23)
+**Result**: ✅ Passed (2026-11-23)
 
-### TC-002: Firebase Functions 빌드
+### TC-002: Firebase Functions Build
 
-| 단계 | 기대 결과 |
+| Step | Expected Result |
 |------|----------|
-| `cd firebase/functions && npm install` | 의존성 설치 완료 |
-| 함수 코드 문법 검사 | 문법 오류 없음 |
+| `cd firebase/functions && npm install` | Dependencies installed |
+| Syntax check of function code | No syntax errors |
 
-**결과**: ⏳ 배포 권한 없음으로 배포 불가, 코드 검토 완료
+**Result**: ⏳ Cannot deploy — no deploy permission; code review complete
 
-### TC-003: PostHog 이벤트 전송 검증
+### TC-003: PostHog Event Delivery Verification
 
-| 단계 | 기대 결과 |
+| Step | Expected Result |
 |------|----------|
-| `POST https://us.i.posthog.com/batch`에 테스트 이벤트 전송 | HTTP 200 `{"status":"Ok"}` |
-| PostHog 프로젝트에서 이벤트 수신 확인 | 이벤트 표시됨 |
+| Send a test event to `POST https://us.i.posthog.com/batch` | HTTP 200 `{"status":"Ok"}` |
+| Confirm event receipt in the PostHog project | Event is shown |
 
-**결과**: ✅ 성공 (검증 완료)
+**Result**: ✅ Passed (verification complete)
 
 ```bash
 curl -X POST "https://us.i.posthog.com/batch" \
@@ -45,80 +45,80 @@ curl -X POST "https://us.i.posthog.com/batch" \
   -d '{"api_key":"phc_oZR4vEy7BhXdRgDsyzQaLm9E3HzGvZSs2wqEZznqsQgC","event":"mobile_studio_integration_test","distinct_id":"test-user-integration-001","properties":{"test_category":"BASIC"}}'
 ```
 
-### TC-004: 사용자 식별 확인
+### TC-004: User Identification Verification
 
-| 단계 | 기대 결과 |
+| Step | Expected Result |
 |------|----------|
-| `distinct_id`로 테스트 이벤트 전송 | PostHog에서 해당 distinct_id로 이벤트 연결 |
-| 익명 UUID 기반 식별 | 개인 식별자 미사용 |
+| Send a test event with `distinct_id` | Event is linked to that distinct_id in PostHog |
+| Anonymous UUID-based identification | No personal identifiers used |
 
-### TC-005: 삭제 API 호출 (Firebase 배포 후)
+### TC-005: Delete API Call (After Firebase Deployment)
 
-| 단계 | 기대 결과 |
+| Step | Expected Result |
 |------|----------|
-| `POST <function-url>/mobileStudioAnalyticsDelete` | HTTP 200 또는 202 |
-| `persons_queued_for_deletion > 0` | 삭제 큐에 등록 |
-| PostHog에서 해당 distinct_id 이벤트 삭제 | 이벤트 삭제됨 (비동기, 수 분 소요) |
+| `POST <function-url>/mobileStudioAnalyticsDelete` | HTTP 200 or 202 |
+| `persons_queued_for_deletion > 0` | Registered in the deletion queue |
+| Delete that distinct_id's events in PostHog | Events deleted (async, takes a few minutes) |
 
-**결과**: ⏳ Firebase 배포 필요
+**Result**: ⏳ Firebase deployment required
 
-### TC-006: 인증 실패 처리
+### TC-006: Authentication Failure Handling
 
-| 단계 | 기대 결과 |
+| Step | Expected Result |
 |------|----------|
-| 잘못된 Authorization 헤더 | HTTP 401 Unauthorized |
-| 헤더 누락 (토큰 설정 시) | HTTP 401 Unauthorized |
+| Invalid Authorization header | HTTP 401 Unauthorized |
+| Missing header (when a token is configured) | HTTP 401 Unauthorized |
 
-### TC-007: 잘못된 요청 데이터 처리
+### TC-007: Invalid Request Data Handling
 
-| 단계 | 기대 결과 |
+| Step | Expected Result |
 |------|----------|
-| `distinctId` 누락 | HTTP 400 |
-| 잘못된 distinctId 형식 | HTTP 400 |
-| 비-POST 메서드 | HTTP 405 |
+| Missing `distinctId` | HTTP 400 |
+| Invalid distinctId format | HTTP 400 |
+| Non-POST method | HTTP 405 |
 
-### TC-008: 중복 요청 처리 (Idempotency)
+### TC-008: Duplicate Request Handling (Idempotency)
 
-| 단계 | 기대 결과 |
+| Step | Expected Result |
 |------|----------|
-| 동일한 distinctId로 300초 내 2회 요청 | 2회차: HTTP 409 Conflict |
-| 300초 경과 후 재요청 | 정상 처리 |
+| 2 requests with the same distinctId within 300 seconds | 2nd request: HTTP 409 Conflict |
+| Retry after 300 seconds have elapsed | Processed normally |
 
 ### TC-009: Rate Limiting
 
-| 단계 | 기대 결과 |
+| Step | Expected Result |
 |------|----------|
-| 동일한 distinctId로 60초 내 6회 요청 | 6회차: HTTP 429 Too Many Requests |
-| 60초 창 경과 후 재요청 | 정상 처리 |
+| 6 requests with the same distinctId within 60 seconds | 6th request: HTTP 429 Too Many Requests |
+| Retry after the 60-second window has elapsed | Processed normally |
 
-### TC-010: Analytics 동의 철회
+### TC-010: Analytics Consent Withdrawal
 
-| 단계 | 기대 결과 |
+| Step | Expected Result |
 |------|----------|
-| 특정 카테고리 동의 철회 | 해당 카테고리 이벤트 전송 중단 |
-| 오프라인 상태에서 철회 후 온라인 복구 | 대기 이벤트 재전송되지 않음 |
-| 앱 재시작 후 동의 상태 유지 | 철회 상태 유지 |
+| Withdraw consent for a specific category | Event delivery for that category stops |
+| Withdraw while offline, then come back online | Queued events are not resent |
+| Consent state persists after app restart | Withdrawn state is retained |
 
-### TC-011: 개인정보 보호 검사
+### TC-011: Privacy Inspection
 
-| 검사 항목 | 기대 결과 |
+| Inspection Item | Expected Result |
 |----------|----------|
-| 이벤트 페이로드에 PII 없음 | 이메일/전화/이름/광고 ID/Android ID 미포함 |
-| 이벤트에 프로젝트명/경로/소스 없음 | 프로젝트 관련 정보 미포함 |
-| 빌드 이벤트 최소 속성 | duration_ms, success만 포함 |
-| 동의 기본 OFF | 신규 설치 시 모든 카테고리 OFF |
+| No PII in event payloads | No email/phone/name/ad ID/Android ID included |
+| No project name/path/source in events | No project-related information included |
+| Minimum attributes for build events | Only duration_ms and success included |
+| Consent defaults to OFF | All categories OFF on a fresh install |
 
-## 테스트 실행 순서
+## Test Execution Order
 
-1. TC-001 (Android 빌드) → ✅ 완료
-2. TC-002 (Firebase Functions 빌드) → ⏳ 배포 필요
-3. TC-003 (PostHog 이벤트 전송) → ✅ 완료
-4. TC-004 (사용자 식별) → ✅ 완료 (TC-003과 동시)
-5. TC-005 (삭제 API) → ⏳ Firebase 배포 필요
-6. TC-006~TC-011 → ⏳ Firebase 배포 필요
+1. TC-001 (Android build) → ✅ Done
+2. TC-002 (Firebase Functions build) → ⏳ Deployment required
+3. TC-003 (PostHog event delivery) → ✅ Done
+4. TC-004 (User identification) → ✅ Done (at the same time as TC-003)
+5. TC-005 (Delete API) → ⏳ Firebase deployment required
+6. TC-006–TC-011 → ⏳ Firebase deployment required
 
-## 알려진 제한사항
+## Known Limitations
 
-- Firebase Functions 배포 권한이 없어 실제 함수 배포 및 TC-005~TC-011 실행 불가
-- PostHog 삭제 API는 비동기 처리 (수 분 소요), 즉시 삭제 확인 불가
-- Rate Limiting과 Idempotency는 Firestore 기반으로, Firestore 데이터베이스 활성화 필요
+- No Firebase Functions deploy permission, so actual function deployment and running TC-005–TC-011 is not possible
+- The PostHog delete API processes asynchronously (takes a few minutes); immediate deletion cannot be confirmed
+- Rate Limiting and Idempotency are Firestore-based and require the Firestore database to be enabled

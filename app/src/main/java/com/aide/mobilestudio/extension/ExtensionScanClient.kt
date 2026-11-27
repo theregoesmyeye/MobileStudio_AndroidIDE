@@ -7,13 +7,13 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * ExtensionScanClient — GitHub Actions 보안 검사 상태 연동.
+ * ExtensionScanClient — GitHub Actions security check status integration.
  *
- *  - dispatchScan: workflow_dispatch로 보안 검사 트리거 (FIFO 큐의 슬롯 배정 후 호출)
- *  - pollResult: scan-results/<id>/<version>.json 읽기 (검사 결과)
- *  - queueState: queue.json 읽기 (대기열/동시 실행 상태)
+ *  - dispatchScan: triggers a security check via workflow_dispatch (called after a FIFO queue slot is assigned)
+ *  - pollResult: reads scan-results/<id>/<version>.json (check result)
+ *  - queueState: reads queue.json (queue / concurrent-run state)
  *
- * GitHub API는 GitHubPublisher에 등록된 PAT로 호출한다 (토큰은 로그에 남기지 않는다).
+ * GitHub API calls use the PAT registered in GitHubPublisher (the token is never left in logs).
  */
 class ExtensionScanClient private constructor(private val context: Context) {
     companion object {
@@ -22,7 +22,7 @@ class ExtensionScanClient private constructor(private val context: Context) {
         private const val REPO = "MobileStudio-Extensions"
         private const val WORKFLOW_FILE = "validate-extension.yml"
 
-        /** 스캔 단계 (ExtensionUploadQueue.SCAN_STAGES와 동일). */
+        /* Scan stages (same as ExtensionUploadQueue.SCAN_STAGES). */
         val SCAN_STAGES = listOf(
             "Package validation", "Metadata validation", "Static analysis",
             "Dependency scan", "Malware scan", "Permission analysis", "Final validation"
@@ -44,7 +44,7 @@ class ExtensionScanClient private constructor(private val context: Context) {
         data class StageResult(val stage: String, val status: String, val findings: List<String>)
     }
 
-    /** GitHub API 호출 (PAT는 헤더로만 사용, 로그에 남기지 않음). */
+    /* GitHub API call (PAT is used only in the header, never left in logs). */
     private fun request(url: String, method: String = "GET", body: JSONObject? = null): Pair<Int, String?> {
         var conn: HttpURLConnection = URL(url).openConnection() as HttpURLConnection
         try {
@@ -72,8 +72,8 @@ class ExtensionScanClient private constructor(private val context: Context) {
     }
 
     /**
-     * 보안 검사 트리거 (workflow_dispatch). 성공 시 run URL 반환.
-     * PAT의 workflow 스코프가 없으면 실패한다 (사용자에게 명확히 표시).
+     * Triggers a security check (workflow_dispatch). Returns the run URL on success.
+     * Fails if the PAT lacks the workflow scope (shown clearly to the user).
      */
     fun dispatchScan(extId: String, version: String, downloadUrl: String, onDone: (ok: Boolean, runUrl: String?, err: String?) -> Unit) {
         Thread {
@@ -89,11 +89,11 @@ class ExtensionScanClient private constructor(private val context: Context) {
                     "POST", body
                 )
                 if (code in 200..299) {
-                    // dispatch 응답은 204 (빈 응답) — run URL은 별도 조회
+                    // dispatch response is 204 (empty response) — look up the run URL separately
                     onDone(true, "https://github.com/$OWNER/$REPO/actions", null)
                 } else {
                     Log.w(TAG, "dispatch failed: HTTP $code (token needs 'workflow' scope)")
-                    onDone(false, null, "HTTP $code (GitHub 토큰에 'workflow' 스코프가 필요합니다)")
+                    onDone(false, null, "HTTP $code (GitHub token needs the ‘workflow’ scope)")
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "dispatchScan failed", e)
@@ -103,8 +103,8 @@ class ExtensionScanClient private constructor(private val context: Context) {
     }
 
     /**
-     * 최신 검사 결과를 읽는다. 결과가 아직 없으면 (null, null) — 폴링 계속.
-     * 값을 만들어내지 않는다: 결과 파일이 없으면 null.
+     * Reads the latest check result. If there is no result yet, (null, null) — keep polling.
+     * Nothing is invented: if the result file does not exist, it is null.
      */
     fun pollResult(extId: String, version: String, onDone: (ScanResult?, String?) -> Unit) {
         Thread {
@@ -116,7 +116,7 @@ class ExtensionScanClient private constructor(private val context: Context) {
                 if (code == 200 && resp != null) {
                     result = parseScanResult(resp)
                 } else if (code == 404) {
-                    // 아직 검사 결과 없음 — 정상 (폴링 계속)
+                    // No inspection result yet — normal (keep polling)
                 } else {
                     error = "HTTP $code"
                 }
@@ -157,7 +157,7 @@ class ExtensionScanClient private constructor(private val context: Context) {
         }
     }
 
-    /** 대기열 상태 (queue.json). 파일이 없으면 null. */
+    /* Queue state (queue.json). Null if the file does not exist. */
     fun queueState(onDone: (JSONObject?, String?) -> Unit) {
         Thread {
             var result: JSONObject? = null

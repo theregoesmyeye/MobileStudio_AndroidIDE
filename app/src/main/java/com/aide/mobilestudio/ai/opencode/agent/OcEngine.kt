@@ -294,7 +294,7 @@ class OcEngine(private val context: Context) : EngineBridge {
     /** True when the last runLoop ended on a classified stream failure. */
     private var lastRunFailed = false
 
-    /** Enough context to re-run the exact request behind "다시 시도". */
+    /* Enough context to re-run the exact request behind "Retry". */
     private data class FailedRun(
         val sessionId: String,
         val agentName: String,
@@ -627,7 +627,7 @@ class OcEngine(private val context: Context) : EngineBridge {
     fun listToolNames(): List<String> = runCatching { toolRegistry.names() }.getOrDefault(emptyList())
 
     /**
-     * True when "다시 시도" can re-run the last failed request: something
+     * True when "Retry" can re-run the last failed request: something
      * failed, nothing else is running, and the message has no live request.
      */
     fun canRetryLastFailed(): Boolean =
@@ -1101,7 +1101,7 @@ class OcEngine(private val context: Context) : EngineBridge {
                 // main turn's error later.
                 sessionErrorMessages[session.id] = streamError
                 if (streamErrorInfo != null) sessionErrors[session.id] = streamErrorInfo
-                // A failed attempt is remembered so "다시 시도" can re-run the
+                // A failed attempt is remembered so "Retry" can re-run the
                 // exact request; the user message is kept, never duplicated.
                 // Only the interactive top-level turn owns retry UI state.
                 if (depth == 0) {
@@ -1838,20 +1838,20 @@ class OcEngine(private val context: Context) : EngineBridge {
             listOf(
                 "edit", "write", "patch", "fix", "implement", "refactor", "rename",
                 "modify", "change", "update", "add ", "remove", "delete", "create",
-                "수정", "작성", "구현", "리팩터", "변경", "추가", "삭제", "고쳐",
+                "Edit", "Write", "Implement", "Refactor", "Change", "Add", "Delete", "Fix",
             ).any(text::contains)
         if (edit) {
             tools.addAll(listOf("write", "edit", "patch", "project_diagnostics"))
         }
-        if (listOf("build", "gradle", "compile", "test", "run ", "execute", "빌드", "컴파일", "테스트", "실행")
+        if (listOf("build", "gradle", "compile", "test", "run ", "execute", "Build", "Compile", "Test", "Run")
                 .any(text::contains)
         ) {
             tools.addAll(listOf("bash", "gradle_build", "project_diagnostics"))
         }
-        if (listOf("android", "logcat", "device", "기기", "안드로이드").any(text::contains)) {
+        if (listOf("android", "logcat", "device", "Device", "Android").any(text::contains)) {
             tools.addAll(listOf("android_logcat", "device_info"))
         }
-        if (listOf("web", "url", "http", "search the internet", "인터넷", "웹").any(text::contains)) {
+        if (listOf("web", "url", "http", "search the internet", "Internet", "Web").any(text::contains)) {
             tools.addAll(listOf("webfetch", "websearch"))
         }
         // Chained delegation stays available; the hub enforces the configured

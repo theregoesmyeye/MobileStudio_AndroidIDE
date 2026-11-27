@@ -13,14 +13,14 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * AsterOS 기본 화면 (Phase 1-A).
+ * AsterOS default screen (Phase 1-A).
  *
- * 규칙:
- * - 바이너리 선택은 Android 안전한 문서 선택 API(ACTION_OPEN_DOCUMENT)만 사용한다.
- * - 선택한 파일은 캐시로 복사한 뒤 분석하며, 어떤 경우에도 실행하지 않는다.
- * - ZIP 매직이면 IPA로 간주해 앱 번들 정보와 실행 가능성을 판정한다.
- * - Mach-O 분석은 백그라운드 스레드에서만 수행한다 (UI 스레드 차단 금지).
- * - 분석 결과는 읽기 전용 정보만 표시한다.
+ * Rules:
+ * - Binary selection uses only the Android-safe document picker API (ACTION_OPEN_DOCUMENT).
+ * - The selected file is copied to the cache before analysis and never executed under any circumstances.
+ * - If it has ZIP magic, it is treated as an IPA and judged on app bundle info and runnability.
+ * - Mach-O analysis runs only on a background thread (never block the UI thread).
+ * - Analysis results show read-only information only.
  */
 class AsterOSActivity : Activity() {
 
@@ -43,21 +43,21 @@ class AsterOSActivity : Activity() {
         resultView = findViewById(R.id.asteros_result)
         logView = findViewById(R.id.asteros_log)
 
-        analyzeButton.text = "파일 선택 및 분석"
+        analyzeButton.text = "Select and Analyze File"
         analyzeButton.setOnClickListener { onAnalyzeClick() }
 
-        appendLog("AsterOS 준비 완료 (읽기 전용 Mach-O 분석)")
+        appendLog("AsterOS ready (read-only Mach-O analysis)")
     }
 
     private fun onAnalyzeClick() {
         if (analyzing) {
-            appendLog("분석 진행 중입니다")
+            appendLog("Analysis in progress")
             return
         }
         openFilePicker()
     }
 
-    /** 안전한 문서 선택기만 사용한다. 외부 실행기 호출은 하지 않는다. */
+    /* Only the safe document picker is used. No external launcher is invoked. */
     private fun openFilePicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -65,10 +65,10 @@ class AsterOSActivity : Activity() {
         }
         try {
             startActivityForResult(intent, REQUEST_PICK)
-            appendLog("파일 선택기를 엽니다")
+            appendLog("Opening the file picker")
         } catch (e: Exception) {
-            statusView.text = "파일 선택기를 열 수 없습니다"
-            appendLog("파일 선택기 실패: ${e.javaClass.simpleName}")
+            statusView.text = "Cannot open the file picker"
+            appendLog("File picker failed: ${e.javaClass.simpleName}")
         }
     }
 
@@ -76,18 +76,18 @@ class AsterOSActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_PICK) return
         if (resultCode != RESULT_OK) {
-            appendLog("파일 선택이 취소되었습니다")
+            appendLog("File selection was cancelled")
             return
         }
         val uri = data?.data
         if (uri == null) {
-            appendLog("선택된 파일이 없습니다")
+            appendLog("No file was selected")
             return
         }
         copyToCache(uri)
     }
 
-    /** content:// URI는 분석기에 경로로 못 넘기므로 캐시로 복사한다. */
+    /** A content:// URI cannot be passed to the analyzer as a path, so it is copied to the cache. */
     private fun copyToCache(uri: Uri) {
         val target = File(cacheDir, "asteros_picked.bin")
         val stream = try {
@@ -96,31 +96,31 @@ class AsterOSActivity : Activity() {
             null
         }
         if (stream == null) {
-            statusView.text = "파일을 열 수 없습니다"
-            appendLog("입력 스트림 없음: $uri")
+            statusView.text = "Could not open the file"
+            appendLog("No input stream: $uri")
             return
         }
         val copied = try {
             stream.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
             true
         } catch (e: Exception) {
-            statusView.text = "파일 복사 실패"
-            appendLog("복사 실패: ${e.javaClass.simpleName} ${e.message}")
+            statusView.text = "File copy failed"
+            appendLog("Copy failed: ${e.javaClass.simpleName} ${e.message}")
             false
         }
         if (!copied) return
         pickedPath = target.absolutePath
         pathView.text = pickedPath
-        appendLog("캐시 복사 완료: ${target.length()}byte")
+        appendLog("Cache copy complete: ${target.length()}byte")
         analyze(target.absolutePath)
     }
 
     private fun analyze(path: String) {
         analyzing = true
         analyzeButton.isEnabled = false
-        statusView.text = "분석 중..."
-        resultView.text = "분석 중..."
-        appendLog("분석 시작: $path")
+        statusView.text = "Analyzing..."
+        resultView.text = "Analyzing..."
+        appendLog("Analysis started: $path")
         Thread {
             val started = System.currentTimeMillis()
             val isIpa = isZipFile(path)
@@ -137,7 +137,7 @@ class AsterOSActivity : Activity() {
         }.start()
     }
 
-    /** 확장자 대신 매직으로 IPA(ZIP) 여부를 가린다 (복사 후 확장자가 없어진다). */
+    /* Judges IPA (ZIP) status by magic instead of extension (the extension is lost after copying). */
     private fun isZipFile(path: String): Boolean = try {
         java.io.RandomAccessFile(path, "r").use { raf ->
             if (raf.length() < 4) false
@@ -155,62 +155,62 @@ class AsterOSActivity : Activity() {
     private fun renderIpa(result: IpaResult, elapsedMs: Long) {
         when (result) {
             is IpaResult.Fail -> {
-                statusView.text = "IPA 열기 실패"
-                resultView.text = "IPA 열기 실패: ${result.reason}"
-                appendLog("IPA 실패: ${result.reason}")
+                statusView.text = "Failed to open IPA"
+                resultView.text = "Failed to open IPA: ${result.reason}"
+                appendLog("IPA failed: ${result.reason}")
             }
             is IpaResult.Success -> {
                 val info = result.info
                 val verdict = result.verdict
-                statusView.text = "IPA 분석 완료 (${elapsedMs}ms) — 실행: 불가"
+                statusView.text = "IPA analysis complete (${elapsedMs}ms) — Run: not possible"
                 resultView.text = buildString {
-                    appendLine("== 앱 정보 ==")
-                    info.displayName?.let { appendLine("이름: $it") }
-                    info.bundleId?.let { appendLine("번들 ID: $it") }
-                    info.version?.let { appendLine("버전: $it (${info.buildVersion ?: "?"})") }
-                    appendLine("앱 폴더: ${info.appFolderName}")
-                    info.minimumOsVersion?.let { appendLine("최소 iOS: $it") }
+                    appendLine("== App Info ==")
+                    info.displayName?.let { appendLine("Name: $it") }
+                    info.bundleId?.let { appendLine("Bundle ID: $it") }
+                    info.version?.let { appendLine("Version: $it (${info.buildVersion ?: "?"})") }
+                    appendLine("App folder: ${info.appFolderName}")
+                    info.minimumOsVersion?.let { appendLine("Minimum iOS: $it") }
                     if (info.deviceFamilies.isNotEmpty()) {
-                        val fam = info.deviceFamilies.joinToString { if (it == 1) "iPhone" else if (it == 2) "iPad" else "기기($it)" }
-                        appendLine("대상 기기: $fam")
+                        val fam = info.deviceFamilies.joinToString { if (it == 1) "iPhone" else if (it == 2) "iPad" else "Device ($it)" }
+                        appendLine("Target devices: $fam")
                     }
-                    appendLine("실행 파일: ${info.executableName}")
-                    appendLine("프레임워크: ${info.frameworks.size}개" + if (info.frameworks.isNotEmpty()) " (${info.frameworks.joinToString()})" else "")
+                    appendLine("Executable: ${info.executableName}")
+                    appendLine("Frameworks: ${info.frameworks.size}" + if (info.frameworks.isNotEmpty()) " (${info.frameworks.joinToString()})" else "")
                     if (info.appExtensions.isNotEmpty()) {
-                        appendLine("앱 확장: ${info.appExtensions.joinToString()}")
+                        appendLine("App extensions: ${info.appExtensions.joinToString()}")
                     }
-                    appendLine("코드 서명: ${if (info.hasCodeSignature) "있음" else "없음"} / 프로비저닝: ${if (info.hasMobileProvision) "있음" else "없음"}")
+                    appendLine("Code signature: ${if (info.hasCodeSignature) "present" else "absent"} / Provisioning: ${if (info.hasMobileProvision) "present" else "absent"}")
 
                     appendLine()
-                    appendLine("== 메인 바이너리 ==")
+                    appendLine("== Main Binary ==")
                     when (val mb = result.mainBinary) {
                         is MachOResult.Success -> {
                             appendLine("cpu: ${mb.cputype} / filetype: ${mb.filetype} / ncmds: ${mb.ncmds}")
                             if (mb.architectures.size > 1) {
                                 appendLine("fat architectures: ${mb.architectures.joinToString()}")
                             }
-                            appendLine("크기: ${mb.fileSize}byte / 세그먼트 ${mb.segments.size} / dylib ${mb.dylibs.size}")
+                            appendLine("Size: ${mb.fileSize}byte / Segments ${mb.segments.size} / dylib ${mb.dylibs.size}")
                         }
-                        is MachOResult.Fail -> appendLine("분석 실패: ${mb.reason}")
-                        is MachOResult.NotSupported -> appendLine("형식 미지원: ${mb.reason}")
-                        null -> appendLine("(없음)")
+                        is MachOResult.Fail -> appendLine("Analysis failed: ${mb.reason}")
+                        is MachOResult.NotSupported -> appendLine("Unsupported format: ${mb.reason}")
+                        null -> appendLine("(None)")
                     }
 
                     appendLine()
-                    appendLine("== 실행 판정 ==")
-                    appendLine("실행 가능: 아니오" + if (verdict.cpuCompatible == true) " (CPU 구조는 일치)" else "")
-                    verdict.reasons.forEach { appendLine(" - 사유: $it") }
-                    verdict.notes.forEach { appendLine(" - 비고: $it") }
+                    appendLine("== Run Verdict ==")
+                    appendLine("Runnable: No" + if (verdict.cpuCompatible == true) " (CPU architecture matches)" else "")
+                    verdict.reasons.forEach { appendLine(" - Reason: $it") }
+                    verdict.notes.forEach { appendLine(" - Note: $it") }
 
                     if (info.warnings.isNotEmpty()) {
                         appendLine()
-                        appendLine("== 경고 ==")
+                        appendLine("== Warnings ==")
                         info.warnings.forEach { appendLine(" ! $it") }
                     }
                 }
                 appendLog(
-                    "IPA 완료: ${info.bundleId ?: "?"} / 프레임워크 ${info.frameworks.size} / " +
-                        "실행 판정 불가"
+                    "IPA complete: ${info.bundleId ?: "?"} / Frameworks ${info.frameworks.size} / " +
+                        "Run verdict unavailable"
                 )
             }
         }
@@ -219,7 +219,7 @@ class AsterOSActivity : Activity() {
     private fun render(result: MachOResult, elapsedMs: Long) {
         when (result) {
             is MachOResult.Success -> {
-                statusView.text = "분석 완료 (${elapsedMs}ms)"
+                statusView.text = "Analysis complete (${elapsedMs}ms)"
                 resultView.text = buildString {
                     appendLine("magic: ${result.magic}")
                     appendLine("cpu: ${result.cputype} (subtype ${result.cpusubtype})")
@@ -247,19 +247,19 @@ class AsterOSActivity : Activity() {
                     }
                 }
                 appendLog(
-                    "분석 완료: 세그먼트 ${result.segments.size}, dylib ${result.dylibs.size}, " +
-                        "경고 ${result.warnings.size}"
+                    "Analysis complete: ${result.segments.size} segments, ${result.dylibs.size} dylibs, " +
+                        "${result.warnings.size} warnings"
                 )
             }
             is MachOResult.Fail -> {
-                statusView.text = "분석 실패"
-                resultView.text = "분석 실패: ${result.reason}"
-                appendLog("실패: ${result.reason}")
+                statusView.text = "Analysis failed"
+                resultView.text = "Analysis failed: ${result.reason}"
+                appendLog("Failed: ${result.reason}")
             }
             is MachOResult.NotSupported -> {
-                statusView.text = "지원하지 않는 파일"
-                resultView.text = "지원하지 않는 형식: ${result.reason}"
-                appendLog("미지원: ${result.reason}")
+                statusView.text = "Unsupported file"
+                resultView.text = "Unsupported format: ${result.reason}"
+                appendLog("Unsupported: ${result.reason}")
             }
         }
     }

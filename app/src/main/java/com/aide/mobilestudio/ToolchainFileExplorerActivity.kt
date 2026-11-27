@@ -413,42 +413,42 @@ class ToolchainFileExplorerActivity : AppCompatActivity(), ContextMenuUtils.File
         }
     }
 
-    /** 새 폴더 만들기. */
+    /* Create a new folder. */
     private fun showNewFolderDialog() {
         val input = EditText(this).apply {
-            hint = "폴더 이름"
+            hint = "Folder Name"
             setSingleLine(true)
         }
         AlertDialog.Builder(this)
-            .setTitle("새 폴더")
+            .setTitle("New Folder")
             .setView(input)
-            .setPositiveButton("만들기") { _, _ ->
+            .setPositiveButton("Create") { _, _ ->
                 val name = input.text.toString().trim()
                 if (name.isEmpty()) {
-                    Toast.makeText(this@ToolchainFileExplorerActivity, "폴더 이름을 입력하세요.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ToolchainFileExplorerActivity, "Enter a folder name.", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val newDir = File(currentDir, name)
                 if (newDir.exists()) {
-                    Toast.makeText(this@ToolchainFileExplorerActivity, "이미 존재하는 폴더입니다.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ToolchainFileExplorerActivity, "A folder with this name already exists.", Toast.LENGTH_SHORT).show()
                 } else if (newDir.mkdir()) {
                     refreshDirectory()
-                    Toast.makeText(this@ToolchainFileExplorerActivity, "폴더를 만들었습니다: $name", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ToolchainFileExplorerActivity, "Folder created: $name", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this@ToolchainFileExplorerActivity, "폴더 생성에 실패했습니다.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ToolchainFileExplorerActivity, "Failed to create folder.", Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
-    /** 파일 업로드 - 기기에서 파일을 선택해 현재 폴더로 복사. */
+    /* File upload - pick a file from the device and copy it into the current folder. */
     private fun pickFilesToUpload() {
         val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
             type = "*/*"
             addCategory(Intent.CATEGORY_OPENABLE)
         }
-        startActivityForResult(Intent.createChooser(intent, "파일 선택"), REQUEST_CODE_PICK_FILES)
+        startActivityForResult(Intent.createChooser(intent, "Select file"), REQUEST_CODE_PICK_FILES)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -463,13 +463,13 @@ class ToolchainFileExplorerActivity : AppCompatActivity(), ContextMenuUtils.File
                 }
                 if (copied > 0) {
                     refreshDirectory()
-                    Toast.makeText(this, "${copied}개 파일을 업로드했습니다.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Uploaded ${copied} files.", Toast.LENGTH_SHORT).show()
                 }
             } ?: run {
                 data.data?.let { uri ->
                     if (copyUriToCurrentDir(uri)) {
                         refreshDirectory()
-                        Toast.makeText(this, "파일을 업로드했습니다.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, "File uploaded.", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -488,7 +488,7 @@ class ToolchainFileExplorerActivity : AppCompatActivity(), ContextMenuUtils.File
             }
             true
         } catch (e: Exception) {
-            Toast.makeText(this, "업로드 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Upload failed: ${e.message}", Toast.LENGTH_SHORT).show()
             false
         }
     }
@@ -713,22 +713,22 @@ class ToolchainFileExplorerActivity : AppCompatActivity(), ContextMenuUtils.File
         val actions = buildList {
             add("Open")
             if (file.extension.equals("exe", true)) {
-                add(if (AppLanguage.isKorean(this@ToolchainFileExplorerActivity)) "box64로 실행" else "Run with box64")
+                add("Run with box64")
                 val hasSource = listOf("main.c", "main.cpp", "main.cc").any { File(file.parentFile, it).isFile }
-                if (hasSource) add(if (AppLanguage.isKorean(this@ToolchainFileExplorerActivity)) "box64 빌드 & 실행" else "Build & Run (box64)")
+                if (hasSource) add("Build & Run (box64)")
             }
             if (isTextLike(file)) add("Open Text")
             if (isImage(file)) add("Open Image")
             if (file.extension.equals("apk", true)) {
                 add("Install APK")
-                add(if (AppLanguage.isKorean(this@ToolchainFileExplorerActivity)) "디컴파일 (jadx)" else "Decompile (jadx)")
-                add(if (AppLanguage.isKorean(this@ToolchainFileExplorerActivity)) "APK 내용 보기" else "View contents")
-                add(if (AppLanguage.isKorean(this@ToolchainFileExplorerActivity)) "APK 서명 확인" else "Check signature")
+                add("Decompile (jadx)")
+                add("View contents")
+                add("Check signature")
             }
             if (file.extension.equals("jar", true)) add("Run JAR")
             if (selectionAllowed && file.isDirectory) add("Use as ${kind.displayName}")
             if (isArchive(file) && !file.extension.equals("apk", true)) {
-                add(if (AppLanguage.isKorean(this@ToolchainFileExplorerActivity)) "보기 (압축 해제 없이)" else "View contents")
+                add("View contents")
                 add("Extract here")
             }
             add("Compress to .zip")
@@ -771,7 +771,7 @@ class ToolchainFileExplorerActivity : AppCompatActivity(), ContextMenuUtils.File
                     "Install APK" -> installApk(file)
                     "Open Image" -> openImageFile(file)
                     "Decompile (jadx)" -> decompileApk(file)
-                    "APK 서명 확인" -> checkApkSignature(file)
+                    "Verify APK Signature" -> checkApkSignature(file)
                     "Run JAR" -> runJar(file)
                     "Use as ${kind.displayName}" -> {
                         currentDir = file
@@ -780,7 +780,7 @@ class ToolchainFileExplorerActivity : AppCompatActivity(), ContextMenuUtils.File
                     "Extract here" -> extractArchive(file)
                     // Two labels, one behaviour: an APK and a tar are both
                     // archives, and looking inside is the same question.
-                    "View contents", "APK 내용 보기", "보기 (압축 해제 없이)" -> showArchiveContents(file)
+                    "View contents", "View APK Contents", "View (without extracting)" -> showArchiveContents(file)
                     "Compress to .zip" -> zipEntry(file)
                     "Copy Path" -> {
                         val path = file.absolutePath
@@ -923,13 +923,8 @@ class ToolchainFileExplorerActivity : AppCompatActivity(), ContextMenuUtils.File
             AlertDialog.Builder(this)
                 .setTitle("jadx")
                 .setMessage(
-                    if (AppLanguage.isKorean(this)) {
-                        "jadx를 찾지 못했습니다. 터미널에서 설치한 뒤 다시 시도하세요.\n\n" +
-                            "APK 내부 목록은 jadx 없이도 볼 수 있습니다."
-                    } else {
-                        "jadx was not found. Install it in the terminal and try again.\n\n" +
-                            "The APK's contents can still be listed without it."
-                    },
+                    "jadx was not found. Install it in the terminal and try again.\n\n" +
+                        "The APK's contents can still be listed without it.",
                 )
                 .setPositiveButton("View contents") { _, _ -> showArchiveContents(file) }
                 .setNegativeButton(android.R.string.cancel, null)
@@ -941,11 +936,7 @@ class ToolchainFileExplorerActivity : AppCompatActivity(), ContextMenuUtils.File
         AlertDialog.Builder(this)
             .setTitle("jadx")
             .setMessage(
-                if (AppLanguage.isKorean(this)) {
-                    "${file.name}\n\n출력: ${outDir.name}/"
-                } else {
-                    "${file.name}\n\nOutput: ${outDir.name}/"
-                },
+                "${file.name}\n\nOutput: ${outDir.name}/",
             )
             .setPositiveButton("Decompile") { _, _ ->
                 toast("Decompiling ${file.name}...")
@@ -1482,7 +1473,7 @@ class ToolchainFileExplorerActivity : AppCompatActivity(), ContextMenuUtils.File
                     .setTitle(file.name)
                     .setView(ScrollView(this).apply { addView(text) })
                     .setPositiveButton(
-                        if (AppLanguage.isKorean(this)) "여기서 압축 풀기" else "Extract here",
+                        "Extract here",
                     ) { _, _ -> extractArchive(file) }
                     .setNegativeButton(android.R.string.cancel, null)
                     .show()

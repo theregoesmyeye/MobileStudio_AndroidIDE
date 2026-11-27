@@ -1584,10 +1584,10 @@ private fun DownloadManagerWindow(
     val context: Context = LocalContext.current
     val ide = LocalIdeColors.current
 
-    // JDK 설치 선택 상태 (다운로더 팝업 전용)
+    // JDK install selection state (downloader popup only)
     val selectedJdkVersions by remember { mutableStateOf(mutableSetOf<String>()) }
 
-    // CONFIRM 다이얼로그 내 JDK 선택 상태 (빌드 시 JDK 누락 다이얼로그 전용)
+    // JDK selection state inside the CONFIRM dialog (build-time missing-JDK dialog only)
     val selectedConfirmJdkVersions by remember { mutableStateOf(mutableSetOf<String>()) }
 
     Box(
@@ -1622,11 +1622,11 @@ private fun DownloadManagerWindow(
                 Divider(color = ide.divider, modifier = Modifier.padding(vertical = 12.dp))
 
                 if (task == null) {
-                    // ─── JDK 빠른 설치 섹션 ───
+                    // ─── JDK quick install section ───
                     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(text = "JDK 빠른 설치", color = ide.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(text = "Quick JDK Install", color = ide.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "설치할 JDK 버전을 선택하세요.", color = ide.textSoft, fontSize = 11.sp)
+                        Text(text = "Select the JDK version to install.", color = ide.textSoft, fontSize = 11.sp)
                         Spacer(modifier = Modifier.height(12.dp))
 
                         val jdkVersions = listOf("17", "21")
@@ -1685,9 +1685,9 @@ private fun DownloadManagerWindow(
                                 Text(text = AppLanguage.string(activity, R.string.downloader_confirm_title), color = ide.textSoft, fontSize = 13.sp)
                                 Spacer(modifier = Modifier.height(8.dp))
 
-                                // JDK 버전 선택 체크박스 (빌드 시 JDK 누락 시 표시)
+                                // JDK version selection checkbox (shown when JDK is missing at build time)
                                 if (t.jdkVersionChoices != null && t.jdkVersionChoices.isNotEmpty()) {
-                                    Text(text = "설치할 JDK 버전을 선택하세요.", color = ide.textSoft, fontSize = 11.sp)
+                                    Text(text = "Select the JDK version to install.", color = ide.textSoft, fontSize = 11.sp)
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                                         t.jdkVersionChoices.forEach { ver ->

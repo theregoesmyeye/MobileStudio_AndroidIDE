@@ -54,8 +54,8 @@ class TaskManagerActivity : AppCompatActivity() {
     private val processSearchRenderRunnable = Runnable {
         if (currentTab == 0) refreshCurrentTab()
     }
-    private val tabs = listOf("프로세스", "성능", "배터리")
-    private val tabIcons = listOf("프로세스", "성능", "배터리")
+    private val tabs = listOf("Process", "Performance", "Battery")
+    private val tabIcons = listOf("Process", "Performance", "Battery")
 
     private var lastRxBytes = 0L
     private var lastTxBytes = 0L
@@ -233,13 +233,13 @@ class TaskManagerActivity : AppCompatActivity() {
             setPadding(dp(16), dp(10), dp(16), dp(10))
             setBackgroundColor(StudioUi.color(StudioUi.ButtonNormal))
             addView(TextView(this@TaskManagerActivity).apply {
-                text = "작업 관리자"
+                text = "Task Manager"
                 setTextColor(StudioUi.color(StudioUi.Text))
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
-            addView(makeButton("닫기") {
+            addView(makeButton("Close") {
                 MobileStudioCrashGuard.finishSafely(this@TaskManagerActivity)
             })
         }
@@ -310,7 +310,7 @@ class TaskManagerActivity : AppCompatActivity() {
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
 
-        container.addView(sectionHeader("배터리"))
+        container.addView(sectionHeader("Battery"))
 
         val (levelStr, temp, status, voltage, health) = getBatteryDetail()
         val level = levelStr.toIntOrNull() ?: 0
@@ -338,10 +338,10 @@ class TaskManagerActivity : AppCompatActivity() {
         container.addView(bigText)
 
         val stats = listOf(
-            "상태" to status,
-            "온도" to temp,
-            "전압" to voltage,
-            "상태(Health)" to health
+            "Status" to status,
+            "Temperature" to temp,
+            "Voltage" to voltage,
+            "Status (Health)" to health
         )
         for ((label, value) in stats) {
             val row = LinearLayout(this).apply {
@@ -389,19 +389,19 @@ class TaskManagerActivity : AppCompatActivity() {
                 if (v != Int.MIN_VALUE) voltage = "${v} mV"
                 val st = intent.getIntExtra("status", -1)
                 status = when (st) {
-                    android.os.BatteryManager.BATTERY_STATUS_CHARGING -> "충전 중"
-                    android.os.BatteryManager.BATTERY_STATUS_DISCHARGING -> "방전 중"
-                    android.os.BatteryManager.BATTERY_STATUS_FULL -> "충전 완료"
-                    android.os.BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "충전 안 됨"
-                    else -> "알 수 없음"
+                    android.os.BatteryManager.BATTERY_STATUS_CHARGING -> "Charging"
+                    android.os.BatteryManager.BATTERY_STATUS_DISCHARGING -> "Discharging"
+                    android.os.BatteryManager.BATTERY_STATUS_FULL -> "Fully Charged"
+                    android.os.BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Not Charging"
+                    else -> "Unknown"
                 }
                 val h = intent.getIntExtra("health", -1)
                 health = when (h) {
-                    android.os.BatteryManager.BATTERY_HEALTH_GOOD -> "좋음"
-                    android.os.BatteryManager.BATTERY_HEALTH_OVERHEAT -> "과열"
-                    android.os.BatteryManager.BATTERY_HEALTH_DEAD -> "방전됨"
-                    android.os.BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "과전압"
-                    else -> "알 수 없음"
+                    android.os.BatteryManager.BATTERY_HEALTH_GOOD -> "Good"
+                    android.os.BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Overheating"
+                    android.os.BatteryManager.BATTERY_HEALTH_DEAD -> "Discharged"
+                    android.os.BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Overvoltage"
+                    else -> "Unknown"
                 }
             }
         } catch (_: Exception) {}
@@ -434,9 +434,9 @@ class TaskManagerActivity : AppCompatActivity() {
             formatBytesPerSec(lastDiskReadBytesPerSec + lastDiskWriteBytesPerSec) else "0 MB/s"
         val netSpeed = formatBytesPerSec(lastRxBytes + lastTxBytes)
 
-        container.addView(sectionHeader("${procCount}개 프로세스"))
+        container.addView(sectionHeader("${procCount} processes"))
 
-        // Global totals header (Windows 11 style): CPU | 메모리 | 디스크 | 네트워크
+        // Global totals header (Windows 11 style): CPU | memory | disk | network
         val totalsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(dp(10), dp(6), dp(10), dp(6))
@@ -447,9 +447,9 @@ class TaskManagerActivity : AppCompatActivity() {
         }
         val totals = listOf(
             Triple("CPU", cpuPctGlobal, Triple(cpuHistory, StudioUi.color(StudioUi.Blue), 100f)),
-            Triple("메모리", "${memPct}%", Triple(ramHistory, StudioUi.color(StudioUi.Purple), null)),
-            Triple("디스크", diskSpeed, Triple(diskReadHistory, StudioUi.color(StudioUi.Amber), null)),
-            Triple("네트워크", netSpeed, Triple(netRxHistory, StudioUi.color(StudioUi.Purple), null))
+            Triple("Memory", "${memPct}%", Triple(ramHistory, StudioUi.color(StudioUi.Purple), null)),
+            Triple("Disk", diskSpeed, Triple(diskReadHistory, StudioUi.color(StudioUi.Amber), null)),
+            Triple("Network", netSpeed, Triple(netRxHistory, StudioUi.color(StudioUi.Purple), null))
         )
         for ((label, value, graphInfo) in totals) {
             val col = LinearLayout(this).apply {
@@ -480,9 +480,9 @@ class TaskManagerActivity : AppCompatActivity() {
         }
         container.addView(totalsRow)
 
-        // Search box (이름 또는 PID)
+        // Search box (name or PID)
         val searchInput = EditText(this).apply {
-            hint = "검색할 이름, PID를 입력하세요."
+            hint = "Enter a name or PID to search."
             setTextColor(StudioUi.color(StudioUi.TextSoft))
             setHintTextColor(StudioUi.color("#777777"))
             textSize = 12f
@@ -516,7 +516,7 @@ class TaskManagerActivity : AppCompatActivity() {
         container.addView(searchInput)
 
         val headerRow = tableRow(
-            listOf("이름" to 3f, "상태" to 0.8f, "CPU" to 0.8f, "메모리" to 1f, "디스크" to 0.9f, "네트워크" to 0.9f),
+            listOf("Name" to 3f, "Status" to 0.8f, "CPU" to 0.8f, "Memory" to 1f, "Disk" to 0.9f, "Network" to 0.9f),
             isHeader = true
         )
         container.addView(headerRow)
@@ -528,7 +528,7 @@ class TaskManagerActivity : AppCompatActivity() {
 
         if (filtered.isEmpty()) {
             container.addView(TextView(this).apply {
-                text = "일치하는 프로세스가 없습니다."
+                text = "No matching processes."
                 setTextColor(StudioUi.color("#777777"))
                 textSize = 12f
                 gravity = Gravity.CENTER
@@ -612,7 +612,7 @@ class TaskManagerActivity : AppCompatActivity() {
         }
     }
 
-    /** Windows 11 style process action popup: 종료 작업 / 자세히. */
+    /* Windows 11 style process action popup: End task / Details. */
     private fun showProcessActions(proc: ProcessInfo) {
         val popup = PopupWindow(this).apply {
             width = dp(220)
@@ -636,7 +636,7 @@ class TaskManagerActivity : AppCompatActivity() {
             setPadding(dp(10), dp(8), dp(10), dp(4))
         })
         content.addView(TextView(this).apply {
-            text = "종료 작업"
+            text = "End Task"
             setTextColor(StudioUi.color(StudioUi.Red))
             textSize = 12f
             setPadding(dp(10), dp(8), dp(10), dp(8))
@@ -716,12 +716,12 @@ class TaskManagerActivity : AppCompatActivity() {
             var state = readProcessState(pid)
             if (state == "?" && psEntry != null && psEntry.stat.isNotEmpty()) {
                 state = when (psEntry.stat.first()) {
-                    'R' -> "실행"
-                    'S' -> "대기"
+                    'R' -> "Run"
+                    'S' -> "Sleeping"
                     'D' -> "I/O"
-                    'Z' -> "좀비"
-                    'T' -> "중지"
-                    'I' -> "유휴"
+                    'Z' -> "Zombie"
+                    'T' -> "Stopped"
+                    'I' -> "Idle"
                     else -> "?"
                 }
             }
@@ -755,12 +755,12 @@ class TaskManagerActivity : AppCompatActivity() {
     }
 
     private fun stateFromStat(stat: String): String = when (stat.firstOrNull()) {
-        'R' -> "실행"
-        'S' -> "대기"
+        'R' -> "Run"
+        'S' -> "Sleeping"
         'D' -> "I/O"
-        'Z' -> "좀비"
-        'T' -> "중지"
-        'I' -> "유휴"
+        'Z' -> "Zombie"
+        'T' -> "Stopped"
+        'I' -> "Idle"
         else -> "?"
     }
 
@@ -797,12 +797,12 @@ class TaskManagerActivity : AppCompatActivity() {
             val lastParen = stat.lastIndexOf(')')
             if (lastParen > 0 && lastParen + 2 < stat.length) {
                 return when (stat[lastParen + 2]) {
-                    'R' -> "실행"
-                    'S' -> "대기"
+                    'R' -> "Run"
+                    'S' -> "Sleeping"
                     'D' -> "I/O"
-                    'Z' -> "좀비"
-                    'T' -> "중지"
-                    'I' -> " 유휴"
+                    'Z' -> "Zombie"
+                    'T' -> "Stopped"
+                    'I' -> " Idle"
                     else -> "?"
                 }
             }
@@ -823,9 +823,9 @@ class TaskManagerActivity : AppCompatActivity() {
 
     private fun killApp(pid: Int, name: String, packageName: String) {
         AlertDialog.Builder(this)
-            .setTitle("작업 종료")
-            .setMessage("\"$name\" (PID: $pid)을(를) 종료하시겠습니까?")
-            .setPositiveButton("종료") { _, _ ->
+            .setTitle("End Task")
+            .setMessage("Terminate \"$name\" (PID: $pid)?")
+            .setPositiveButton("End") { _, _ ->
                 var killed = false
                 try {
                     if (packageName.contains(".")) {
@@ -840,13 +840,13 @@ class TaskManagerActivity : AppCompatActivity() {
                 } catch (_: Exception) {}
 
                 if (killed) {
-                    Toast.makeText(this, "\"$name\" 종료 요청됨", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Termination requested for \"$name\"", Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "종료 실패 — 권한이 필요할 수 있습니다", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Failed to terminate — this may require elevated privileges", Toast.LENGTH_SHORT).show()
                 }
                 handler.postDelayed({ refreshCurrentTab() }, 500)
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
@@ -898,11 +898,11 @@ class TaskManagerActivity : AppCompatActivity() {
 
         sidebarItems.clear()
         addSidebarItem("CPU", "%", Color.parseColor("#50A0FF"))
-        addSidebarItem("메모리", "%", Color.parseColor("#A855F7"))
-        addSidebarItem("디스크", "%", Color.parseColor("#F59E0B"))
-        addSidebarItem("이더넷", "Kbps", Color.parseColor("#EC4899"))
+        addSidebarItem("Memory", "%", Color.parseColor("#A855F7"))
+        addSidebarItem("Disk", "%", Color.parseColor("#F59E0B"))
+        addSidebarItem("Ethernet", "Kbps", Color.parseColor("#EC4899"))
         addSidebarItem("GPU", "%", Color.parseColor("#22C55E"))
-        addSidebarItem("배터리", "%", StudioUi.color(StudioUi.Green))
+        addSidebarItem("Battery", "%", StudioUi.color(StudioUi.Green))
 
         selectPerfComponent(selectedPerfComponent)
 
@@ -978,11 +978,11 @@ class TaskManagerActivity : AppCompatActivity() {
         perfDetail.removeAllViews()
         when (name) {
             "CPU" -> renderCpuDetail()
-            "메모리" -> renderMemoryDetail()
-            "디스크" -> renderDiskDetail()
-            "이더넷" -> renderNetworkDetail()
+            "Memory" -> renderMemoryDetail()
+            "Disk" -> renderDiskDetail()
+            "Ethernet" -> renderNetworkDetail()
             "GPU" -> renderGpuDetail()
-            "배터리" -> renderBatteryDetail()
+            "Battery" -> renderBatteryDetail()
         }
     }
 
@@ -997,7 +997,7 @@ class TaskManagerActivity : AppCompatActivity() {
         }
 
         container.addView(TextView(this).apply {
-            text = "배터리"
+            text = "Battery"
             setTextColor(Color.WHITE)
             textSize = 26f
             typeface = Typeface.DEFAULT_BOLD
@@ -1016,11 +1016,11 @@ class TaskManagerActivity : AppCompatActivity() {
         container.addView(batteryBar)
 
         val stats = listOf(
-            "충전 상태" to status,
-            "배터리 잔량" to "$level%",
-            "온도" to temp,
-            "전압" to voltage,
-            "상태(Health)" to health
+            "Charging Status" to status,
+            "Battery Level" to "$level%",
+            "Temperature" to temp,
+            "Voltage" to voltage,
+            "Status (Health)" to health
         )
         for ((label, value) in stats) {
             val row = LinearLayout(this).apply {
@@ -1057,7 +1057,7 @@ class TaskManagerActivity : AppCompatActivity() {
         if (cpuCount < RealtimeGraphView.MAX_POINTS) cpuCount++
         sidebarItems["CPU"]?.let {
             it.valueText.text = String.format("%.0f%%", cachedCpuUsage)
-            it.detailText.text = "${Runtime.getRuntime().availableProcessors()}코어 ${readCpuSpeed() / 1000}GHz"
+            it.detailText.text = "${Runtime.getRuntime().availableProcessors()} cores ${readCpuSpeed() / 1000}GHz"
             it.miniGraph.pushValue(cachedCpuUsage.toFloat())
         }
 
@@ -1070,7 +1070,7 @@ class TaskManagerActivity : AppCompatActivity() {
         System.arraycopy(ramHistory, 0, ramHistory, 1, RealtimeGraphView.MAX_POINTS - 1)
         ramHistory[RealtimeGraphView.MAX_POINTS - 1] = ramPct.toFloat()
         if (ramCount < RealtimeGraphView.MAX_POINTS) ramCount++
-        sidebarItems["메모리"]?.let {
+        sidebarItems["Memory"]?.let {
             it.valueText.text = "${ramPct}%"
             it.detailText.text = "${usedRam}/${totalRam} MB"
             it.miniGraph.pushValue(ramPct.toFloat())
@@ -1080,10 +1080,10 @@ class TaskManagerActivity : AppCompatActivity() {
         System.arraycopy(diskReadHistory, 0, diskReadHistory, 1, RealtimeGraphView.MAX_POINTS - 1)
         diskReadHistory[RealtimeGraphView.MAX_POINTS - 1] = diskPct
         if (diskCount < RealtimeGraphView.MAX_POINTS) diskCount++
-        sidebarItems["디스크"]?.let {
+        sidebarItems["Disk"]?.let {
             it.valueText.text = String.format("%.0f%%", diskPct)
             val diskNames = diskDevices.joinToString(", ") { d -> d.name }
-            it.detailText.text = if (diskNames.isNotEmpty()) diskNames else "활성 시간"
+            it.detailText.text = if (diskNames.isNotEmpty()) diskNames else "Active Time"
             it.miniGraph.pushValue(diskPct)
         }
 
@@ -1107,7 +1107,7 @@ class TaskManagerActivity : AppCompatActivity() {
         System.arraycopy(netTxHistory, 0, netTxHistory, 1, RealtimeGraphView.MAX_POINTS - 1)
         netTxHistory[RealtimeGraphView.MAX_POINTS - 1] = txKbps
         if (netCount < RealtimeGraphView.MAX_POINTS) netCount++
-        sidebarItems["이더넷"]?.let {
+        sidebarItems["Ethernet"]?.let {
             it.valueText.text = "${String.format("%.0f", rxKbps + txKbps)} Kbps"
             it.detailText.text = "↓${formatSpeed(rxKbps.toLong())} ↑${formatSpeed(txKbps.toLong())}"
             it.miniGraph.pushValue((rxKbps + txKbps))
@@ -1130,16 +1130,16 @@ class TaskManagerActivity : AppCompatActivity() {
             val s = bi?.getIntExtra("scale", 100) ?: 100
             if (l >= 0 && s > 0) l * 100 / s else 0
         } catch (_: Exception) { 0 }
-        sidebarItems["배터리"]?.let {
+        sidebarItems["Battery"]?.let {
             it.valueText.text = "$battLevel%"
             it.detailText.text = try {
                 val bi = registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))
                 val st = bi?.getIntExtra("status", -1) ?: -1
                 when (st) {
-                    android.os.BatteryManager.BATTERY_STATUS_CHARGING -> "충전 중"
-                    android.os.BatteryManager.BATTERY_STATUS_FULL -> "충전 완료"
-                    android.os.BatteryManager.BATTERY_STATUS_DISCHARGING -> "방전 중"
-                    else -> "사용 중"
+                    android.os.BatteryManager.BATTERY_STATUS_CHARGING -> "Charging"
+                    android.os.BatteryManager.BATTERY_STATUS_FULL -> "Fully Charged"
+                    android.os.BatteryManager.BATTERY_STATUS_DISCHARGING -> "Discharging"
+                    else -> "In Use"
                 }
             } catch (_: Exception) { "-" }
             it.miniGraph.pushValue(battLevel.toFloat())
@@ -1171,14 +1171,14 @@ class TaskManagerActivity : AppCompatActivity() {
         val sessionStr = formatDuration(System.currentTimeMillis() - sessionStartTime)
 
         perfDetail.addView(statsGrid(listOf<Pair<String, String>>(
-            "사용률" to "${String.format("%.0f", cachedCpuUsage)}%",
-            "속도" to "${String.format("%.2f", speedMhz / 1000.0)}GHz",
-            "프로세스" to "$procCount",
-            "스레드" to "$threadCount",
-            "논리 프로세서" to "$cores",
-            "코어" to "${(cores / 2).coerceAtLeast(1)}",
-            "시스템 작동" to uptimeStr,
-            "세션 시간" to sessionStr
+            "Usage" to "${String.format("%.0f", cachedCpuUsage)}%",
+            "Speed" to "${String.format("%.2f", speedMhz / 1000.0)}GHz",
+            "Process" to "$procCount",
+            "Threads" to "$threadCount",
+            "Logical Processors" to "$cores",
+            "Cores" to "${(cores / 2).coerceAtLeast(1)}",
+            "System Uptime" to uptimeStr,
+            "Session Time" to sessionStr
         )))
     }
 
@@ -1207,10 +1207,10 @@ class TaskManagerActivity : AppCompatActivity() {
             val days = uptimeSeconds / 86400
             val hours = (uptimeSeconds % 86400) / 3600
             val minutes = (uptimeSeconds % 3600) / 60
-            if (days > 0) return "${days}일 ${hours}시간 ${minutes}분"
-            return "${hours}시간 ${minutes}분"
+            if (days > 0) return "${days}d ${hours}h ${minutes}m"
+            return "${hours}h ${minutes}m"
         } catch (_: Exception) {}
-        return "알 수 없음"
+        return "Unknown"
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -1219,7 +1219,7 @@ class TaskManagerActivity : AppCompatActivity() {
     private fun renderMemoryDetail() {
         val graph = RealtimeGraphView(this).apply {
             graphColor = StudioUi.color(StudioUi.Purple)
-            title = "메모리"
+            title = "Memory"
             yMax = 100f
             yLabel = "%"
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(200))
@@ -1240,17 +1240,17 @@ class TaskManagerActivity : AppCompatActivity() {
         val cachedMB = readCachedMemory()
 
         perfDetail.addView(statsGrid(listOf<Pair<String, String>>(
-            "사용 중" to "${usedMB} MB",
-            "사용 가능" to "${freeMB} MB",
-            "총 메모리" to "${totalMB} MB",
-            "캐시" to "${cachedMB} MB",
-            "Heap 사용" to "${heapUsed} MB",
-            "Heap 최대" to "${heapMax} MB",
+            "In Use" to "${usedMB} MB",
+            "Available" to "${freeMB} MB",
+            "Total Memory" to "${totalMB} MB",
+            "Cache" to "${cachedMB} MB",
+            "Heap Usage" to "${heapUsed} MB",
+            "Max Heap" to "${heapMax} MB",
             "Native Heap" to "${nativeHeap} MB",
-            "커밋" to "${usedMB} MB"
+            "Committed" to "${usedMB} MB"
         )))
 
-        perfDetail.addView(memoryBar("메모리 사용량", usedMB.toFloat(), totalMB.toFloat(), Color.parseColor("#A855F7")))
+        perfDetail.addView(memoryBar("Memory Usage", usedMB.toFloat(), totalMB.toFloat(), Color.parseColor("#A855F7")))
     }
 
     private fun memoryBar(label: String, used: Float, total: Float, color: Int): View {
@@ -1322,9 +1322,9 @@ class TaskManagerActivity : AppCompatActivity() {
             val availGB = storage.availableBytes / (1024.0 * 1024.0 * 1024.0)
 
             perfDetail.addView(statsGrid(listOf<Pair<String, String>>(
-                "용량" to "${String.format("%.0f", totalGB)} GB",
-                "남은 공간" to "${String.format("%.0f", availGB)} GB",
-                "유형" to "eMMC/UFS"
+                "Capacity" to "${String.format("%.0f", totalGB)} GB",
+                "Free Space" to "${String.format("%.0f", availGB)} GB",
+                "Type" to "eMMC/UFS"
             )))
             return
         }
@@ -1341,11 +1341,11 @@ class TaskManagerActivity : AppCompatActivity() {
             perfDetail.addView(graph)
 
             perfDetail.addView(statsGrid(listOf<Pair<String, String>>(
-                "활성 시간" to "${String.format("%.1f", dev.activityPct)}%",
-                "읽기 속도" to "${formatSpeed(dev.readBytesPerSec / 1024)}",
-                "쓰기 속도" to "${formatSpeed(dev.writeBytesPerSec / 1024)}",
-                "장치" to dev.name,
-                "유형" to getStorageType(dev.name)
+                "Active Time" to "${String.format("%.1f", dev.activityPct)}%",
+                "Read Speed" to "${formatSpeed(dev.readBytesPerSec / 1024)}",
+                "Write Speed" to "${formatSpeed(dev.writeBytesPerSec / 1024)}",
+                "Device" to dev.name,
+                "Type" to getStorageType(dev.name)
             )))
         }
     }
@@ -1368,7 +1368,7 @@ class TaskManagerActivity : AppCompatActivity() {
             graphColor = StudioUi.color(StudioUi.Purple)
             showSecondary = true
             secondaryColor = StudioUi.color(StudioUi.Purple)
-            title = "이더넷"
+            title = "Ethernet"
             yMax = 100f
             yLabel = ""
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(200))
@@ -1399,10 +1399,10 @@ class TaskManagerActivity : AppCompatActivity() {
         }
 
         perfDetail.addView(statsGrid(listOf<Pair<String, String>>(
-            "보내기" to "${formatSpeed(txSpeed)}",
-            "받기" to "${formatSpeed(rxSpeed)}",
-            "전송" to "${formatBytes(currentTx)}",
-            "수신" to "${formatBytes(currentRx)}",
+            "Sent" to "${formatSpeed(txSpeed)}",
+            "Received" to "${formatSpeed(rxSpeed)}",
+            "Transmitted" to "${formatBytes(currentTx)}",
+            "Received" to "${formatBytes(currentRx)}",
             "IPv4" to (getWifiIp() ?: "N/A")
         )))
     }
@@ -1423,10 +1423,10 @@ class TaskManagerActivity : AppCompatActivity() {
         perfDetail.addView(graph)
 
         perfDetail.addView(statsGrid(listOf<Pair<String, String>>(
-            "사용률" to "${String.format("%.0f", readGpuUsage())}%",
-            "GPU 이름" to getGpuName(),
-            "GPU 벤더" to getGpuVendor(),
-            "온도" to getGpuTemperature()
+            "Usage" to "${String.format("%.0f", readGpuUsage())}%",
+            "GPU Name" to getGpuName(),
+            "GPU Vendor" to getGpuVendor(),
+            "Temperature" to getGpuTemperature()
         )))
     }
 
@@ -1525,45 +1525,45 @@ class TaskManagerActivity : AppCompatActivity() {
         }
 
         val categories = listOf(
-            "장치" to listOf(
-                "제조사" to Build.MANUFACTURER,
-                "모델" to Build.MODEL,
-                "제품" to Build.PRODUCT,
-                "기기" to Build.DEVICE,
-                "보드" to Build.BOARD,
-                "하드웨어" to Build.HARDWARE
+            "Device" to listOf(
+                "Manufacturer" to Build.MANUFACTURER,
+                "Model" to Build.MODEL,
+                "Product" to Build.PRODUCT,
+                "Device" to Build.DEVICE,
+                "Board" to Build.BOARD,
+                "Hardware" to Build.HARDWARE
             ),
             "Android" to listOf(
-                "버전" to Build.VERSION.RELEASE,
-                "API 레벨" to "${Build.VERSION.SDK_INT}",
-                "보안 패치" to Build.VERSION.SECURITY_PATCH,
-                "빌드 ID" to Build.ID,
-                "빌드 타입" to Build.TYPE
+                "Version" to Build.VERSION.RELEASE,
+                "API Level" to "${Build.VERSION.SDK_INT}",
+                "Security Patch" to Build.VERSION.SECURITY_PATCH,
+                "Build ID" to Build.ID,
+                "Build Type" to Build.TYPE
             ),
             "CPU" to listOf(
-                "코어" to "${Runtime.getRuntime().availableProcessors()}",
+                "Cores" to "${Runtime.getRuntime().availableProcessors()}",
                 "ABI" to Build.SUPPORTED_ABIS.joinToString(),
-                "속도" to "${String.format("%.2f", readCpuSpeed() / 1000.0)} GHz"
+                "Speed" to "${String.format("%.2f", readCpuSpeed() / 1000.0)} GHz"
             ),
-            "메모리" to run {
+            "Memory" to run {
                 val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
                 val mi = ActivityManager.MemoryInfo()
                 am.getMemoryInfo(mi)
                 listOf(
-                    "총 RAM" to "${mi.totalMem / (1024 * 1024)} MB",
-                    "사용 가능" to "${mi.availMem / (1024 * 1024)} MB",
-                    "Heap 최대" to "${Runtime.getRuntime().maxMemory() / (1024 * 1024)} MB",
+                    "Total RAM" to "${mi.totalMem / (1024 * 1024)} MB",
+                    "Available" to "${mi.availMem / (1024 * 1024)} MB",
+                    "Max Heap" to "${Runtime.getRuntime().maxMemory() / (1024 * 1024)} MB",
                     "Native" to "${Debug.getNativeHeapAllocatedSize() / (1024 * 1024)} MB"
                 )
             },
-            "스토리지" to run {
+            "Storage" to run {
                 val stat = StatFs(Environment.getDataDirectory().path)
                 val total = stat.totalBytes / (1024.0 * 1024.0 * 1024.0)
                 val avail = stat.availableBytes / (1024.0 * 1024.0 * 1024.0)
                 listOf(
-                    "총 용량" to "${String.format("%.0f", total)} GB",
-                    "사용 가능" to "${String.format("%.0f", avail)} GB",
-                    "배터리" to getBatteryInfo()
+                    "Total Capacity" to "${String.format("%.0f", total)} GB",
+                    "Available" to "${String.format("%.0f", avail)} GB",
+                    "Battery" to getBatteryInfo()
                 )
             }
         )
@@ -1702,12 +1702,12 @@ class TaskManagerActivity : AppCompatActivity() {
         return when {
             name.startsWith("mmcblk") -> {
                 val num = name.removePrefix("mmcblk").firstOrNull()?.toString() ?: "0"
-                "디스크 $num ($name)"
+                "Disk $num ($name)"
             }
-            name.startsWith("sda") -> "디스크 0 ($name)"
-            name.startsWith("sdb") -> "디스크 1 ($name)"
-            name.startsWith("nvme") -> "디스크 NVMe ($name)"
-            else -> "디스크 ($name)"
+            name.startsWith("sda") -> "Disk 0 ($name)"
+            name.startsWith("sdb") -> "Disk 1 ($name)"
+            name.startsWith("nvme") -> "NVMe Disk ($name)"
+            else -> "Disk ($name)"
         }
     }
 

@@ -9,7 +9,7 @@ import java.io.File
  * (`apk/androidTest/debug/app-debug-androidTest.apk`) whenever androidTest
  * sources exist. After a test run it is newer than `app-debug.apk`, so "newest
  * .apk anywhere in the tree" hands the user the test harness instead of their
- * app — which is exactly what "NDK 프로젝트를 빌드하면 테스트 전용으로 빌드됨"
+ * app — which is exactly what building an NDK project as test-only
  * looked like. The same trap existed in the Tools APK list and the signing
  * screen, so the rule lives here once.
  */

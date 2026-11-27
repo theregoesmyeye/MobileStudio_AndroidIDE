@@ -27,7 +27,7 @@ public class LineCounter implements MobileStudioExtension {
                 "Line Counter",
                 "1.0.0",
                 "MobileStudio-AndroidIDE",
-                "저장할 때 열려 있는 파일의 총/코드/주석/공백 줄 수를 토스트로 알려줍니다.",
+                "Shows a toast with the open file's total/code/comment/blank line counts when saving.",
                 "1.0.0",
                 "*",
                 "com.mobilestudio.linecounter.LineCounter",
@@ -51,8 +51,8 @@ public class LineCounter implements MobileStudioExtension {
             return;
         }
         int[] stats = countLines(text);
-        context.showToast(file.getName() + ": 총 " + stats[0] + "줄"
-                + " (코드 " + stats[1] + " / 주석 " + stats[2] + " / 공백 " + stats[3] + ")");
+        context.showToast(file.getName() + ": " + stats[0] + " lines"
+                + " (code " + stats[1] + " / comments " + stats[2] + " / blank " + stats[3] + ")");
     }
 
     /**

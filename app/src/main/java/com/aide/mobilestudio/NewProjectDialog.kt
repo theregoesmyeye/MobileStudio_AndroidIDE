@@ -19,7 +19,7 @@ import java.io.File
 
 object NewProjectDialog {
 
-    /** Activity에서 호출: 스토리지 퍼미션이 있으면 true, 없으면 요청 후 false */
+    /* Called from the Activity: true if the storage permission is present, otherwise requests it and returns false */
     fun checkAndRequestStoragePermissions(activity: Activity): Boolean {
         return true
     }

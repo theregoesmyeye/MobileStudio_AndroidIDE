@@ -522,7 +522,7 @@ gameView.start()
             }
         }
 
-        /** 기존 LuaJ (Lua 5.2) 기반 런타임 — liblua_game.so 로드 실패 시 폴백. */
+        /* Legacy LuaJ (Lua 5.2) based runtime — fallback when loading liblua_game.so fails. */
         private fun initLuaJ() {
             try {
                 val rt = LoveRuntime(this@GameRunnerActivity, this, scriptFile.parentFile ?: File("."))

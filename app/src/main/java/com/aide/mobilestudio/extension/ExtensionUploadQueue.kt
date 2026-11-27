@@ -10,20 +10,20 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * ExtensionUploadQueue — 확장 업로드/검사 대기열.
+ * ExtensionUploadQueue — extension upload/check queue.
  *
- * 정책 (반드시 지켜진다):
- *  - FIFO: 먼저 업로드한 확장이 먼저 검사된다
- *  - 동시 검사 최대 [MAX_CONCURRENT] = 5개
- *  - 상태 머신: Uploading → Uploaded → Waiting → Scanning → Passed/Warning/Failed
+ * Policies (always enforced):
+ *  - FIFO: the extension uploaded first is checked first
+ *  - At most [MAX_CONCURRENT] = 5 concurrent checks
+ *  - State machine: Uploading → Uploaded → Waiting → Scanning → Passed/Warning/Failed
  *    → (Failed/Warning → Manual Review) → Approved → Published / Rejected / Cancelled
  *
- * 진행률/예상 시간:
- *  - 대기 위치/예상 대기: 실제 대기열 상태 기반 계산 (확실하지 않으면 "estimated" 표시)
- *  - 검사 경과/예상 남은 시간: 측정된 평균 검사 시간 기반 (값을 만들어내지 않고
- *    실측이 없으면 "unknown" 표시)
+ * Progress/estimated time:
+ *  - Queue position/estimated wait: calculated from the actual queue state (marked "estimated" if uncertain)
+ *  - Check elapsed/estimated remaining time: based on measured average check time (never invented;
+ *    shown as "unknown" if there is no measurement)
  *
- * 상태는 로컬 queue 파일 + 리스너 콜백으로 실시간 갱신된다.
+ * State is updated in real time via the local queue file + listener callbacks.
  */
 class ExtensionUploadQueue private constructor(private val context: Context) {
     companion object {
@@ -31,7 +31,7 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
         private const val MAX_CONCURRENT = 5
         private const val PREFS = "extension_upload_queue"
 
-        /** ?�캔 ?�계 (GitHub Actions ?�이?�라???�서?� ?�일). */
+        /* Scan stages (same as the GitHub Actions pipeline stages). */
         val SCAN_STAGES = listOf(
             "Package validation",
             "Metadata validation",
@@ -47,7 +47,7 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
             instance ?: synchronized(this) { instance ?: ExtensionUploadQueue(context.applicationContext).also { instance = it } }
     }
 
-    /** 업로드/검사 상태 머신. */
+    /* Upload/check state machine. */
     enum class Status { Uploading, Uploaded, Waiting, Scanning, Passed, Warning, Failed, ManualReview, Approved, Rejected, Published, Cancelled }
 
     data class UploadItem(
@@ -64,7 +64,7 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
         var message: String = ""
     )
 
-    /** 실측된 평균 검사 시간(ms) — 예상 남은 시간 계산에만 사용. 실측 없으면 -1. */
+    /* Measured average check time (ms) — used only to calculate the estimated remaining time. -1 if there is no measurement. */
     @Volatile private var measuredAvgScanMs: Long = -1L
 
     private val handler = Handler(Looper.getMainLooper())
@@ -83,13 +83,13 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
     // ------------------------- enqueue -------------------------
 
     /**
-     * 업로드를 대기열에 등록한다. 중복(id+동일 버전)은 거부한다.
-     * 큐 순서(queuedAtMs 오름차순)로 슬롯이 배정된다.
+     * Registers an upload in the queue. Duplicates (same id + version) are rejected.
+     * Slots are assigned in queue order (queuedAtMs ascending).
      */
     fun enqueue(item: UploadItem): String? {
         if (items.any { it.id == item.id && it.version == item.version &&
                 it.status != Status.Cancelled && it.status != Status.Rejected }) {
-            return "이미 업로드된 버전입니다: ${item.id} v${item.version}"
+            return "This version has already been uploaded: ${item.id} v${item.version}"
         }
         val copy = item.copy(status = Status.Uploading, queuedAtMs = 0L)
         items.add(copy)
@@ -97,7 +97,7 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
         return null
     }
 
-    /** 업로드 완료 → Waiting 슬롯 배정 (FIFO). */
+    /* Upload complete → Waiting slot assignment (FIFO). */
     fun markUploaded(id: String, version: String, downloadUrl: String) {
         val item = items.lastOrNull { it.id == id && it.version == version } ?: return
         item.status = Status.Uploaded
@@ -110,8 +110,8 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
     fun cancel(id: String, version: String) {
         val item = items.lastOrNull { it.id == id && it.version == version } ?: return
         if (item.status in listOf(Status.Scanning)) {
-            // 검사 중 취소는 GitHub Actions run 취소가 필요 — 상태만 기록
-            item.message = "취소 요청됨 (검사 run 취소는 별도 처리)"
+            // Cancelling mid-inspection requires cancelling the GitHub Actions run — record the state only
+            item.message = "Cancellation requested (cancelling the inspection run is handled separately)"
         }
         val wasScanning = item.status == Status.Scanning
         item.status = Status.Cancelled
@@ -123,8 +123,8 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
     }
 
     /**
-     * FIFO 슬롯 배정: queuedAtMs 오름차순으로 Waiting 아이템에 검사 슬롯 배정
-     * (동시 실행 최대 [MAX_CONCURRENT]개). 먼저 업로드한 것이 반드시 먼저 검사된다.
+     * FIFO slot assignment: assigns check slots to Waiting items in queuedAtMs ascending order
+     * (at most [MAX_CONCURRENT] concurrent runs). Whatever was uploaded first is always checked first.
      */
     private fun assignSlots() {
         val waiting = items.filter { it.status == Status.Uploaded || it.status == Status.Waiting }
@@ -145,7 +145,7 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
             scanningCount.incrementAndGet()
             free--
             notify_(item)
-            // 검사 트리거 (GitHub Actions workflow_dispatch + 상태 폴링)
+            // Inspection trigger (GitHub Actions workflow_dispatch + status polling)
             triggerScan(item)
         }
     }
@@ -155,9 +155,9 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
             val client = ExtensionScanClient.get(context)
             val who = DeveloperProfile.get(context)
             if (who == null || !GitHubPublisher.hasToken(context)) {
-                // PAT 없으면 GitHub Actions 트리거 불가 — 수동 검토 상태로
+                // Without a PAT, GitHub Actions cannot be triggered — go to manual review state
                 item.status = Status.ManualReview
-                item.message = "GitHub 토큰이 없어 자동 검사를 트리거할 수 없습니다"
+                item.message = "No GitHub token, so automated inspection cannot be triggered"
                 scanningCount.decrementAndGet()
                 assignSlots()
                 notify_(item)
@@ -170,7 +170,7 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
                         pollScan(item)
                     } else {
                         item.status = Status.Failed
-                        item.message = "검사 트리거 실패: ${err ?: "unknown"}"
+                        item.message = "Failed to trigger inspection: ${err ?: "unknown"}"
                         scanningCount.decrementAndGet()
                         assignSlots()
                         notify_(item)
@@ -180,28 +180,28 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
         } catch (e: Exception) {
             Log.e(TAG, "triggerScan failed", e)
             item.status = Status.Failed
-            item.message = "검사 트리거 오류: ${e.message}"
+            item.message = "Error triggering inspection: ${e.message}"
             scanningCount.decrementAndGet()
             assignSlots()
             notify_(item)
         }
     }
 
-    /** 검사 상태 폴링 + 진행률 갱신 (실측 기반, 실측 없으면 unknown 표시). */
+    /* Check status polling + progress update (measurement-based; shown as unknown if there is no measurement). */
     private fun pollScan(item: UploadItem) {
         val client = ExtensionScanClient.get(context)
         client.pollResult(item.id, item.version) { result, err ->
             handler.post {
                 when {
                     err != null -> {
-                        // 일시적 폴링 오류 — 재시도 (최대 제한 없이 폴링 간격 증가)
+                        // Transient polling error — retry (increase the polling interval with no max limit)
                         handler.postDelayed({ if (item.status == Status.Scanning) pollScan(item) }, 15_000)
                     }
                     result != null -> {
                         applyResult(item, result)
                     }
                     else -> {
-                        // 결과 아직 없음 — Scanning 유지, 진행률은 경과 기반 추정
+                        // No result yet — stay on Scanning, estimate progress from elapsed time
                         item.progressPercent = estimatedProgress(item)
                         notify_(item)
                         handler.postDelayed({ if (item.status == Status.Scanning) pollScan(item) }, 10_000)
@@ -221,13 +221,13 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
         }
         val elapsed = if (item.scanStartedAtMs > 0) System.currentTimeMillis() - item.scanStartedAtMs else -1L
         if (elapsed > 0) recordScanDuration(elapsed)
-        item.message = "검사 ${result.status} (SHA-256: ${result.sha256.take(12)}…)"
+        item.message = "Inspection ${result.status} (SHA-256: ${result.sha256.take(12)}…)"
         scanningCount.decrementAndGet()
         assignSlots()
         notify_(item)
     }
 
-    /** 실측된 검사 시간 기록 (최근 값의 이동 평균). */
+    /* Records the measured check time (moving average of recent values). */
     private fun recordScanDuration(ms: Long) {
         measuredAvgScanMs = if (measuredAvgScanMs < 0) ms else (measuredAvgScanMs + ms) / 2
     }
@@ -237,11 +237,11 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
     private fun estimatedProgress(item: UploadItem): Int {
         if (item.scanStartedAtMs <= 0) return 0
         val elapsed = System.currentTimeMillis() - item.scanStartedAtMs
-        val expected = if (measuredAvgScanMs > 0) measuredAvgScanMs else 8 * 60 * 1000L // 기본 추정치
+        val expected = if (measuredAvgScanMs > 0) measuredAvgScanMs else 8 * 60 * 1000L // Default estimate
         return ((elapsed * 100) / expected).toInt().coerceIn(0, 95)
     }
 
-    /** 대기열 위치 (1-based). 대기열에 없으면 null. */
+    /* Queue position (1-based). Null if not in the queue. */
     fun queuePosition(id: String, version: String): Int? {
         val waiting = items.filter { it.status == Status.Waiting }
             .sortedBy { if (it.queuedAtMs == 0L) Long.MAX_VALUE else it.queuedAtMs }
@@ -249,7 +249,7 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
         return if (idx >= 0) idx + 1 else null
     }
 
-    /** 예상 대기 시간(분). 실측 부족 시 null ("예상 시간: unknown" 표시용). */
+    /* Estimated wait time (minutes). Null if measurements are insufficient (shown as "Estimated time: unknown"). */
     fun estimatedWaitMinutes(id: String, version: String): Int? {
         val pos = queuePosition(id, version) ?: return null
         val avg = if (measuredAvgScanMs > 0) measuredAvgScanMs else return null
@@ -258,8 +258,8 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
     }
 
     /**
-     * 사용자 표시용 상태 텍스트. 실측 불가능한 값은 만들어내지 않고
-     * "estimated"/"unknown"으로 명확히 표시한다.
+     * User-facing status text. Values that cannot be measured are not invented;
+     * they are clearly marked "estimated"/"unknown".
      */
     fun statusText(item: UploadItem): String = buildString {
         append("Status: ${item.status}")
@@ -317,7 +317,7 @@ class ExtensionUploadQueue private constructor(private val context: Context) {
         }
     }
 
-    /** 앱 재시작 시 복원. 진행 중(Scanning)이던 항목은 수동 검토로 전환한다. */
+    /* Restored on app restart. Items that were in progress (Scanning) switch to manual review. */
     fun restore() {
         try {
             val f = queueFile()

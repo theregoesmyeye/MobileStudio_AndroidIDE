@@ -21,7 +21,7 @@ object NativeBridge {
             Log.i(TAG, "libmobilestudio.so loaded → ABI: ${getNativeAbi()}, API: ${getAndroidApiLevel()}")
         } catch (e: UnsatisfiedLinkError) {
             isLoaded = false
-            Log.e(TAG, "libmobilestudio.so 로드실패: ${e.message}")
+            Log.e(TAG, "Failed to load libmobilestudio.so: ${e.message}")
         }
     }
 
@@ -42,20 +42,20 @@ object NativeBridge {
     @JvmStatic external fun getProcFdPath(fd: Int): String
 
     /**
- * memfd 실행 경로 반환.
- * 또는 /proc/self 또는 /proc/<프로세스PID> 설정:
- *   ProcessBuilder 방식에서 "self" 문자열 대신 부모fd 사용 시 ENOENT
- *   C 구현(openExecMemFd)에서 MFD_CLOEXEC 플래그 fd 생성이 경로에 영향.
+ * Returns the memfd execution path.
+ * Or set /proc/self or /proc/<process PID>:
+ *   Using the parent fd instead of the "self" string in the ProcessBuilder approach gives ENOENT
+ *   The MFD_CLOEXEC flag fd creation in the C implementation (openExecMemFd) affects the path.
      */
     @JvmStatic
     fun getMemFdExecPath(binaryFile: File): String? {
         if (!isLoaded || !binaryFile.exists()) return null
         val fd = openExecMemFd(binaryFile.absolutePath)
-                if (fd < 0) { Log.w(TAG, "openExecMemFd 실패"); return null }
+                if (fd < 0) { Log.w(TAG, "openExecMemFd failed"); return null }
         val pid  = android.os.Process.myPid()
         val path = "/proc/$pid/fd/$fd"
-                if (!File(path).exists()) { Log.w(TAG, "memfd 경로 탐색 불가: $path"); return null }
-        Log.d(TAG, "memfd 경로: $path (fd=$fd, pid=$pid)")
+                if (!File(path).exists()) { Log.w(TAG, "Cannot find memfd path: $path"); return null }
+        Log.d(TAG, "memfd path: $path (fd=$fd, pid=$pid)")
         return path
     }
 

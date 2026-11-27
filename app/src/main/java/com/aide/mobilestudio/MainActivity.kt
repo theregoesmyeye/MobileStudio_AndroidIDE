@@ -148,7 +148,7 @@ class MainActivity : AppCompatActivity(), ContextMenuUtils.FileContextMenuHandle
     private val tabCursorPositions = mutableMapOf<String, Int>()  // file -> cursor
     private var isBuildRunning = false
 
-    /** UI 상태 변수 (MainActivity에서 포팅) */
+    /* UI state variables (ported from MainActivity) */
     var pathText: String by mutableStateOf("")
     var fileContent: String by mutableStateOf("")
     val treeItems = mutableStateListOf<FileItem>()
@@ -884,20 +884,19 @@ class MainActivity : AppCompatActivity(), ContextMenuUtils.FileContextMenuHandle
     private fun showTutorial() {
         val guide = TutorialGuide(this)
         tutorialGuide = guide
-        val isKo = AppLanguage.isKorean(this)
         guide.show(
             steps = listOf(
                 TutorialGuide.Step(
                     targetView = { findViewById(R.id.btn_new_file) },
-                    title = if (isKo) "새 파일 만들기" else "New File",
-                    description = if (isKo) "+ 버튼으로 새 파일을 만듭니다. 길게 누르면 템플릿 선택." else "Tap + to create a file. Long-press for templates.",
+                    title = "New File",
+                    description = "Tap + to create a file. Long-press for templates.",
                     position = TutorialGuide.TooltipPosition.BELOW,
                     type = TutorialGuide.StepType.INTERACTIVE
                 ),
                 TutorialGuide.Step(
                     targetView = { findViewById(R.id.btn_new_folder) },
-                    title = if (isKo) "폴더 만들기" else "New Folder",
-                    description = if (isKo) "폴더 아이콘으로 새 폴더를 만듭니다." else "Tap folder icon to create a new folder.",
+                    title = "New Folder",
+                    description = "Tap folder icon to create a new folder.",
                     position = TutorialGuide.TooltipPosition.BELOW,
                     type = TutorialGuide.StepType.INTERACTIVE
                 ),
@@ -907,59 +906,59 @@ class MainActivity : AppCompatActivity(), ContextMenuUtils.FileContextMenuHandle
                     // to point at - pointing at a view that is no longer in the
                     // tree handed the guide a null and took the step down.
                     targetView = { findViewById(R.id.btn_menu) },
-                    title = if (isKo) "파일 트리/메뉴 열기" else "File Tree / Menu",
-                    description = if (isKo) "왼쪽 가장자리 스와이프 또는 메뉴 > View > Explorer 로 파일 트리를 엽니다. 검색도 가능." else "Swipe from left edge or open Menu > View > Explorer to open the file tree. Search supported.",
+                    title = "File Tree / Menu",
+                    description = "Swipe from left edge or open Menu > View > Explorer to open the file tree. Search supported.",
                     position = TutorialGuide.TooltipPosition.RIGHT,
                     type = TutorialGuide.StepType.INTERACTIVE
                 ),
                 TutorialGuide.Step(
                     targetView = { findViewById(R.id.btn_command_palette) },
-                    title = if (isKo) "명령 팔레트" else "Command Palette",
-                    description = if (isKo) "모든 명령어 검색/실행. 볼륨 아래 더블탭으로도 열림." else "Search/run all commands. Also: Volume Down double-tap.",
+                    title = "Command Palette",
+                    description = "Search/run all commands. Also: Volume Down double-tap.",
                     position = TutorialGuide.TooltipPosition.BELOW,
                     type = TutorialGuide.StepType.INTERACTIVE
                 ),
                 TutorialGuide.Step(
                     targetView = { findViewById(R.id.btn_ai_chat) },
-                    title = if (isKo) "AI 채팅" else "AI Chat",
-                    description = if (isKo) "코드 질문, 리팩토링, 생성. 컨텍스트 자동 포함." else "Ask code questions, refactor, generate. Context auto-included.",
+                    title = "AI Chat",
+                    description = "Ask code questions, refactor, generate. Context auto-included.",
                     position = TutorialGuide.TooltipPosition.LEFT,
                     type = TutorialGuide.StepType.INTERACTIVE
                 ),
                 TutorialGuide.Step(
                     targetView = { findViewById(R.id.code_editor) },
-                    title = if (isKo) "에디터 제스처" else "Editor Gestures",
-                    description = if (isKo) "좌우 스와이프: 탭 전환  |  핀치: 글자 크기 조절  |  볼륨 아래 길게: 함수 이동" else "Horizontal swipe: switch tabs  |  Pinch: zoom text  |  Vol Down long-press: go to function",
+                    title = "Editor Gestures",
+                    description = "Horizontal swipe: switch tabs  |  Pinch: zoom text  |  Vol Down long-press: go to function",
                     position = TutorialGuide.TooltipPosition.ABOVE,
                     type = TutorialGuide.StepType.INFO
                 ),
                 TutorialGuide.Step(
                     targetView = { findViewById(R.id.bottom_panel) },
-                    title = if (isKo) "하단 패널 제스처" else "Bottom Panel Gestures",
-                    description = if (isKo) "빌드/로그캣/쉘/검색 탭을 좌우 스와이프로 전환. 볼륨 위 더블탭: 빌드 토글, 길게: 쉘 토글" else "Swipe to switch Build/Logcat/Shell/Search tabs. Vol Up double-tap: toggle Build, long-press: toggle Shell",
+                    title = "Bottom Panel Gestures",
+                    description = "Swipe to switch Build/Logcat/Shell/Search tabs. Vol Up double-tap: toggle Build, long-press: toggle Shell",
                     position = TutorialGuide.TooltipPosition.ABOVE,
                     type = TutorialGuide.StepType.INFO
                 ),
                 TutorialGuide.Step(
                     targetView = { findViewById(R.id.btn_shell_toggle) },
-                    title = if (isKo) "터미널/쉘" else "Terminal / Shell",
-                    description = if (isKo) "내장 터미널. 볼륨 위 길게 누르기로 토글." else "Built-in terminal. Toggle with Volume Up long-press.",
+                    title = "Terminal / Shell",
+                    description = "Built-in terminal. Toggle with Volume Up long-press.",
                     position = TutorialGuide.TooltipPosition.ABOVE,
                     type = TutorialGuide.StepType.INFO
                 ),
                 TutorialGuide.Step(
                     targetView = { findViewById(R.id.btn_settings) },
-                    title = if (isKo) "설정/테마" else "Settings / Themes",
-                    description = if (isKo) "테마 13종(다크/라이트), 폰트 크기, 키바인딩 등 설정." else "13 themes (dark/light), font size, keybindings, and more.",
+                    title = "Settings / Themes",
+                    description = "13 themes (dark/light), font size, keybindings, and more.",
                     position = TutorialGuide.TooltipPosition.LEFT,
                     type = TutorialGuide.StepType.INFO
                 )
             ),
             onComplete = {
-                showToast(if (isKo) "튜토리얼 완료! 자유롭게 둘러보세요." else "Tutorial complete! Feel free to explore.")
+                showToast("Tutorial complete! Feel free to explore.")
             },
             onSkip = {
-                showToast(if (isKo) "튜토리얼 건너뜀. 언제든 드로어 메뉴에서 다시 시작 가능." else "Tutorial skipped. Restart anytime from drawer menu.")
+                showToast("Tutorial skipped. Restart anytime from drawer menu.")
             }
         )
     }
@@ -969,10 +968,9 @@ class MainActivity : AppCompatActivity(), ContextMenuUtils.FileContextMenuHandle
         val currentTheme = ThemeManager.getTheme(this)
         val items = themes.map { it.label }.toTypedArray()
         val checkedIndex = themes.indexOfFirst { it == currentTheme }
-        val isKo = AppLanguage.isKorean(this)
 
         AlertDialog.Builder(this)
-            .setTitle(if (isKo) "테마 선택" else "Select Theme")
+            .setTitle("Select Theme")
             .setSingleChoiceItems(items, checkedIndex) { dialog, which ->
                 val selectedTheme = themes[which]
                 if (selectedTheme == currentTheme) {
@@ -983,24 +981,22 @@ class MainActivity : AppCompatActivity(), ContextMenuUtils.FileContextMenuHandle
                 // user confirms, so declining leaves the current theme fully
                 // intact (no half-restyled UI).
                 AlertDialog.Builder(this@MainActivity)
-                    .setTitle(if (isKo) "테마 변경" else "Change Theme")
+                    .setTitle("Change Theme")
                     .setMessage(
-                        if (isKo) "테마를 바꾸려면 앱을 재시작해야 합니다."
-                        else "The app needs to restart to apply the new theme."
+                        "The app needs to restart to apply the new theme."
                     )
-                    .setPositiveButton(if (isKo) "네, 재시작하겠습니다" else "Yes, restart now") { _, _ ->
+                    .setPositiveButton("Yes, restart now") { _, _ ->
                         ThemeManager.setTheme(this@MainActivity, selectedTheme)
                         recreate()
                     }
-                    .setNegativeButton(if (isKo) "아니요, 나중에 다시 시도하겠습니다" else "No, try again later", null)
+                    .setNegativeButton("No, try again later", null)
                     .show()
             }
-            .setNegativeButton(if (isKo) "취소" else "Cancel", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
     private fun showSettingsDialog() {
-        val isKorean = AppLanguage.isKorean(this)
 
         data class Item(val label: String, val onClick: () -> Unit)
 
@@ -1011,18 +1007,17 @@ class MainActivity : AppCompatActivity(), ContextMenuUtils.FileContextMenuHandle
          * changes, so the grouping carries that instead.
          */
         val groups = listOf(
-            (if (isKorean) "화면" else "Appearance") to listOf(
-                Item(if (isKorean) "테마 변경" else "Change Theme") { showThemeDialog() },
-                Item(if (isKorean) "에디터 글자 크기" else "Editor Font Size") { showFontSizeDialog() },
-                Item(if (isKorean) "터미널 글자 크기" else "Terminal Font Size") { showTerminalFontSizeDialog() },
+            ("Appearance") to listOf(
+                Item("Change Theme") { showThemeDialog() },
+                Item("Editor Font Size") { showFontSizeDialog() },
+                Item("Terminal Font Size") { showTerminalFontSizeDialog() },
             ),
-            (if (isKorean) "입력" else "Input") to listOf(
-                Item(if (isKorean) "키바인딩 / 제스처" else "Keybindings / Gestures") { showKeybindingDialog() },
+            ("Input") to listOf(
+                Item("Keybindings / Gestures") { showKeybindingDialog() },
             ),
-            (if (isKorean) "일반" else "General") to listOf(
-                Item(if (isKorean) "언어" else "Language") { showLanguageDialog() },
-                Item(if (isKorean) "튜토리얼 다시 보기" else "Restart Tutorial") {
-                    showToast(if (isKorean) "튜토리얼을 다시 시작합니다" else "Tutorial restarted")
+            ("General") to listOf(
+                Item("Restart Tutorial") {
+                    showToast("Tutorial restarted")
                     showTutorial()
                 },
             ),
@@ -1071,9 +1066,9 @@ class MainActivity : AppCompatActivity(), ContextMenuUtils.FileContextMenuHandle
         }
 
         dialog = AlertDialog.Builder(this)
-            .setTitle(if (isKorean) "설정" else "Settings")
+            .setTitle("Settings")
             .setView(ScrollView(this).apply { addView(root) })
-            .setNegativeButton(if (isKorean) "닫기" else "Close", null)
+            .setNegativeButton("Close", null)
             .create()
         dialog?.show()
     }
@@ -1085,13 +1080,13 @@ class MainActivity : AppCompatActivity(), ContextMenuUtils.FileContextMenuHandle
         val checked = sizes.indexOfFirst { it == current }
         val items = sizes.map { "${it.toInt()}px" }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle(if (AppLanguage.isKorean(this)) "터미널 글자 크기" else "Terminal Font Size")
+            .setTitle("Terminal Font Size")
             .setSingleChoiceItems(items, if (checked >= 0) checked else 2) { _, which ->
                 val size = sizes[which]
                 prefs.edit().putFloat("font_size", size).apply()
                 terminalTabManager?.applyFontSize(size)
             }
-            .setNegativeButton(if (AppLanguage.isKorean(this)) "취소" else "Cancel", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
@@ -1101,45 +1096,35 @@ class MainActivity : AppCompatActivity(), ContextMenuUtils.FileContextMenuHandle
         val items = sizes.map { "${it}sp" }.toTypedArray()
         val checked = sizes.indexOfFirst { it == currentSize.coerceIn(10f, 14f) }
         AlertDialog.Builder(this)
-            .setTitle(if (AppLanguage.isKorean(this)) "에디터 글자 크기" else "Editor Font Size")
+            .setTitle("Editor Font Size")
             .setSingleChoiceItems(items, if (checked >= 0) checked else 3) { _, which ->
                 codeEditor.setEditorTextSize(sizes[which])
             }
-            .setNegativeButton(if (AppLanguage.isKorean(this)) "취소" else "Cancel", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
     private fun showKeybindingDialog() {
         val items = arrayOf(
-            if (AppLanguage.isKorean(this)) "볼륨 버튼 제스처" else "Volume Button Gestures",
-            if (AppLanguage.isKorean(this)) "에디터 스와이프" else "Editor Swipe",
-            if (AppLanguage.isKorean(this)) "핀치 줌" else "Pinch Zoom"
+            "Volume Button Gestures",
+            "Editor Swipe",
+            "Pinch Zoom"
         )
         AlertDialog.Builder(this)
-            .setTitle(if (AppLanguage.isKorean(this)) "키바인딩 / 제스처" else "Keybindings / Gestures")
+            .setTitle("Keybindings / Gestures")
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> showVolumeGestureInfo()
-                    1 -> showToast(if (AppLanguage.isKorean(this)) "에디터 좌우 스와이프로 탭 전환" else "Swipe editor left/right to switch tabs")
-                    2 -> showToast(if (AppLanguage.isKorean(this)) "핀치 제스처로 글자 크기 조절" else "Pinch to zoom text size")
+                    1 -> showToast("Swipe editor left/right to switch tabs")
+                    2 -> showToast("Pinch to zoom text size")
                 }
             }
-            .setNegativeButton(if (AppLanguage.isKorean(this)) "닫기" else "Close", null)
+            .setNegativeButton("Close", null)
             .show()
     }
 
     private fun showVolumeGestureInfo() {
-        val msg = if (AppLanguage.isKorean(this)) {
-            """볼륨 아래:
-단일 탭: 다음 탭
-더블 탭: 명령 팔레트
-길게 누르기: 함수 이동 (하이라이트)
-
-볼륨 위:
-단일 탭: 전체 검색
-더블 탭: 빌드 패널 토글
-길게 누르기: 쉘 패널 토글"""
-        } else {
+        val msg =
             """Volume Down:
 Single tap: Next tab
 Double tap: Command Palette
@@ -1149,24 +1134,14 @@ Volume Up:
 Single tap: Search Everywhere
 Double tap: Toggle Build panel
 Long press: Toggle Shell panel"""
-        }
         AlertDialog.Builder(this)
-            .setTitle(if (AppLanguage.isKorean(this)) "볼륨 버튼 제스처" else "Volume Button Gestures")
+            .setTitle("Volume Button Gestures")
             .setMessage(msg.trimIndent())
-            .setPositiveButton(if (AppLanguage.isKorean(this)) "확인" else "OK", null)
+            .setPositiveButton("OK", null)
             .show()
     }
 
-    private fun showLanguageDialog() {
-        val items = arrayOf("English", "한국어")
-        val current = if (AppLanguage.isKorean(this)) 1 else 0
-        AlertDialog.Builder(this)
-            .setTitle(if (AppLanguage.isKorean(this)) "언어 선택" else "Select Language")
-            .setSingleChoiceItems(items, current) { _, which ->
-                AppLanguage.set(this@MainActivity, if (which == 1) "ko" else "en")
-                recreate()
-            }
-            .setNegativeButton(if (AppLanguage.isKorean(this)) "취소" else "Cancel", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
@@ -1931,7 +1906,7 @@ Long press: Toggle Shell panel"""
      *
      * The tabs read as four modes, but the app has no four modes to switch
      * between - so each one lands on the surface that already does that job
-     * (실행 on the build output, 디버그 on logcat, 배포 on installing the last
+     * (Run on the build output, Debug on logcat, Deploy on installing the last
      * APK) instead of on a stub that would look like a mode and do nothing.
      */
     private fun setupTopBar() {
@@ -2491,25 +2466,23 @@ Long press: Toggle Shell panel"""
     }
 
     private fun showComposePreviewSummary(file: File) {
-        val isKo = AppLanguage.isKorean(this)
         val source = runCatching { file.readText() }.getOrDefault("")
         val previews = Regex("""@Preview[\s\S]{0,300}?\bfun\s+(\w+)""")
             .findAll(source)
             .map { it.groupValues[1] }
             .toList()
         AlertDialog.Builder(this)
-            .setTitle(if (isKo) "Compose 미리보기" else "Compose Preview")
+            .setTitle("Compose Preview")
             .setMessage(
                 if (previews.isEmpty()) {
-                    if (isKo) "${file.name}에서 @Preview 컴포저블을 찾지 못했습니다." else "No @Preview composables found in ${file.name}."
+                    "No @Preview composables found in ${file.name}."
                 } else {
-                    (if (isKo) "미리보기 Composable 발견:\n\n" else "Found preview composables:\n\n") +
+                    ("Found preview composables:\n\n") +
                         previews.joinToString("\n") { "→$it()" } +
-                        (if (isKo) "\n\n현재 기기에서는 Compose 미리보기 렌더링을 지원하지 않습니다. 여기에는 미리보기 진입점만 나열합니다."
-                        else "\n\nOn-device interactive Compose rendering is limited; this lists preview entry points for now.")
+                        ("\n\nOn-device interactive Compose rendering is limited; this lists preview entry points for now.")
                 }
             )
-            .setPositiveButton(if (isKo) "확인" else "OK", null)
+            .setPositiveButton("OK", null)
             .show()
     }
 
@@ -4554,19 +4527,18 @@ Long press: Toggle Shell panel"""
         if (manager.isInstalled("com.mobilestudio.shell") && manager.isEnabled("com.mobilestudio.shell")) return
         if (manager.isBannerClosed("com.mobilestudio.shell", file.absolutePath)) return
 
-        val ko = AppLanguage.isKorean(this)
         banner.apply {
             setBackgroundColor(StudioUi.palette.card)
             setPadding(dp(10), dp(6), dp(8), dp(6))
             addView(TextView(this@MainActivity).apply {
-                text = if (ko) "Shell Script Extension을 다운로드할 수 있습니다." else "You can download Shell Script Extension."
+                text = "You can download Shell Script Extension."
                 textSize = 11f
                 setTextColor(StudioUi.palette.textSoft)
                 setTypeface(Typeface.MONOSPACE, Typeface.NORMAL)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
             addView(TextView(this@MainActivity).apply {
-                text = if (ko) "[다운로드]" else "[Click Here to download]"
+                text = "[Click Here to download]"
                 textSize = 11f
                 setTextColor(StudioUi.palette.accent)
                 setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
@@ -4579,7 +4551,7 @@ Long press: Toggle Shell panel"""
                 }
             })
             addView(TextView(this@MainActivity).apply {
-                text = if (ko) "[닫기]" else "[Close]"
+                text = "[Close]"
                 textSize = 11f
                 setTextColor(StudioUi.palette.textSoft)
                 setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
@@ -4608,85 +4580,71 @@ Long press: Toggle Shell panel"""
 
     /** [[[ERROR]]] dialog for a crashed extension: disable / ignore / view log. */
     private fun showExtensionCrashDialog(name: String, version: String, error: Throwable) {
-        val ko = AppLanguage.isKorean(this)
         AlertDialog.Builder(this)
-            .setTitle("[[[ERROR]]] " + (if (ko) "확장 오류" else "Extension Error"))
+            .setTitle("[[[ERROR]]] " + ("Extension Error"))
             .setMessage(
-                (if (ko) "[오류가 발생한 확장 : " else "[Crashed extension: ") + "$name V$version]\n\n" +
+                ("[Crashed extension: ") + "$name V$version]\n\n" +
                     "Error:\n${error.javaClass.simpleName}: ${error.message ?: "(no message)"}"
             )
-            .setPositiveButton(if (ko) "이 확장 사용하지 않기" else "Disable Extension") { _, _ ->
+            .setPositiveButton("Disable Extension") { _, _ ->
                 ExtensionManager.get(this).setEnabled("com.mobilestudio.shell", false)
-                showToast(if (ko) "확장 비활성화됨" else "Extension disabled")
+                showToast("Extension disabled")
             }
-            .setNegativeButton(if (ko) "무시" else "Ignore", null)
-            .setNeutralButton(if (ko) "오류 로그" else "View Log") { _, _ ->
+            .setNegativeButton("Ignore", null)
+            .setNeutralButton("View Log") { _, _ ->
                 startActivity(android.content.Intent(this, com.aide.mobilestudio.extension.ExtensionManagerActivity::class.java))
             }
             .show()
     }
 
     /**
-     * .exe 탭 → Wine/Box64 실행 확인 → (미설치면 자동 설치) → 실행.
+     * .exe tab → confirm running via Wine/Box64 → (auto-install if not installed) → run.
      */
     private fun promptRunExe(file: File) {
-        val ko = AppLanguage.isKorean(this)
         val env = WindowsExeEnvironment(this)
         val needsInstall = !env.isInstalled
         val needsPrefix = env.isInstalled && !env.isPrefixBooted
 
         val message = when {
-            needsInstall -> if (ko)
-                "Wine과 Box64로 이 .exe 파일을 실행하시겠습니까?\n\n" +
-                    "최초 실행 시 런타임을 다운로드합니다 (약 120MB, Wi-Fi 권장).\n" +
-                    "설치 후 Wine prefix 초기화에 몇 분이 소요될 수 있습니다."
-            else
+            needsInstall ->
                 "Run this .exe with Wine & Box64?\n\n" +
                     "First run downloads the runtime (~120 MB, Wi-Fi recommended).\n" +
                     "Wine prefix initialisation may take a few minutes."
-            needsPrefix -> if (ko)
-                "Wine과 Box64로 이 .exe 파일을 실행하시겠습니까?\n\n" +
-                    "Wine prefix 초기화가 필요합니다 (몇 분 소요)."
-            else
+            needsPrefix ->
                 "Run this .exe with Wine & Box64?\n\n" +
                     "Wine prefix needs to be initialised (may take a few minutes)."
-            else -> if (ko)
-                "Wine과 Box64로 .exe 파일을 실행하시겠습니까?"
-            else
-                "Run this .exe with Wine & Box64?"
+            else -> "Run this .exe with Wine & Box64?"
         }
 
         AlertDialog.Builder(this)
             .setTitle(file.name)
             .setMessage(message)
-            .setPositiveButton(if (ko) "▶ 실행" else "▶ Run") { _, _ ->
+            .setPositiveButton("▶ Run") { _, _ ->
                 if (needsInstall) installThenRun(file)
                 else runExeWithBox64(file)
             }
-            .setNegativeButton(if (ko) "취소" else "Cancel", null)
-            .setNeutralButton(if (ko) "상세 옵션" else "More options") { _, _ ->
+            .setNegativeButton("Cancel", null)
+            .setNeutralButton("More options") { _, _ ->
                 showExeActionsDialog(file)
             }
             .show()
     }
 
     /**
-     * Wine/Box64 환경이 없으면 설치하고, prefix를 부팅한 뒤 .exe를 실행한다.
-     * 진행 상황은 빌드 패널에 스트리밍된다.
+     * If no Wine/Box64 environment exists, installs it, boots the prefix, then runs the .exe.
+     * Progress is streamed to the build panel.
      */
     private fun installThenRun(file: File) {
-        val ko = AppLanguage.isKorean(this)
         showBottomPanel()
         switchToPanel("build")
         buildOutput.clear()
         buildOutput.appendLine(
-            if (ko) "═══ Wine & Box64 설치 + 실행 ═══"
-            else "═══ Wine & Box64 install + run ═══",
+            "═══ Wine & Box64 install + run ═══",
             LineLevel.INFO,
         )
         val progressDialog = AlertDialog.Builder(this)
-            .setTitle(if (ko) "Wine & Box64 설치 중…" else "Installing Wine & Box64…")
-            .setMessage(if (ko) "준비 중…" else "Preparing…")
+            .setTitle("Installing Wine & Box64…")
+            .setMessage("Preparing…")
             .setCancelable(false)
             .create()
         progressDialog.show()
@@ -4696,7 +4654,7 @@ Long press: Toggle Shell panel"""
                 val env = WindowsExeEnvironment(this@MainActivity)
                 if (!env.isInstalled) {
                     withContext(Dispatchers.Main) {
-                        progressDialog.setMessage(if (ko) "런타임 다운로드 중…" else "Downloading runtime…")
+                        progressDialog.setMessage("Downloading runtime…")
                     }
                     env.install { msg ->
                         runOnUiThread {
@@ -4708,12 +4666,10 @@ Long press: Toggle Shell panel"""
                 if (!env.isPrefixBooted) {
                     withContext(Dispatchers.Main) {
                         progressDialog.setMessage(
-                            if (ko) "Wine prefix 초기화 중 (몇 분 소요)…"
-                            else "Bootstrapping Wine prefix (may take minutes)…",
+                            "Bootstrapping Wine prefix (may take minutes)…",
                         )
                         buildOutput.appendLine(
-                            if (ko) "> Wine prefix 초기화 시작…"
-                            else "> Bootstrapping Wine prefix…",
+                            "> Bootstrapping Wine prefix…",
                             LineLevel.INFO,
                         )
                     }
@@ -4731,8 +4687,7 @@ Long press: Toggle Shell panel"""
                 withContext(Dispatchers.Main) {
                     progressDialog.dismiss()
                     buildOutput.appendLine(
-                        if (ko) "> 설치 완료 — ${file.name} 실행 중…"
-                        else "> Install complete — running ${file.name}…",
+                        "> Install complete — running ${file.name}…",
                         LineLevel.INFO,
                     )
                 }
@@ -4746,7 +4701,7 @@ Long press: Toggle Shell panel"""
                 withContext(Dispatchers.Main) {
                     progressDialog.dismiss()
                     buildOutput.appendLine(
-                        if (ko) "> 설치/실행 오류: ${e.message}" else "> Install/run error: ${e.message}",
+                        "> Install/run error: ${e.message}",
                         LineLevel.ERROR,
                     )
                 }
@@ -4755,18 +4710,17 @@ Long press: Toggle Shell panel"""
     }
 
     private fun showExeActionsDialog(file: File) {
-        val ko = AppLanguage.isKorean(this)
         AlertDialog.Builder(this)
             .setTitle(file.name)
             .setMessage("${formatFileSize(file.length())} \u00B7 Windows .exe")
             .setItems(
                 arrayOf(
-                    if (ko) "box64로 빌드 & 실행" else "Build & Run (box64)",
-                    if (ko) "빌드만 (clang + mingw)" else "Build only (clang + mingw)",
-                    if (ko) "box64로 실행" else "Run with box64",
-                    if (ko) "Wine/Box64 설치 화면" else "Wine/Box64 manager",
-                    if (ko) "경로 복사" else "Copy Path",
-                    if (ko) "체인 테스트 (linker64 → box64)" else "Chain test (linker64 → box64)"
+                    "Build & Run (box64)",
+                    "Build only (clang + mingw)",
+                    "Run with box64",
+                    "Wine/Box64 manager",
+                    "Copy Path",
+                    "Chain test (linker64 → box64)"
                 )
             ) { _, which ->
                 when (which) {
@@ -4871,7 +4825,7 @@ Long press: Toggle Shell panel"""
             } catch (e2: Exception) {
                 ErrorLogDialog.show(
                     this,
-                    if (AppLanguage.isKorean(this)) "설치 실패" else "Install Failed",
+                    "Install Failed",
                     "Install failed: ${e2.message}"
                 )
             }
@@ -6057,8 +6011,8 @@ Long press: Toggle Shell panel"""
         }
         val idleEmpty = Triple(
             "\uD83D\uDD0D",
-            ui("프로젝트 검색"),
-            ui("찾을 문자열을 입력하면 파일 전체에서 찾아줍니다"),
+            ui("Search Project"),
+            ui("Enter text to search across all files"),
         )
         showEmpty(idleEmpty.first, idleEmpty.second, idleEmpty.third)
         resultsHost.addView(emptyContainer)
@@ -6102,8 +6056,8 @@ Long press: Toggle Shell panel"""
                     if (results.isEmpty()) {
                         showEmpty(
                             "\u2753",
-                            ui("결과 없음"),
-                            "\"$q\"과(와) 일치하는 줄을 찾지 못했습니다",
+                            ui("No results"),
+                            "No lines matching \"$q\" were found",
                         )
                     } else {
                         emptyContainer.visibility = View.GONE
@@ -7908,7 +7862,7 @@ Long press: Toggle Shell panel"""
         } catch (e: Exception) {
             ErrorLogDialog.show(
                 this,
-                if (AppLanguage.isKorean(this)) "설치 실패" else "Install Failed",
+                "Install Failed",
                 "Install failed: ${e.message}"
             )
         }
@@ -8692,18 +8646,18 @@ val hasAndroidManifest = File(root, "app/src/main/AndroidManifest.xml").isFile |
     override fun showFileContextMenu(file: File) {
         val ctx = this
         val actions = buildList {
-            add(ctx.getStringIfKorean("열기", "Open"))
-            if (ContextMenuUtils.isTextLike(file)) add(ctx.getStringIfKorean("AI에게 묻기", "Ask AI"))
+            add("Open")
+            if (ContextMenuUtils.isTextLike(file)) add("Ask AI")
             if (file.extension.lowercase() == "xml" && file.absolutePath.contains("/res/layout")) {
-                add(ctx.getStringIfKorean("프리뷰 및 편집", "Preview & Edit"))
+                add("Preview & Edit")
             }
-            add(ctx.getStringIfKorean("이름 바꾸기", "Rename"))
-            add(ctx.getStringIfKorean("복제", "Duplicate"))
-            add(ctx.getStringIfKorean("삭제", "Delete"))
-            add(ctx.getStringIfKorean("경로 복사", "Copy Path"))
-            add(ctx.getStringIfKorean("내용 복사", "Copy Content"))
+            add("Rename")
+            add("Duplicate")
+            add("Delete")
+            add("Copy Path")
+            add("Copy Content")
             if (file.extension.equals("exe", true)) {
-                add(ctx.getStringIfKorean("box64 빌드 & 실행", "Build & Run (box64)"))
+                add("Build & Run (box64)")
             }
         }
         AlertDialog.Builder(this)
@@ -8711,15 +8665,15 @@ val hasAndroidManifest = File(root, "app/src/main/AndroidManifest.xml").isFile |
             .setItems(actions.toTypedArray()) { _, which ->
                 val action = actions[which]
                 when (action) {
-                    ctx.getStringIfKorean("열기", "Open") -> openFile(file)
-                    ctx.getStringIfKorean("AI에게 묻기", "Ask AI") -> askAiAboutFile(file)
-                    ctx.getStringIfKorean("프리뷰 및 편집", "Preview & Edit") -> LayoutPreviewActivity.start(this, file)
-                    ctx.getStringIfKorean("이름 바꾸기", "Rename") -> renameFile(file)
-                    ctx.getStringIfKorean("복제", "Duplicate") -> duplicateFile(file)
-                    ctx.getStringIfKorean("삭제", "Delete") -> deleteFile(file)
-                    ctx.getStringIfKorean("경로 복사", "Copy Path") -> copyPathToClipboard(file)
-                    ctx.getStringIfKorean("내용 복사", "Copy Content") -> copyContentToClipboard(file)
-                    ctx.getStringIfKorean("box64 빌드 & 실행", "Build & Run (box64)") -> buildAndRunExe(file)
+                    "Open" -> openFile(file)
+                    "Ask AI" -> askAiAboutFile(file)
+                    "Preview & Edit" -> LayoutPreviewActivity.start(this, file)
+                    "Rename" -> renameFile(file)
+                    "Duplicate" -> duplicateFile(file)
+                    "Delete" -> deleteFile(file)
+                    "Copy Path" -> copyPathToClipboard(file)
+                    "Copy Content" -> copyContentToClipboard(file)
+                    "Build & Run (box64)" -> buildAndRunExe(file)
                 }
             }
             .show()
@@ -8812,7 +8766,7 @@ val hasAndroidManifest = File(root, "app/src/main/AndroidManifest.xml").isFile |
     private fun buildAndRunExe(file: File) {
         val intent = Intent(this, ToolsActivity::class.java)
         startActivity(intent)
-        Toast.makeText(this, getStringIfKorean("box64 도구로 실행합니다", "Running with box64 tools"), Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Running with box64 tools", Toast.LENGTH_SHORT).show()
     }
 
     // MobileStudio comment
@@ -8841,8 +8795,8 @@ val hasAndroidManifest = File(root, "app/src/main/AndroidManifest.xml").isFile |
         val problemsEmpty = StudioUi.emptyState(
             this,
             glyph = "\u2705",
-            title = ui("문제 없음"),
-            hint = ui("빌드와 정적 분석의 진단이 여기에 표시됩니다"),
+            title = ui("No issues"),
+            hint = ui("Build and static analysis diagnostics appear here"),
         )
         problemsParent?.addView(
             problemsEmpty,
@@ -9153,7 +9107,7 @@ val hasAndroidManifest = File(root, "app/src/main/AndroidManifest.xml").isFile |
     }
 
     // =====================================================================
-    // Split layout preview (에디터 미리보기 버튼)
+    // Split layout preview (editor preview button)
     // =====================================================================
 
     /** Device presets for the split preview (name, width px, height px). */
@@ -9174,7 +9128,7 @@ val hasAndroidManifest = File(root, "app/src/main/AndroidManifest.xml").isFile |
             return
         }
         if (!currentFile.isPreviewableLayout()) {
-            showToast(AppLanguage.literal(this, "XML 레이아웃 파일만 미리볼 수 있습니다"))
+            showToast(AppLanguage.literal(this, "Only XML layout files can be previewed"))
             return
         }
         pane.visibility = View.VISIBLE
@@ -9207,7 +9161,7 @@ val hasAndroidManifest = File(root, "app/src/main/AndroidManifest.xml").isFile |
         val image = findViewById<ImageView>(R.id.preview_image) ?: return
         val renderToken = file.absolutePath
         message.visibility = View.VISIBLE
-        message.text = AppLanguage.literal(this, "미리보기 렌더링 중…")
+        message.text = AppLanguage.literal(this, "Rendering preview…")
         image.setImageDrawable(null)
         scope.launch {
             val engine = previewEngine ?: LayoutLibPreviewEngine(this@MainActivity).also { previewEngine = it }
@@ -9229,7 +9183,7 @@ val hasAndroidManifest = File(root, "app/src/main/AndroidManifest.xml").isFile |
             }
             image.setImageDrawable(null)
             message.visibility = View.VISIBLE
-            message.text = (result?.message ?: AppLanguage.literal(this@MainActivity, "미리보기를 생성하지 못했습니다")) +
+            message.text = (result?.message ?: AppLanguage.literal(this@MainActivity, "Couldn't generate a preview")) +
                 (result?.detail?.takeIf { it.isNotBlank() }?.let { "\n\n$it" } ?: "")
         }
     }
@@ -10490,7 +10444,6 @@ if (name == "logcat") {
 
         val checkedItem = versions.indexOfFirst { v -> v == defaultVersion }.coerceAtLeast(0)
 
-        val isKo = AppLanguage.isKorean(this)
         val listener = android.content.DialogInterface.OnClickListener { d, _ ->
             val dialog = d as? AlertDialog
             val idx = dialog?.listView?.checkedItemPosition?.takeIf { it >= 0 } ?: checkedItem
@@ -10504,18 +10457,17 @@ if (name == "logcat") {
             }
         }
         AlertDialog.Builder(this)
-            .setTitle(if (isKo) "Android NDK 설치" else "Install Android NDK")
-            .setMessage(if (isKo) "이 프로젝트의 C/C++ 컴파일에는 Android NDK가 필요합니다.\nNDK 버전을 선택하세요 (arm64 = GitHub 직접 다운로드, 그 외 = Google SDK 저장소)" else "This project requires the Android NDK for native C/C++ compilation.\nSelect NDK version (arm64 = GitHub download, others = Google SDK repository):")
+            .setTitle("Install Android NDK")
+            .setMessage("This project requires the Android NDK for native C/C++ compilation.\nSelect NDK version (arm64 = GitHub download, others = Google SDK repository):")
             .setSingleChoiceItems(versions, checkedItem, null)
-            .setPositiveButton(if (isKo) "설치" else "Install", listener)
+            .setPositiveButton("Install", listener)
             .setNegativeButton("Cancel", null as android.content.DialogInterface.OnClickListener?)
             .show()
     }
 
     private fun installArm64NdkFromGithub(version: String, retry: () -> Unit) {
-        val isKo = AppLanguage.isKorean(this)
         val progress = AlertDialog.Builder(this)
-            .setTitle(if (isKo) "NDK $version 설치 중" else "Installing NDK $version")
+            .setTitle("Installing NDK $version")
             .setMessage("Preparing...")
             .setCancelable(false)
             .create()
@@ -10558,49 +10510,34 @@ if (name == "logcat") {
         val currentVer = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
         }.getOrDefault("?")
-        val isKo = AppLanguage.isKorean(this)
         val message = buildString {
-            if (isKo) {
-                appendLine("\uc0c8 \ubc84\uc804 ${info.latestTag} \uc0ac\uc6a9 \uac00\ub2a5!\n")
-                appendLine("\ud604\uc7ac \ubc84\uc804: $currentVer")
-                appendLine("\ucd5c\uc804: ${info.latestTag}")
-                if (info.apkSize > 0) {
-                    appendLine("\ud06c\uae30: ${info.apkSize / (1024 * 1024)} MB")
-                }
-                if (info.releaseNotes.isNotBlank()) {
-                    appendLine("\n--- \ubcc0\uacbd \uc0ac\ud56d ---")
-                    append(info.releaseNotes.take(500))
-                }
-            } else {
-                appendLine("New version ${info.latestTag} available!\n")
-                appendLine("Current: $currentVer")
-                appendLine("Latest: ${info.latestTag}")
-                if (info.apkSize > 0) {
-                    appendLine("Size: ${info.apkSize / (1024 * 1024)} MB")
-                }
-                if (info.releaseNotes.isNotBlank()) {
-                    appendLine("\n--- Release Notes ---")
-                    append(info.releaseNotes.take(500))
-                }
+            appendLine("New version ${info.latestTag} available!\n")
+            appendLine("Current: $currentVer")
+            appendLine("Latest: ${info.latestTag}")
+            if (info.apkSize > 0) {
+                appendLine("Size: ${info.apkSize / (1024 * 1024)} MB")
+            }
+            if (info.releaseNotes.isNotBlank()) {
+                appendLine("\n--- Release Notes ---")
+                append(info.releaseNotes.take(500))
             }
         }
 
 AlertDialog.Builder(this)
-            .setTitle(if (isKo) "업데이트" else "Update Available")
+            .setTitle("Update Available")
             .setMessage(message)
-            .setPositiveButton(if (isKo) "업데이트" else "Update Now") { _, _ ->
+            .setPositiveButton("Update Now") { _, _ ->
                 downloadAndInstallUpdate(info)
             }
-            .setNegativeButton(if (isKo) "나중에" else "Later") { d, _ -> d.dismiss() }
+            .setNegativeButton("Later") { d, _ -> d.dismiss() }
             .setCancelable(false)
             .show()
     }
 
     private fun downloadAndInstallUpdate(info: AppUpdateManager.UpdateInfo) {
-        val isKo = AppLanguage.isKorean(this)
         val progress = AlertDialog.Builder(this)
             .setTitle("Downloading ${info.latestTag}")
-            .setMessage(if (isKo) "\ub2e4\uc6b4\ub85c\ub4dc \uc911.." else "Downloading...")
+            .setMessage("Downloading...")
             .setCancelable(false)
             .show()
 
@@ -10626,10 +10563,9 @@ AlertDialog.Builder(this)
     }
 
     private fun installNdkAndRetry(toolchain: ToolchainManager, sdkVersion: String, ndkVersion: String, retry: () -> Unit) {
-        val isKo = AppLanguage.isKorean(this)
         val progress = AlertDialog.Builder(this)
             .setTitle("Installing NDK $ndkVersion")
-            .setMessage(if (isKo) "\uc900\ube44\uc911.." else "Preparing...")
+            .setMessage("Preparing...")
             .setCancelable(false)
             .create()
         progress.show()
@@ -10642,7 +10578,7 @@ AlertDialog.Builder(this)
                 sdkDir.mkdirs()
                 val ndkDir = File(sdkDir, "ndk/$ndkVersion")
                 if (ndkDir.exists()) {
-                    runOnUiThread { progress.setMessage(if (isKo) "NDK가 이미 설치되어 있습니다. 활성화 중..." else "NDK already installed, activating...") }
+                    runOnUiThread { progress.setMessage("NDK already installed, activating...") }
                 } else {
                     val repositoryXml = URL("https://dl.google.com/android/repository/repository2-1.xml")
                         .openConnection().let { conn ->
@@ -10651,16 +10587,16 @@ AlertDialog.Builder(this)
                         }
                     val packagePath = "ndk;$ndkVersion"
                     val url = resolveNdkUrl(repositoryXml, packagePath)
-                    runOnUiThread { progress.setMessage(if (isKo) "NDK $ndkVersion 다운로드 중..." else "Downloading NDK $ndkVersion...") }
+                    runOnUiThread { progress.setMessage("Downloading NDK $ndkVersion...") }
                     val zip = File(cacheDir, "ndk-$ndkVersion.zip")
                     val temp = File(cacheDir, "ndk-extract-$ndkVersion").apply { deleteRecursively(); mkdirs() }
                     try {
-                        downloadFileWithProgress(url, zip, isKo) { msg ->
+                        downloadFileWithProgress(url, zip) { msg ->
                             runOnUiThread { progress.setMessage(msg) }
                         }
-                        runOnUiThread { progress.setMessage(if (isKo) "NDK 압축 푸는 중..." else "Extracting NDK...") }
+                        runOnUiThread { progress.setMessage("Extracting NDK...") }
                         extractZipSimple(zip, temp) { name ->
-                            runOnUiThread { progress.setMessage(if (isKo) "압축 푸는 중: $name" else "Extracting: $name") }
+                            runOnUiThread { progress.setMessage("Extracting: $name") }
                         }
                         val source = locateNdkRoot(temp)
                         if (source != null) {
@@ -10706,7 +10642,7 @@ AlertDialog.Builder(this)
         return "https://dl.google.com/android/repository/$url"
     }
 
-    private fun downloadFileWithProgress(url: String, dest: File, isKorean: Boolean = false, onProgress: (String) -> Unit) {
+    private fun downloadFileWithProgress(url: String, dest: File, onProgress: (String) -> Unit) {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 30000; conn.readTimeout = 120000
         conn.instanceFollowRedirects = true
@@ -10727,7 +10663,7 @@ AlertDialog.Builder(this)
                     if (now - lastEmit > 1000) {
                         lastEmit = now
                         val pct = if (total > 0) (done * 100 / total).coerceIn(0, 100) else -1
-                        val prefix = if (isKorean) "NDK \ub2e4\uc6b4\ub85c\ub4dc \uc911.. " else "Downloading NDK... "
+                        val prefix = "Downloading NDK... "
                         onProgress(if (pct >= 0) "$prefix$pct% (${formatFileSize(done)} / ${formatFileSize(total)})"
                             else "$prefix${formatFileSize(done)}")
                     }

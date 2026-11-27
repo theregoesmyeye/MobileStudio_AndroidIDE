@@ -67,7 +67,7 @@ object JsonValidator {
             val (line, col) = offsetToLineColumn(text, e.offset)
             JsonValidationResult(
                 false,
-                listOf(JsonIssue(line, col, e.message ?: "JSON 파싱 오류", JsonIssueSeverity.ERROR, snippetAt(text, e.offset), e.offset)),
+                listOf(JsonIssue(line, col, e.message ?: "JSON parse error", JsonIssueSeverity.ERROR, snippetAt(text, e.offset), e.offset)),
                 text,
             )
         }

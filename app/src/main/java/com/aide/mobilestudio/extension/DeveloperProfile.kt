@@ -33,15 +33,15 @@ object DeveloperProfile {
 
     /** Validates the developer name per the public rules. */
     fun validateName(name: String): String? = when {
-        name.isBlank() -> "개발자 이름을 입력하세요"
-        name.length > 20 -> "개발자 이름은 20자 이내여야 합니다"
-        !NAME_REGEX.matches(name) -> "영어, 숫자 및 ( ) _ . 특수문자만 가능합니다"
+        name.isBlank() -> "Enter your developer name"
+        name.length > 20 -> "Developer name must be 20 characters or less"
+        !NAME_REGEX.matches(name) -> "Only English letters, numbers, and ( ) _ . special characters are allowed"
         else -> null
     }
 
     fun validateEmail(email: String): String? = when {
-        email.isBlank() -> "이메일을 입력하세요"
-        !EMAIL_REGEX.matches(email) -> "올바른 이메일 형식이 아닙니다"
+        email.isBlank() -> "Enter your email"
+        !EMAIL_REGEX.matches(email) -> "Not a valid email format"
         else -> null
     }
 
@@ -51,7 +51,7 @@ object DeveloperProfile {
             "MobileStudio", "mobilestudio", "admin", "admin.", "root", "system",
             "google", "google.", "android", "official", "official."
         )
-        if (name in official) { onResult(true, "사용할 수 없는 이름입니다"); return }
+        if (name in official) { onResult(true, "This name is not available"); return }
         // Server-side duplicate check (best effort; offline falls back to local-only)
         try {
             val url = URL("https://raw.githubusercontent.com/MobileStudio-AndroidIDE/MobileStudio-Extensions/main/developers.json")
@@ -62,7 +62,7 @@ object DeveloperProfile {
                 val text = conn.inputStream.bufferedReader().readText()
                 val taken = text.lowercase().contains("\"${name.lowercase()}\"")
                 conn.disconnect()
-                onResult(taken, if (taken) "이미 사용 중인 개발자 이름입니다" else null)
+                onResult(taken, if (taken) "That developer name is already in use" else null)
                 return
             }
             conn.disconnect()
@@ -86,7 +86,7 @@ object DeveloperProfile {
 
         isNameTaken(name) { taken, reason ->
             if (taken) {
-                onDone(false, reason ?: "이미 사용 중인 개발자 이름입니다")
+                onDone(false, reason ?: "That developer name is already in use")
                 return@isNameTaken
             }
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -99,7 +99,7 @@ object DeveloperProfile {
                 .putString(KEY_EMAIL, email)
                 .putBoolean(KEY_VERIFIED, verified)
                 .apply()
-            onDone(true, if (verified) "개발자 등록 완료 ($name)" else "등록됨 — 이메일 인증 대기 중")
+            onDone(true, if (verified) "Developer registration complete ($name)" else "Registered — waiting for email verification")
         }
     }
 

@@ -125,11 +125,11 @@ class SupabaseCommunityClient(private val context: Context) {
         return when {
             code in 300..399 && location.isNotBlank() -> null
             body.contains("unsupported_provider", ignoreCase = true) ->
-                    "Supabase Auth에서 Google Provider가 꺼져 있습니다.\n\nSupabase Dashboard > Authentication > Providers > Google을 Enable한 후 다시 로그인하세요."
+                    "The Google provider is disabled in Supabase Auth.\n\nEnable Google under Supabase Dashboard > Authentication > Providers, then sign in again."
             body.contains("validation_failed", ignoreCase = true) ->
-                    "Supabase Google 로그인 설정이 완료되지 않았나요?\n\nGoogle Provider 설정에서 Redirect URL($OAUTH_REDIRECT_URI) 등록을 확인하세요."
+                    "Is your Supabase Google sign-in setup incomplete?\n\nCheck that the redirect URL ($OAUTH_REDIRECT_URI) is registered in the Google provider settings."
             code in 200..399 -> null
-                else -> "Google 로그인 준비실패 ($code): ${body.ifBlank { location }.take(240)}"
+                else -> "Google sign-in setup failed ($code): ${body.ifBlank { location }.take(240)}"
         }
     }
 
@@ -140,7 +140,7 @@ class SupabaseCommunityClient(private val context: Context) {
         params["error"]?.let { error(it) }
         val token = params["access_token"].orEmpty()
         require(token.isNotBlank()) {
-                    "Google 로그인 토큰을 받지 못했나요? Supabase Auth redirect URL에 $OAUTH_REDIRECT_URI 추가를 확인하세요."
+                    "Didn't receive a Google sign-in token? Check that $OAUTH_REDIRECT_URI is added to the Supabase Auth redirect URL."
         }
         val claims = jwtPayload(token)
         prefs.edit()
@@ -281,7 +281,7 @@ class SupabaseCommunityClient(private val context: Context) {
 
     fun sendMessage(roomId: String, body: String, attachments: List<CommunityAttachment>) {
         requireSignedIn()
-        require(body.length <= MAX_MESSAGE_CHARS) { "1000자 이하로 입력해주세요." }
+        require(body.length <= MAX_MESSAGE_CHARS) { "Please enter 1000 characters or fewer." }
         require(attachments.size <= MAX_ATTACHMENTS) { "Too many attachments. Max $MAX_ATTACHMENTS files." }
         val attachmentsJson = JSONArray()
         attachments.forEach {
@@ -350,7 +350,7 @@ class SupabaseCommunityClient(private val context: Context) {
 
     fun createPoll(roomId: String, question: String, options: List<String>, durationMinutes: Int) {
         requireSignedIn()
-        require(options.size in 2..5) { "태그는 공백 포함 2~5개까지 가능합니다." }
+        require(options.size in 2..5) { "Tags can include spaces; 2–5 tags allowed." }
         val payload = JSONObject().apply {
             put("room_id", roomId)
             put("creator_id", userId)
@@ -623,7 +623,7 @@ class SupabaseCommunityClient(private val context: Context) {
     }
 
     private fun requireSignedIn() {
-        require(signedIn) { "Google 로그인이 필요합니다." }
+        require(signedIn) { "Google sign-in required." }
     }
 
     private fun jwtRole(key: String): String? = jwtPayload(key).optString("role", null)
@@ -741,7 +741,7 @@ class SupabaseCommunityClient(private val context: Context) {
             );
 
             insert into public.community_rooms (id, name, description, owner_id)
-        values ('00000000-0000-0000-0000-000000000001', '안내 팔팔채팅', 'MobileStudio 안내 커뮤니티', null)
+        values ('00000000-0000-0000-0000-000000000001', 'Info 88 Chat', 'MobileStudio info community', null)
             on conflict (id) do nothing;
 
             create table if not exists public.community_room_members (

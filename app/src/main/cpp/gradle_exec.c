@@ -1,23 +1,23 @@
 /*
  * gradle_exec.c
- * ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�
- * libgradle_exec.so ??noexec/SELinux ?�약 ?�이 java ?�로?�스�??�행?�는 JNI ?�이브러�?
+ * ----------------------------------------------------------------------
+ * libgradle_exec.so: a JNI library that runs a java process under noexec/SELinux restrictions
  *
- * ?�행 ?�략 (?�선?�위 ??:
- *   1. 직접 execve()          ??Termux java / 권한???�린 기기
- *   2. memfd_create + fexecve ??noexec ?�티???�전 ?�회 (Android 3.17+ 커널)
- *   3. codeCacheDir 복사      ??????방법 모두 ?�패 ??최후 ?�단
+ * Execution strategies (in priority order):
+ *   1. Direct execve()          - Termux java / devices with relaxed permissions
+ *   2. memfd_create + fexecve  - bypasses noexec mounts entirely (Android 3.17+ kernel)
+ *   3. codeCacheDir copy       - last resort when all other methods fail
  *
- * JNI ?�터?�이??
- *   nativeStart(javaBin, codeCacheDir, args[], envp[], cwd) ??handle (jlong)
- *   nativeReadLine(handle) ??String | null (EOF)
- *   nativeWait(handle)     ??exit code
+ * JNI interface:
+ *   nativeStart(javaBin, codeCacheDir, args[], envp[], cwd) -> handle (jlong)
+ *   nativeReadLine(handle) -> String | null (EOF)
+ *   nativeWait(handle)     -> exit code
  *   nativeKill(handle)
  *   nativeFree(handle)
  *
- * 빌드:
- *   CMakeLists.txt ??add_library(gradle_exec SHARED gradle_exec.c) 추�?.
- * ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�
+ * Build:
+ *   Add add_library(gradle_exec SHARED gradle_exec.c) to CMakeLists.txt.
+ * ----------------------------------------------------------------------
  */
 
 #define _GNU_SOURCE
@@ -50,25 +50,25 @@
 #define M_BIONIC_SET_HEAP_TAGGING_LEVEL 10000
 #endif
 
-/* ?�?� 로그 매크�??�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
+/* Common log macros */
 #define TAG   "GradleExec_C"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO,  TAG, __VA_ARGS__)
 #define LOGW(...) __android_log_print(ANDROID_LOG_WARN,  TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
 #define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, TAG, __VA_ARGS__)
 
-/* ?�?� ?�들 구조�??�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
+/* ExecHandle struct */
 typedef struct {
-    pid_t  pid;           /* ?�식 ?�로?�스 PID                           */
-    int    pipe_read;     /* stdout+stderr ?�이???�기 ??               */
-    int    java_memfd;    /* memfd ?�략 ?�용 ???�일 ?�스?�립??(-1=미사?? */
-    char   line_buf[8192];/* readline 버퍼                               */
-    int    buf_pos;       /* 버퍼 ???�재 ?�기 ?�치                      */
-    int    buf_len;       /* 버퍼???�효??바이????                    */
-    int    eof;           /* ?�이??EOF ?�달 ?��?                        */
+    pid_t  pid;           /* Child process PID                            */
+    int    pipe_read;     /* stdout+stderr pipe read end                */
+    int    java_memfd;    /* memfd strategy file descriptor (-1 = unused) */
+    char   line_buf[8192];/* readline buffer                            */
+    int    buf_pos;       /* Current read position in the buffer        */
+    int    buf_len;       /* Number of valid bytes in the buffer        */
+    int    eof;           /* Whether pipe EOF has been reached          */
 } ExecHandle;
 
-/* ?�?� ?�방 ?�언 ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
+/* Forward declarations */
 static int  load_file_to_memfd(const char *path);
 static int  try_direct_execve (const char *java_bin,
                                char *const argv[], char *const envp[],
@@ -117,9 +117,9 @@ static void append_error_trace(const char *label) {
     strncat(g_error_trace, g_last_error, sizeof(g_error_trace) - strlen(g_error_trace) - 1);
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   memfd_create ?�퍼 (bionic ???�는 경우 syscall 직접 ?�출)
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   memfd_create wrapper (call the syscall directly when bionic lacks it)
+   ---------------------------------------------------------------------- */
 #ifndef MFD_CLOEXEC
 #define MFD_CLOEXEC      0x0001U
 #define MFD_ALLOW_SEALING 0x0002U
@@ -139,7 +139,7 @@ static int sys_memfd_create(const char *name, unsigned int flags) {
 #if defined(__NR_memfd_create)
     return (int)syscall(__NR_memfd_create, name, flags);
 #else
-    /* aarch64 ?� ??�� __NR_memfd_create 존재 (279) */
+    /* __NR_memfd_create exists on aarch64 too (279) */
     return (int)syscall(279, name, flags);
 #endif
 }
@@ -154,10 +154,10 @@ static int create_executable_memfd(const char *name, unsigned int flags) {
     return fd;
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   ?�일??memfd ??복사?�고 sealed fd 반환 (-1 = ?�패)
-   memfd ??커널 ?�브?�트?�서 ?�떤 ?�티?�의 noexec ?�약??받�? ?�음.
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   Copy a file into a memfd and return the sealed fd (-1 = failure)
+   A memfd is not subject to any mount's noexec restriction in the kernel subsystem.
+   ---------------------------------------------------------------------- */
 static int load_file_to_memfd(const char *path) {
     int src = open(path, O_RDONLY | O_CLOEXEC);
     if (src < 0) {
@@ -166,7 +166,7 @@ static int load_file_to_memfd(const char *path) {
         return -1;
     }
 
-    /* memfd ?�성 */
+    /* Create the memfd */
     int mfd = create_executable_memfd("java_exec", MFD_CLOEXEC | MFD_ALLOW_SEALING);
     if (mfd < 0) {
         LOGE("memfd_create failed: %s (errno=%d)", strerror(errno), errno);
@@ -175,14 +175,14 @@ static int load_file_to_memfd(const char *path) {
         return -1;
     }
 
-    /* ?�일 ?�기 ?�인 */
+    /* Check the file size */
     struct stat st;
     if (fstat(src, &st) == 0 && st.st_size > 0) {
-        /* 미리 ?�기 ?�당 (fallocate ?�으�?무시) */
+        /* Preallocate space in advance (ignore fallocate failure) */
         ftruncate(mfd, st.st_size);
     }
 
-    /* ?�일 복사 */
+    /* Copy the file */
     char buf[65536];
     ssize_t n;
     off_t total = 0;
@@ -201,22 +201,22 @@ static int load_file_to_memfd(const char *path) {
     close(src);
     LOGD("load_file_to_memfd: %s ??memfd(%d) %lld bytes", path, mfd, (long long)total);
 
-    /* ?�링: 커널??execute 권한?????�게 ?�용 */
+    /* Seal it so the kernel allows execute permission */
     fcntl(mfd, F_ADD_SEALS, F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_WRITE | F_SEAL_SEAL);
 
-    /* ?�행 ?�치 처음?�로 복�? */
+    /* Rewind the read position to the start */
     lseek(mfd, 0, SEEK_SET);
     return mfd;
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   fork + (execve ?�는 fexecve) 공통 ?�수
-   exec_fd >= 0 ?�면 fexecve(exec_fd), ?�니�?execve(exec_path) ?�용.
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   fork + (execve or fexecve) common function
+   If exec_fd >= 0, use fexecve(exec_fd); otherwise use execve(exec_path).
+   ---------------------------------------------------------------------- */
 static int do_fork_exec(int exec_fd, const char *exec_path,
                         char *const argv[], char *const envp[],
                         const char *cwd, pid_t *out_pid, int *out_pipe) {
-    /* stdout/stderr ?�이??*/
+    /* stdout/stderr pipe */
     int pipefd[2];
     if (pipe2(pipefd, O_CLOEXEC) < 0) {
         LOGE("pipe2 failed: %s", strerror(errno));
@@ -224,9 +224,9 @@ static int do_fork_exec(int exec_fd, const char *exec_path,
         return -1;
     }
 
-    /* exec ?�공 ?��? ?�기???�이??
-     * exec ?�공 ??CLOEXEC �??�동 ?�힘 ??부모�? EOF ?�신 ???�공 ?�정.
-     * exec ?�패 ???�식??errno �??�서 보냄 ??부모�? ?�음 ???�패 ?�정. */
+    /* Sync pipe for reporting exec success/failure */
+     * On exec success, CLOEXEC closes it automatically, so the parent receives EOF and knows it succeeded.
+     * On exec failure, the child sends errno through it, so the parent knows it failed. */
     int syncfd[2];
     if (pipe2(syncfd, O_CLOEXEC) < 0) {
         LOGE("pipe2(sync) failed: %s", strerror(errno));
@@ -245,7 +245,7 @@ static int do_fork_exec(int exec_fd, const char *exec_path,
     }
 
     if (pid == 0) {
-        /* ?�?� ?�식 ?�로?�스 ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
+        /* ---------------- */
         close(syncfd[0]);
 
         close(pipefd[0]);
@@ -263,7 +263,7 @@ static int do_fork_exec(int exec_fd, const char *exec_path,
             execve(exec_path, argv, envp);
         }
 
-        /* exec ?�패: errno �?sync pipe ???�고 종료 */
+        /* On exec failure: write errno to the sync pipe and exit */
         int err = errno;
         write(syncfd[1], &err, sizeof(err));
         close(syncfd[1]);
@@ -277,19 +277,19 @@ static int do_fork_exec(int exec_fd, const char *exec_path,
         _exit(127);
     }
 
-    /* ?�?� 부�??�로?�스 ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
-    close(syncfd[1]); /* ?�기 ???�기 */
+    /* ---------------- */
+    close(syncfd[1]); /* Close the write end */
     close(pipefd[1]);
 
-    /* sync pipe ?�서 ?�기:
-     *   EOF (n==0) ??exec ?�공 (CLOEXEC �??�동 ?�힘)
-     *   n==4       ??exec ?�패, errno ?�신 */
+    /* Wait on the sync pipe:
+     *   EOF (n==0) means exec succeeded (CLOEXEC closed it automatically)
+     *   n==4 means exec failed; errno was received */
     int child_errno = 0;
     ssize_t n = read(syncfd[0], &child_errno, sizeof(child_errno));
     close(syncfd[0]);
 
     if (n != 0) {
-        /* exec ?�패 ???�식 ?�거 ???�패 반환 */
+        /* On exec failure, reap the child and return failure */
         int status;
         waitpid(pid, &status, 0);
         LOGE("do_fork_exec: exec failed errno=%d (%s), path=%s",
@@ -310,13 +310,13 @@ static int do_fork_exec(int exec_fd, const char *exec_path,
     return 0;
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   ?�략 1: 직접 execve ??Termux java ?�는 권한???�린 경로
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   Strategy 1: direct execve - Termux java or a path with relaxed permissions
+   ---------------------------------------------------------------------- */
 static int try_direct_execve(const char *java_bin,
                              char *const argv[], char *const envp[],
                              const char *cwd, pid_t *out_pid, int *out_pipe) {
-    /* ?�행 가???��? 빠른 ?�인 (access() ??DAC �??�인, SELinux ?�외) */
+    /* Quick executability check first (access() only checks DAC bits, not SELinux) */
     if (access(java_bin, X_OK) != 0) {
         LOGW("try_direct_execve: no X_OK on %s: %s", java_bin, strerror(errno));
         set_last_errorf("direct exec no X_OK: %s (errno=%d)", strerror(errno), errno);
@@ -326,12 +326,12 @@ static int try_direct_execve(const char *java_bin,
     return do_fork_exec(-1, java_bin, argv, envp, cwd, out_pid, out_pipe);
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   ?�략 2: memfd_create + fexecve
-   java 바이?�리�?커널 메모�?memfd)??복사 ??fexecve.
-   memfd ???�떤 ?�티?�의 noexec ?�약??받�? ?�음.
-   SELinux: untrusted_app ??memfd(tmpfs) execute ???�용??
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   Strategy 2: memfd_create + fexecve
+   Copy the java binary into kernel memory (memfd) and fexecve it.
+   A memfd is not subject to any mount's noexec restriction.
+   SELinux: is memfd (tmpfs) execute allowed for untrusted_app?
+   ---------------------------------------------------------------------- */
 static int try_memfd_fexecve(const char *java_bin,
                              char *const argv[], char *const envp[],
                              const char *cwd, pid_t *out_pid, int *out_pipe,
@@ -342,7 +342,7 @@ static int try_memfd_fexecve(const char *java_bin,
 
     int ret = do_fork_exec(mfd, NULL, argv, envp, cwd, out_pid, out_pipe);
     if (ret == 0) {
-        *out_memfd = mfd; /* 부모에???�들 ?�멸 ???�아????*/
+        *out_memfd = mfd; /* Hand the fd to the parent so it stays open */
     } else {
         close(mfd);
         *out_memfd = -1;
@@ -350,26 +350,26 @@ static int try_memfd_fexecve(const char *java_bin,
     return ret;
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   ?�략 3: codeCacheDir ??java 복사 ??execve
-   code_cache ??Android SELinux ?�서 execute ?�용 (ART JIT 캐시 ?�도).
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   Strategy 3: copy java into codeCacheDir and execve it
+   code_cache is executable under Android SELinux (ART JIT cache path).
+   ---------------------------------------------------------------------- */
 static int try_codecache_exec(const char *java_bin,
                               const char *code_cache_dir,
                               char *const argv[], char **envp,
                               const char *cwd, pid_t *out_pid, int *out_pipe) {
     if (!code_cache_dir || !code_cache_dir[0]) return -1;
 
-    /* codeCacheDir/jdk_exec/ ?�렉?�리 ?�성 */
+    /* Create the codeCacheDir/jdk_exec/ directory */
     char exec_dir[1024];
     snprintf(exec_dir, sizeof(exec_dir), "%s/jdk_exec", code_cache_dir);
     mkdir(exec_dir, 0755);
 
-    /* java 복사 */
+    /* Copy java */
     char dest[1024];
     snprintf(dest, sizeof(dest), "%s/java", exec_dir);
 
-    /* ?��? ?�고 최신?�면 ?�사??*/
+    /* Skip the copy if the destination already exists and is up to date */
     struct stat src_st, dst_st;
     int need_copy = 1;
     if (stat(dest, &dst_st) == 0 && stat(java_bin, &src_st) == 0) {
@@ -395,16 +395,16 @@ static int try_codecache_exec(const char *java_bin,
         chmod(dest, 0755);
     }
 
-    /* argv[0] �???경로�?교체 */
-    /* argv ??변경하지 ?�고, ?�??exec_path �?바꿔???�행 */
+    /* Replace argv[0] with the new path */
+    /* Do not change argv; just change exec_path and run */
     LOGI("try_codecache_exec: execve(%s)", dest);
     return do_fork_exec(-1, dest, argv, (char *const *)envp, cwd, out_pid, out_pipe);
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   ?�이?�에????�??�기 (개행 ?�함, null 종료)
-   EOF �?NULL 반환.
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   Read one line from the pipe (including the newline, null-terminated)
+   Returns NULL on EOF.
+   ---------------------------------------------------------------------- */
 typedef int (*JLI_Launch_t)(
         int argc,
         char **argv,
@@ -890,7 +890,7 @@ static char *readline_from_pipe(ExecHandle *h) {
     static char line[8192];
 
     while (1) {
-        /* 버퍼?�서 개행 찾기 */
+        /* Find the newline in the buffer */
         while (h->buf_pos < h->buf_len) {
             char c = h->line_buf[h->buf_pos++];
             if (out_pos < (int)sizeof(line) - 1) line[out_pos++] = c;
@@ -905,7 +905,7 @@ static char *readline_from_pipe(ExecHandle *h) {
             return NULL;
         }
 
-        /* 버퍼 리필 */
+        /* Refill the buffer */
         h->buf_pos = 0;
         ssize_t n = read(h->pipe_read, h->line_buf, sizeof(h->line_buf));
         if (n <= 0) {
@@ -918,9 +918,9 @@ static char *readline_from_pipe(ExecHandle *h) {
     }
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   jlong ??ExecHandle* 변???�퍼
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   Helper to convert between jlong and ExecHandle*
+   ---------------------------------------------------------------------- */
 static ExecHandle *handle_from_jlong(jlong j) {
     return (ExecHandle *)(uintptr_t)(uint64_t)j;
 }
@@ -943,9 +943,9 @@ static int should_try_jli_launch(const char *java_bin) {
     return strcmp(name, "java") == 0 || strcmp(name, "java.real") == 0;
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   JNI: Java 문자??배열 ??C 문자??배열 변??
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   JNI: convert a Java String array to a C String array
+   ---------------------------------------------------------------------- */
 static char **jarray_to_c(JNIEnv *env, jobjectArray jarr, int *out_len) {
     int len = (int)(*env)->GetArrayLength(env, jarr);
     char **arr = (char **)calloc(len + 1, sizeof(char *));
@@ -966,9 +966,9 @@ static void free_c_array(char **arr, int len) {
     free(arr);
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   JNI ?�수: nativeStart
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   JNI function: nativeStart
+   ---------------------------------------------------------------------- */
 JNIEXPORT jlong JNICALL
 Java_com_aide_mobilestudio_NativeExec_nativeStart(
         JNIEnv *env, jclass clazz,
@@ -1014,7 +1014,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeStart(
         }
     }
 
-    /* ?�들 ?�당 */
+    /* Allocate the handle */
     ExecHandle *h = (ExecHandle *)calloc(1, sizeof(ExecHandle));
     h->pipe_read  = -1;
     h->java_memfd = -1;
@@ -1024,17 +1024,17 @@ Java_com_aide_mobilestudio_NativeExec_nativeStart(
 
     int ret = -1;
 
-    /* ?�?� ?�략 0: nativeLibraryDir/libjava_launcher.so ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�
-     * APK ?�치 ???�스?�이 /data/app/.../lib/arm64/ ??exec 가?�하�?배치.
+    /* Strategy 0: nativeLibraryDir/libjava_launcher.so */
+     * APK install location: the native library in /data/app/.../lib/arm64/ is placed where exec is allowed.
      *
-     * libjava_launcher.so(=java 바이?�리)가 ?�행????링커??
-     *   libjli.so ??libz.so.1
-     *   libjvm.so ??libandroid-shmem.so, libandroid-spawn.so
-     * �?찾아???�다. ???�일?��? nativeLibraryDir ??libz_v1.so,
-     * libshmem.so, libspawn.so �??�함?�어 ?�다.
+     * When libjava_launcher.so (the java binary) runs, the linker must find:
+     *   libjli.so needs libz.so.1
+     *   libjvm.so needs libandroid-shmem.so, libandroid-spawn.so
+     * It must find them. Those files are bundled in nativeLibraryDir as libz_v1.so,
+     * libshmem.so, libspawn.so, and so on.
      *
-     * execve ?????�로?�스??LD_LIBRARY_PATH �?envp ?�서 ?�으므�?
-     * nativeLibraryDir ??LD_LIBRARY_PATH ???�함?�어 ?�어???�다.    */
+     * execve takes the child process's LD_LIBRARY_PATH from envp, so
+     * nativeLibraryDir must be included in LD_LIBRARY_PATH.    */
     char launcher_path[512];
     snprintf(launcher_path, sizeof(launcher_path),
              "%s/libjava_launcher.so", native_lib_dir);
@@ -1047,7 +1047,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeStart(
         argv[0] = orig_argv0;
     }
 
-    /* ?�?� ?�략 1: 직접 execve ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
+    /* Strategy 1: direct execve */
     if (ret != 0 && should_try_jli_launch(java_bin)) {
         LOGI("Strategy 1: fork + JLI_Launch");
         ret = try_jli_launch((char *const *)argv, (char *const *)envp,
@@ -1064,7 +1064,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeStart(
         if (ret != 0) append_error_trace("direct");
     }
 
-    /* ?�?� ?�략 2: memfd + fexecve ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
+    /* Strategy 2: memfd + fexecve */
     if (ret != 0) {
         LOGI("direct failed, trying Strategy 3: memfd + fexecve");
         ret = try_memfd_fexecve(java_bin, (char *const *)argv, (char *const *)envp,
@@ -1072,7 +1072,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeStart(
         if (ret != 0) append_error_trace("memfd");
     }
 
-    /* ?�?� ?�략 3: codeCacheDir 복사 ??execve ?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?�?� */
+    /* Strategy 3: copy to codeCacheDir and execve */
     if (ret != 0) {
         LOGI("memfd failed, trying Strategy 4: codeCacheDir copy");
         ret = try_codecache_exec(java_bin, code_cache_dir,
@@ -1081,7 +1081,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeStart(
         if (ret != 0) append_error_trace("codecache");
     }
 
-    /* ?�리 */
+    /* Cleanup */
     (*env)->ReleaseStringUTFChars(env, java_bin_js, java_bin);
     (*env)->ReleaseStringUTFChars(env, code_cache_dir_js, code_cache_dir);
     (*env)->ReleaseStringUTFChars(env, native_lib_dir_js, native_lib_dir);
@@ -1101,9 +1101,9 @@ Java_com_aide_mobilestudio_NativeExec_nativeStart(
     return jlong_from_handle(h);
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   JNI ?�수: nativeReadLine ???�이?�에????�??�기, EOF �?null
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   JNI function: nativeReadLine - read one line from the pipe; null on EOF
+   ---------------------------------------------------------------------- */
 JNIEXPORT jstring JNICALL
 Java_com_aide_mobilestudio_NativeExec_nativeReadLine(
         JNIEnv *env, jclass clazz, jlong handle) {
@@ -1113,7 +1113,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeReadLine(
     char *line = readline_from_pipe(h);
     if (!line) return NULL;
 
-    /* ?�행 개행 ?�거 */
+    /* Strip the trailing newline */
     int len = (int)strlen(line);
     while (len > 0 && (line[len-1] == '\n' || line[len-1] == '\r')) line[--len] = '\0';
 
@@ -1127,7 +1127,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeReadLineTimeout(
     ExecHandle *h = handle_from_jlong(handle);
     if (!h || h->pipe_read < 0) return NULL;
 
-    /* 버퍼가 비어?�고 EOF가 ?�니�? poll()�?timeout ?�안 ?��?*/
+    /* If the buffer is empty and not at EOF, wait up to timeout with poll() */
     if (!h->eof && h->buf_pos >= h->buf_len && timeout_ms > 0) {
         struct pollfd pfd;
         memset(&pfd, 0, sizeof(pfd));
@@ -1139,7 +1139,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeReadLineTimeout(
         }
         if (pr < 0) {
             if (errno == EINTR) return (*env)->NewStringUTF(env, "");
-            /* ?�러???�기 쪽에??처리?�도�?fallthrough */
+            /* On error, fall through and let the read side handle it */
         }
     }
 
@@ -1183,9 +1183,9 @@ Java_com_aide_mobilestudio_NativeExec_nativeReadChunkTimeout(
     return (*env)->NewStringUTF(env, buf);
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   JNI ?�수: nativeWait ???�로?�스 종료 ?��? 종료 코드 반환
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   JNI function: nativeWait - wait for the process to exit and return its exit code
+   ---------------------------------------------------------------------- */
 JNIEXPORT jint JNICALL
 Java_com_aide_mobilestudio_NativeExec_nativeWait(
         JNIEnv *env, jclass clazz, jlong handle) {
@@ -1203,7 +1203,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeWait(
         return -1;
     }
 
-    h->pid = 0; /* ?��? ?�거??*/
+    h->pid = 0; /* Clear it to prevent reuse */
 
     if (WIFEXITED(status)) {
         int code = WEXITSTATUS(status);
@@ -1218,9 +1218,9 @@ Java_com_aide_mobilestudio_NativeExec_nativeWait(
     return -1;
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   JNI ?�수: nativeKill ???�로?�스 강제 종료
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   JNI function: nativeKill - force-kill the process
+   ---------------------------------------------------------------------- */
 JNIEXPORT void JNICALL
 Java_com_aide_mobilestudio_NativeExec_nativeKill(
         JNIEnv *env, jclass clazz, jlong handle) {
@@ -1228,15 +1228,15 @@ Java_com_aide_mobilestudio_NativeExec_nativeKill(
     if (!h || h->pid <= 0) return;
     LOGI("killing pid=%d", h->pid);
     kill(h->pid, SIGKILL);
-/* 좀�?방�? ??비차???�거 */
+/* Reap the child without blocking (avoid leaving a zombie) */
     int status;
     waitpid(h->pid, &status, WNOHANG);
     h->pid = 0;
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   JNI ?�수: nativeFree ???�들 ?�제 (?�이???�기 + memfd ?�기 + free)
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   JNI function: nativeFree - free the handle (close pipe + memfd + free)
+   ---------------------------------------------------------------------- */
 JNIEXPORT void JNICALL
 Java_com_aide_mobilestudio_NativeExec_nativeFree(
         JNIEnv *env, jclass clazz, jlong handle) {
@@ -1254,10 +1254,10 @@ Java_com_aide_mobilestudio_NativeExec_nativeFree(
     LOGD("handle freed");
 }
 
-/* ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━
-   JNI ?�수: nativeCheckExecStrategy
-   ?�떤 exec ?�략???�용 가?�한지 문자?�로 반환 (?�버�??�도)
-   ?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━?�━ */
+/* ----------------------------------------------------------------------
+   JNI function: nativeCheckExecStrategy
+   Returns as a string which exec strategies are usable (for debugging)
+   ---------------------------------------------------------------------- */
 JNIEXPORT jstring JNICALL
 Java_com_aide_mobilestudio_NativeExec_nativeCheckExecStrategy(
         JNIEnv *env, jclass clazz, jstring java_bin_js) {

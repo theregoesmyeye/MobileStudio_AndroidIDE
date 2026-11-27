@@ -1,81 +1,81 @@
-# MobileStudio Analytics — Firebase Functions 배포 가이드
+# MobileStudio Analytics — Firebase Functions Deployment Guide
 
-## 개요
+## Overview
 
-`mobileStudioAnalyticsDelete` 함수는 Android 앱의 "Delete Analytics Data" 요청을 받아 PostHog에서 해당 사용자의 이벤트를 삭제하는 서버리스 함수입니다.
+The `mobileStudioAnalyticsDelete` function is a serverless function that receives a "Delete Analytics Data" request from the Android app and deletes that user's events in PostHog.
 
-## 필요한 Firebase Secrets
+## Required Firebase Secrets
 
-다음 3개의 비밀을 Firebase 프로젝트에 설정해야 합니다. APK나 소스 코드에 포함되어서는 안 됩니다.
+The following 3 secrets must be set in the Firebase project. They must not be included in the APK or source code.
 
-| Secret | 설명 | 예시 |
+| Secret | Description | Example |
 |--------|------|------|
-| `POSTHOG_PERSONAL_API_KEY` | PostHog 개인 API 키 (scope: person:write) | `phc_xxx...` |
-| `POSTHOG_PROJECT_ID` | PostHog 프로젝트 ID (숫자) | `123456` |
-| `ANALYTICS_SHARED_TOKEN` | 앱 인증용 공유 토큰 | 임의 문자열 |
+| `POSTHOG_PERSONAL_API_KEY` | PostHog personal API key (scope: person:write) | `phc_xxx...` |
+| `POSTHOG_PROJECT_ID` | PostHog project ID (numeric) | `123456` |
+| `ANALYTICS_SHARED_TOKEN` | Shared token for app authentication | Arbitrary string |
 
-## Firestore 컬렉션 (자동 생성)
+## Firestore Collections (Auto-Created)
 
-함수 실행 시 다음 컬렉션이 Firestore에 자동 생성됩니다:
+The following collections are auto-created in Firestore when the function runs:
 
-| 컬렉션 | 용도 | TTL |
+| Collection | Purpose | TTL |
 |--------|------|-----|
-| `analytics_rate_limits` | 사용자별 요청 제한 | 60초 창 |
-| `analytics_idempotency` | 중복 삭제 요청 방지 | 300초 |
+| `analytics_rate_limits` | Per-user request limiting | 60-second window |
+| `analytics_idempotency` | Prevent duplicate delete requests | 300 seconds |
 
-## 배포 명령
+## Deployment Commands
 
 ```bash
 cd /home/limsemin/Projects/MobileStudio/firebase/functions
 
-# 1. 의존성 설치
+# 1. Install dependencies
 npm install
 
-# 2. Firebase 로그인
+# 2. Log in to Firebase
 firebase login
 
-# 3. Secrets 설정 (프로젝트당 1회)
+# 3. Set secrets (once per project)
 firebase functions:config:set \
   posthog.personal_api_key="phc_xxx..." \
   posthog.project_id="123456" \
   analytics.shared_token="your-shared-token"
 
-# 4. 함수 배포
+# 4. Deploy the function
 firebase deploy --only functions:mobileStudioAnalyticsDelete
 ```
 
-## 배포 후 수동 작업
+## Post-Deployment Manual Steps
 
-### 3.1 앱 설정 연결
+### 3.1 Connect App Settings
 
-배포된 Firebase Function URL을 Android 앱의 `mobilestudio_settings` SharedPreferences에 저장해야 합니다.
+The deployed Firebase Function URL must be saved in the Android app's `mobilestudio_settings` SharedPreferences.
 
-앱에서 `Settings → Privacy → Analytics Preferences → Delete Analytics Data`를 사용하려면 다음 prefs 키를 설정해야 합니다:
+To use `Settings → Privacy → Analytics Preferences → Delete Analytics Data` in the app, the following prefs keys must be set:
 
-| Preference Key | 값 | 설정 방법 |
+| Preference Key | Value | How to Set |
 |----------------|-----|-----------|
-| `analytics_delete_url` | `https://<region>-<project-id>.cloudfunctions.net/mobileStudioAnalyticsDelete` | 관리자 콘솔 또는 코드 |
-| `analytics_delete_token` | `<ANALYTICS_SHARED_TOKEN 값>` | 관리자 콘솔 또는 코드 |
+| `analytics_delete_url` | `https://<region>-<project-id>.cloudfunctions.net/mobileStudioAnalyticsDelete` | Admin console or code |
+| `analytics_delete_token` | `<ANALYTICS_SHARED_TOKEN value>` | Admin console or code |
 
-### 3.2 PostHog 프로젝트 설정
+### 3.2 PostHog Project Settings
 
-PostHog Cloud 프로젝트에서 다음을 확인해야 합니다:
+In the PostHog Cloud project, confirm the following:
 
-- 프로젝트 API 키: `phc_oZR4vEy7BhXdRgDsyzQaLm9E3HzGvZSs2wqEZznqsQgC` (Production) 또는 테스트 프로젝트 키
-- 개인 API 키 (Personal API Key): PostHog 계정 설정에서 생성, `person:write` 스코프 필요
-- 프로젝트 ID: PostHog 프로젝트 설정 페이지에서 확인
+- Project API key: `phc_oZR4vEy7BhXdRgDsyzQaLm9E3HzGvZSs2wqEZznqsQgC` (Production) or a test project key
+- Personal API key: Create in PostHog account settings; `person:write` scope required
+- Project ID: Check on the PostHog project settings page
 
-## 보안 고려사항
+## Security Considerations
 
-1. **관리자 키 미포함**: `POSTHOG_PERSONAL_API_KEY`는 Firebase Secret에만 저장되며, Android APK에는 포함되지 않습니다.
-2. **앱 인증**: `ANALYTICS_SHARED_TOKEN`으로 앱 호출을 인증합니다. 이 토큰은 APK에 하드코딩되지 않고, Firebase Secret에 저장됩니다. 앱에서는 prefs에서 읽어 Authorization 헤더에 전달합니다.
-3. **Rate Limiting**: 사용자별 5 요청/60초로 제한 (Firestore 기반, 콜드 스타트 후에도 유지)
-4. **Idempotency**: 동일한 distinctId에 300초 내 중복 요청은 409 Conflict 반환 (Firestore 기반)
-5. **HTTPS 강제**: Android 앱에서 엔드포인트가 `https://`로 시작하는지 검증
-6. **로그 보안**: API 키나 토큰 값을 서버 로그에 기록하지 않음
+1. **No admin key included**: `POSTHOG_PERSONAL_API_KEY` is stored only in the Firebase Secret and is not included in the Android APK.
+2. **App authentication**: App calls are authenticated with `ANALYTICS_SHARED_TOKEN`. This token is not hardcoded in the APK; it is stored in the Firebase Secret. The app reads it from prefs and passes it in the Authorization header.
+3. **Rate Limiting**: Limited to 5 requests per user per 60 seconds (Firestore-based, persists after cold starts)
+4. **Idempotency**: A duplicate request for the same distinctId within 300 seconds returns 409 Conflict (Firestore-based)
+5. **HTTPS enforced**: The Android app verifies that the endpoint starts with `https://`
+6. **Log security**: API key or token values are not written to server logs
 
-## 배포 실패 시 확인 사항
+## If Deployment Fails, Check
 
-- Firebase CLI 버전: `firebase --version` (v12 이상 권장)
-- Firebase 프로젝트 선택: `firebase use --add`
-- Firestore 데이터베이스 활성화 여부 (Firestore가 없는 경우 Rate Limiting/Idempotency 작동 안 함)
+- Firebase CLI version: `firebase --version` (v12 or later recommended)
+- Firebase project selection: `firebase use --add`
+- Whether the Firestore database is enabled (Rate Limiting/Idempotency do not work without Firestore)

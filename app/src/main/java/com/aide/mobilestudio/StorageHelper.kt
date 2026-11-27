@@ -7,23 +7,23 @@ import android.util.Log
 import java.io.File
 
 /**
- * StorageHelper.kt (NDK 강화 + Play Store ?환)
+ * StorageHelper.kt (NDK hardening + Play Store compliance)
  *
- * 변??항:
- *   - ?? ??소 권한 ?전 ?거 (MANAGE_EXTERNAL_STORAGE 불필??
- *   - 모든 ?로?트 ?이?? ???? filesDir ????? *   - NativeBridge ?용: ?스???유 공간 ?인, ?일 복사
- *   - Play Store ?책: ?험 권한 0??용
+ * Changes:
+ *   - Complete removal of scoped-storage permissions (MANAGE_EXTERNAL_STORAGE not needed)
+ *   - All project data ... filesDir ... — NativeBridge usage: storage free-space check, file copy
+ *   - Play Store policy: 0 dangerous permissions used
  */
 object StorageHelper {
 
     private const val TAG = "StorageHelper"
     const val ROOT_DIR_NAME = "MobileStudio"
 
-    // ?? ?로?트 루트 ?????????????????????????????????????????????????????
+    // Project root
 
     /**
-     * ???용 ?? ??소: /data/user/0/<pkg>/files/MobileStudio/
-     * ???? ??소 권한 불필?? Play Store ?책 ?전 준??
+     * App-private storage location: /data/user/0/<pkg>/files/MobileStudio/
+     * No storage permission needed; Play Store policy compliant
      */
     fun projectsRoot(context: Context): File =
         preferredExternalProjectsRoot(context).also { it.mkdirs() }
@@ -54,8 +54,8 @@ object StorageHelper {
         "Makefile", "meson.build",
     )
 
-    /** 프로젝트로 인식할 수 있는 마커가 있는 디렉터리만 프로젝트로 취급한다.
-     *  (없으면 빌드 출력 디렉터리예: `packages` 가 "최근 프로젝트"에 섞여 나온다) */
+    /* Only directories containing a marker recognizable as a project are treated as projects.
+     *  (Otherwise build output directories, e.g. `packages`, get mixed into "Recent Projects") */
     fun looksLikeProject(dir: File): Boolean =
         PROJECT_MARKERS.any { marker ->
             val f = File(dir, marker)
@@ -70,7 +70,7 @@ object StorageHelper {
             .sortedByDescending { it.lastModified() }
 
     // =========================================================================
-    // 최근 프로젝트 / 최근 파일 (SharedPreferences 기반)
+    // Recent projects / recent files (SharedPreferences-based)
     // =========================================================================
 
     private const val PREF_RECENTS = "recents"
@@ -116,21 +116,21 @@ object StorageHelper {
             .edit().putString(KEY_RECENT_FILES, list.joinToString("\n")).apply()
     }
 
-    // ?? 권한 ?퍼 (?험 권한 0? ?????????????????????????????????????????
+    // Storage permission is always granted (no dangerous permissions)
 
-    /** ?? ??소 = ?? ?근 가????true 고정 */
+    /* Scoped storage = always accessible from the app root, fixed to true */
     fun hasStoragePermission(context: Context): Boolean = true
 
-    /** ?? ??소 모드?서???무것도 ?청?? ?음 */
+    /* In scoped-storage mode, requests nothing */
     fun requestStoragePermission(activity: Activity, requestCode: Int = 1001) {
-        Log.d(TAG, "requestStoragePermission: 저장소 모드 권한 요청 시작")
+        Log.d(TAG, "requestStoragePermission: Starting storage mode permission request")
     }
 
-    // ?? ?유 공간 ?인 ????????????????????????????????????????????????????
+    // Check free space
 
     /**
-     * ???? ??소 ?유 공간 (MB).
-     * NativeBridge (C ?벨 statvfs) ?선, fallback StatFs.
+     * Project's scoped-storage free space (MB).
+     * NativeBridge (C-level statvfs) first, fallback StatFs.
      */
     fun getFreeDiskMb(context: Context): Long =
         NativeBridge.getFreeDiskMb(context)
@@ -141,12 +141,12 @@ object StorageHelper {
         return free >= requiredMb
     }
 
-    // ?? 경로 ?시 ?????????????????????????????????????????????????????????
+    // Show path
 
     fun displayPath(context: Context, projectName: String): String =
         "${projectsRoot(context).absolutePath}/$projectName"
 
-    // ?? 백업 (?? ??소가 ?을 ?만, 권한 ?어???일?에???근 가?? ??
+    // External backup dir (accessible without permission)
 
     fun getExternalBackupDir(): File? {
         val ext = Environment.getExternalStorageDirectory()
@@ -156,8 +156,8 @@ object StorageHelper {
     }
 
     /**
-     * ?로?트??? ??소??보?기 (?택??.
-     * NativeBridge ???일 복사 기능 ?용.
+     * Backs up the project to scoped storage (optional).
+     * Uses NativeBridge's file-copy feature.
      */
     fun exportProjectToExternal(context: Context, projectName: String): Boolean {
         val src  = projectDir(context, projectName)

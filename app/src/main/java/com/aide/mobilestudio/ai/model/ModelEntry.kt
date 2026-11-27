@@ -19,17 +19,17 @@ enum class ModelSource {
 
 /** Tabs of the unified model picker. */
 enum class ModelTab(val label: String) {
-    ALL("전체"),
+    ALL("All"),
     API("API"),
-    LOCAL("로컬"),
-    DOWNLOAD("다운로드"),
-    DOWNLOADING("다운로드 중"),
+    LOCAL("Local"),
+    DOWNLOAD("Download"),
+    DOWNLOADING("Downloading"),
 }
 
 enum class ModelSort(val label: String) {
-    NAME("이름순"),
-    SIZE("크기순"),
-    DOWNLOADS("인기순"),
+    NAME("By name"),
+    SIZE("By size"),
+    DOWNLOADS("By popularity"),
 }
 
 /**
@@ -126,7 +126,7 @@ data class ModelEntry(
                 contextTokens = contextTokens,
                 maxContext = maxContext,
                 note = when {
-                    local && !installed -> "파일 없음"
+                    local && !installed -> "No files"
                     else -> null
                 },
             )
@@ -313,13 +313,13 @@ object ModelQuery {
 
     /** Blank search results and tab-specific "why" text. Never blames the user. */
     fun emptyReason(filter: ModelFilter): String {
-        if (filter.query.isNotBlank()) return "‘${filter.query}’에 해당하는 모델이 없습니다. 검색어를 지우고 다시 시도하세요."
+        if (filter.query.isNotBlank()) return "No models match ‘${filter.query}’. Clear the search term and try again."
         return when (filter.tab) {
-            ModelTab.ALL -> "표시할 모델이 없습니다. API 키를 설정하거나 아래에서 모델을 검색해 다운로드하세요."
-            ModelTab.API -> "설정된 API 모델이 없습니다. 설정에서 API 키와 모델 ID를 추가하세요."
-            ModelTab.LOCAL -> "설치된 로컬 모델이 없습니다. ‘다운로드’ 탭에서 GGUF 모델을 받으세요."
-            ModelTab.DOWNLOAD -> "다운로드할 모델이 없습니다. 위 검색창에 모델 이름을 입력하세요."
-            ModelTab.DOWNLOADING -> "진행 중인 다운로드가 없습니다."
+            ModelTab.ALL -> "No models to show. Set an API key, or search for a model below to download."
+            ModelTab.API -> "No API models configured. Add an API key and model ID in Settings."
+            ModelTab.LOCAL -> "No local models installed. Get a GGUF model from the ‘Download’ tab."
+            ModelTab.DOWNLOAD -> "No models to download. Enter a model name in the search box above."
+            ModelTab.DOWNLOADING -> "No downloads in progress."
         }
     }
 }

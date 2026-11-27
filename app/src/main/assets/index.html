@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<title>AndroidDev — 다국어 채팅</title>
-<meta name="description" content="실시간 자동 번역 채팅. 코드 하이라이팅, 답장, 검색, 라이트박스 등을 지원하는 11개 언어 다국어 채팅 커뮤니티." />
+<title>AndroidDev — Multilingual Chat</title>
+<meta name="description" content="Real-time auto-translated chat. A multilingual chat community in 9 languages with code highlighting, replies, search, lightbox, and more." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -117,7 +117,7 @@ hr{border:0;border-top:1px solid var(--border);margin:12px 0}
 .msg.mine .reply-quote:hover .rq-jump{background:rgba(255,255,255,.15);color:rgba(255,255,255,.9)}
 .reply-quote .rq-text{color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.4;opacity:.8}
 .msg.mine .reply-quote .rq-text{color:rgba(255,255,255,.6)}
-/* 500자 초과 메시지 더보기 */
+/* Show more for messages over 500 characters */
 .msg-truncated{position:relative}
 .msg-truncated .bubble{-webkit-mask-image:linear-gradient(to bottom,#000 70%,transparent 100%);mask-image:linear-gradient(to bottom,#000 70%,transparent 100%)}
 .msg-truncated.expanded .bubble{-webkit-mask-image:none;mask-image:none}
@@ -291,7 +291,7 @@ label{font-size:12px;color:var(--muted);margin-bottom:4px;display:block;font-wei
 <div id="root" class="app"></div>
 <div id="toastRoot" class="toast-wrap"></div>
 
-<!-- Prism.js core + 언어 컴포넌트 (코드 하이라이팅) -->
+<!-- Prism.js core + language components (code highlighting) -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/line-numbers/prism-line-numbers.min.js"></script>
@@ -309,20 +309,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 const SUPABASE_URL = "https://uglfaoqtyjlbfabdgnis.supabase.co";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnbGZhb3F0eWpsYmZhYmRnbmlzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1NjE5MTUsImV4cCI6MjA5ODEzNzkxNX0.Xvp3G4D9RkSEWFwczdt6LHf7wDEcMEhVIH5PxPhdbm0";
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:true, autoRefreshToken:true }});
-const SYNTH_DOMAIN = "accounts.androiddev.local"; // 같은 gmail로 여러 계정 허용
-const PAGE_SIZE = 30; // 무한 스크롤 페이지당 메시지 수
+const SYNTH_DOMAIN = "accounts.androiddev.local"; // Allow multiple accounts with the same Gmail
+const PAGE_SIZE = 30; // Messages per page for infinite scroll
 
 // ==================================================================
 // i18n
 // ==================================================================
 const LANGS = [
-  ["ko","🇰🇷","한국어"],["en","🇺🇸","English"],["ja","🇯🇵","日本語"],["zh","🇨🇳","中文"],
+  ["en","🇺🇸","English"],["ja","🇯🇵","日本語"],["zh","🇨🇳","中文"],
   ["es","🇪🇸","Español"],["fr","🇫🇷","Français"],["de","🇩🇪","Deutsch"],["ru","🇷🇺","Русский"],
   ["pt","🇵🇹","Português"],["vi","🇻🇳","Tiếng Việt"]
 ];
 const T = {
-  ko:{signin:"로그인",signup:"회원가입",username:"아이디",password:"비밀번호",displayName:"이름",gmail:"Gmail (선택)",rooms:"채팅방",newRoom:"새 채팅방",roomName:"방 이름",description:"설명",create:"만들기",cancel:"취소",send:"전송",leave:"나가기",settings:"설정",rules:"규칙",viewRules:"규칙 보기",announcement:"공지",ok:"확인",save:"저장",accept:"동의",showOriginal:"원본보기",translate:"번역하기",translated:"번역됨",read:"읽음",typing:"입력 중…",joined:"님이 입장했습니다",left:"님이 나갔습니다",cannotPreview:"이 파일은 미리보기 할 수 없습니다",download:"다운로드",copy:"복사",copied:"복사됨",view:"보기",viewFile:"파일 보기",accent:"강조색",signOut:"로그아웃",language:"언어",empty:"아직 채팅방이 없습니다",joinedAt:"입장 시점 이후 메시지만 표시됩니다",today:"오늘",yesterday:"어제",noRules:"규칙이 없습니다",rulesIntro:"이 방의 규칙입니다. 동의하시면 확인을 눌러주세요.",noAnnouncement:"공지가 없습니다",messagePlaceholder:"메시지를 입력하세요…",welcome:"AndroidDev 다국어 채팅",welcomeDesc:"10개 언어 자동 번역으로 어디서든 대화하세요",loading:"로딩 중…",
-    reply:"답장",edit:"수정",delete:"삭제",pin:"고정",unpin:"고정 해제",deleted:"삭제된 메시지입니다",edited:"(수정됨)",editing:"메시지 수정 중",cancelEdit:"취소",search:"메시지 검색",searchPlaceholder:"메시지 검색…",noResults:"결과 없음",pinnedMessages:"고정된 메시지",loadMore:"이전 메시지 불러오기",newMessages:"새 메시지",members:"참여자",online:"온라인",offline:"오프라인",theme:"테마",dark:"다크",light:"라이트",shortcuts:"단축키",confirmDelete:"이 메시지를 삭제할까요?",replyingTo:"에게 답장",notifEnable:"데스크탑 알림 켜기",notifOn:"알림 켜짐",dropToUpload:"여기에 놓아 업로드",codeMode:"코드 모드",jumpToMessage:"원문으로 이동",pinnedEmpty:"고정된 메시지가 없습니다",you:"나",wrapOn:"줄바꿈 켜짐",wrapOff:"줄바꿈 꺼짐",collapse:"접기",expand:"펼치기",lines:"줄",readMore:"더보기",showLess:"접기"},
 };
 T.en={signin:"Sign in",signup:"Sign up",username:"Username",password:"Password",displayName:"Display name",gmail:"Gmail (optional)",rooms:"Rooms",newRoom:"New room",roomName:"Room name",description:"Description",create:"Create",cancel:"Cancel",send:"Send",leave:"Leave",settings:"Settings",rules:"Rules",viewRules:"View rules",announcement:"Announcement",ok:"OK",save:"Save",accept:"Accept",showOriginal:"Show original",translate:"Translate",translated:"translated",read:"Read",typing:"typing…",joined:"joined",left:"left",cannotPreview:"This file cannot be previewed",download:"Download",copy:"Copy",copied:"Copied",view:"View",viewFile:"View file",accent:"Accent color",signOut:"Sign out",language:"Language",empty:"No rooms yet",joinedAt:"Showing messages from when you joined",today:"Today",yesterday:"Yesterday",noRules:"No rules",rulesIntro:"Room rules. Press OK to accept.",noAnnouncement:"No announcement",messagePlaceholder:"Type a message…",welcome:"AndroidDev Multilingual Chat",welcomeDesc:"Chat in any language with auto-translation",loading:"Loading…",
   reply:"Reply",edit:"Edit",delete:"Delete",pin:"Pin",unpin:"Unpin",deleted:"This message was deleted",edited:"(edited)",editing:"Editing message",cancelEdit:"Cancel",search:"Search messages",searchPlaceholder:"Search messages…",noResults:"No results",pinnedMessages:"Pinned messages",loadMore:"Load earlier messages",newMessages:"New messages",members:"Members",online:"Online",offline:"Offline",theme:"Theme",dark:"Dark",light:"Light",shortcuts:"Shortcuts",confirmDelete:"Delete this message?",replyingTo:"Replying to",notifEnable:"Enable desktop notifications",notifOn:"Notifications on",dropToUpload:"Drop to upload",codeMode:"Code mode",jumpToMessage:"Go to original",pinnedEmpty:"No pinned messages",you:"You",wrapOn:"Wrap on",wrapOff:"Wrap off",collapse:"Collapse",expand:"Expand",lines:"lines",readMore:"Read more",showLess:"Show less"};
@@ -332,7 +330,7 @@ if(!T[LANG]) LANG="en";
 const t = (k)=> T[LANG]?.[k] ?? T.en[k] ?? k;
 
 // ==================================================================
-// 테마 (다크/라이트)
+// Theme (dark/light)
 // ==================================================================
 let THEME = localStorage.getItem("theme") || "dark";
 function applyTheme(){
@@ -346,7 +344,7 @@ function toggleTheme(){ THEME = THEME==="dark"?"light":"dark"; localStorage.setI
 applyTheme();
 
 // ==================================================================
-// 토스트
+// Toast
 // ==================================================================
 const toastRoot = document.getElementById("toastRoot");
 function toast(msg, kind="success"){
@@ -435,9 +433,9 @@ let notifPermission = (typeof Notification!=="undefined") ? Notification.permiss
 let unreadSinceScroll = 0;
 let isAtBottom = true;
 let searchActive = false, searchResults = [], searchIndex = -1;
-// 동시 타이핑 사용자 추적: userId -> {name, timeout}
+// Track users typing at the same time: userId -> {name, timeout}
 let typingUsers = new Map();
-// 낙관적 렌더된 메시지 ID — Realtime INSERT 이벤트 중복 방지
+// IDs of optimistically rendered messages — prevents duplicates on Realtime INSERT events
 const renderedMsgIds = new Set();
 
 async function loadProfile(){
@@ -479,8 +477,8 @@ function renderAuth(){
     const submit = el("button",{class:"btn block",onclick:async()=>{
       err.textContent="";
       const username=u.value.trim().toLowerCase();
-      if(!/^[a-z0-9_]{3,20}$/.test(username)){ err.textContent="아이디는 3-20자 영숫자/_"; return; }
-      if(!p.value || p.value.length<6){ err.textContent="비밀번호 6자 이상"; return; }
+      if(!/^[a-z0-9_]{3,20}$/.test(username)){ err.textContent="Username must be 3-20 alphanumeric characters or _"; return; }
+      if(!p.value || p.value.length<6){ err.textContent="Password must be at least 6 characters"; return; }
       const email = `${username}@${SYNTH_DOMAIN}`;
       try{
         if(mode==="signup"){
@@ -492,7 +490,7 @@ function renderAuth(){
         }
       }catch(e){ err.textContent=e.message||String(e); }
     }},mode==="signin"?t("signin"):t("signup"));
-    // Enter 키로 제출
+    // Submit with Enter
     p.addEventListener("keydown", e=>{ if(e.key==="Enter") submit.click(); });
     return [...fields,err,submit];
   }
@@ -505,7 +503,7 @@ function renderAuth(){
       el("div",{class:"card",style:{width:"100%",maxWidth:"360px"}},
         el("div",{class:"muted",style:{marginBottom:"12px"}},t("welcomeDesc")),
         tabs, form,
-        el("div",{class:"muted",style:{marginTop:"10px",fontSize:"11px"}},"같은 Gmail로 여러 계정 생성 가능")
+        el("div",{class:"muted",style:{marginTop:"10px",fontSize:"11px"}},"You can create multiple accounts with the same Gmail")
       )
     )
   ));
@@ -605,7 +603,7 @@ async function renderRoom(room, mem){
       if(notifPermission==="granted"){ toast(t("notifOn")); return; }
       const perm = await Notification.requestPermission();
       notifPermission = perm;
-      if(perm==="granted") toast(t("notifOn")); else toast("알림 권한이 거부되었습니다","error");
+      if(perm==="granted") toast(t("notifOn")); else toast("Notification permission was denied","error");
       renderRoom(room, mem);
     }}, notifPermission==="granted"?"🔔":"🔕") : null,
     el("button",{class:"icon-btn",title:t("theme"),onclick:()=>{ toggleTheme(); renderRoom(room, mem); }},THEME==="dark"?"☀":"🌙"),
@@ -628,7 +626,7 @@ async function renderRoom(room, mem){
     ),
     typingBar,composerObj.wrap));
 
-  // 무한 스크롤: 위로 올리면 이전 메시지 로드
+  // Infinite scroll: scroll up to load earlier messages
   chatList.addEventListener("scroll", debounce(()=>{
     if(chatList.scrollTop < 80 && hasMoreHistory && !loadingMore){
       loadOlderMessages(room, mem, chatList);
@@ -644,7 +642,7 @@ async function renderRoom(room, mem){
     scrollFab.querySelector(".badge").textContent = unreadSinceScroll>99?"99+":String(unreadSinceScroll);
   }
 
-  // 드래그&드롭 업로드
+  // Drag & drop upload
   let dragCounter=0;
   const appNode = root.firstElementChild;
   appNode.addEventListener("dragover", e=>{ e.preventDefault(); });
@@ -675,7 +673,7 @@ async function renderRoom(room, mem){
   // Realtime
   setupRealtime(room, mem, chatList, typingBar, pinnedBar, composerObj);
 
-  // 키보드 단축키
+  // Keyboard shortcuts
   setupRoomShortcuts(room, chatList, composerObj, searchBar);
 
   window.__currentRoomCtx = { room, mem, chatList, typingBar, pinnedBar, composerObj, header, searchBar };
@@ -703,7 +701,7 @@ function setupRoomShortcuts(room, chatList, composerObj, searchBar){
       else if(editTarget){ editTarget=null; composerObj.refreshBars(); }
       closeModal();
     } else if(e.key==="ArrowUp" && typing && composerObj.ta.value===""){
-      // 마지막 내 메시지 빠른 수정
+      // Quickly edit my last message
       const mine = [...chatList.querySelectorAll(".msg.mine[data-mid]")].pop();
       if(mine && mine._raw && !mine._raw._deleted){
         e.preventDefault();
@@ -731,7 +729,7 @@ function renderPinnedBar(pinnedBar, chatList){
   pinnedBar.replaceChildren(...pinnedMessages.slice(0,3).map(p=>
     el("div",{class:"pin-row"},
       el("span",{class:"pin-ico"},"📌"),
-      el("div",{class:"pin-text",onclick:()=>jumpToMessage(p.id, chatList)}, (p.content||"📎 첨부파일").slice(0,80)),
+      el("div",{class:"pin-text",onclick:()=>jumpToMessage(p.id, chatList)}, (p.content||"📎 Attachment").slice(0,80)),
       el("button",{class:"pin-unpin",onclick:async(e)=>{
         e.stopPropagation();
         await sb.from("messages").update({pinned:false}).eq("id",p.id);
@@ -749,7 +747,7 @@ function jumpToMessage(mid, chatList){
   }
 }
 
-// 메시지 ID 목록에 대해 읽음 수 / 리액션 맵을 한번에 조회
+// Fetch read counts / reaction maps for a list of message IDs in one query
 async function fetchReadsAndReactions(msgIds){
   let readMap = new Map(), rxMap = new Map();
   if(!msgIds.length) return { readMap, rxMap };
@@ -833,7 +831,7 @@ async function loadOlderMessages(room, mem, chatList){
   const { readMap, rxMap } = await fetchReadsAndReactions(msgIds);
   const msgById = new Map(msgsAsc.map(m=>[m.id,m]));
 
-  // 날짜 구분선을 올바르게 포함해서 prepend (기존 첫 메시지의 날짜와 비교)
+  // Prepend including the date divider correctly (compare with the date of the existing first message)
   const firstExistingDateDiv = chatList.querySelector(".date-div");
   const firstExistingDayLabel = firstExistingDateDiv?.textContent;
 
@@ -848,7 +846,7 @@ async function loadOlderMessages(room, mem, chatList){
     }
     frag.appendChild(renderMessage(m, nameMap.get(m.user_id)||"?", readMap.get(m.id)||0, rxMap.get(m.id)||{}, room, msgById));
   }
-  // 만약 새로 불러온 마지막 날짜가 기존 화면의 첫 날짜와 같다면, 기존 첫 date-div는 중복이므로 제거
+  // If the last date of the newly loaded messages matches the first date already on screen, remove the existing first date divider as a duplicate
   if(firstExistingDateDiv && lastDay && dayLabel(msgsAsc[msgsAsc.length-1].created_at)===firstExistingDayLabel){
     firstExistingDateDiv.remove();
   }
@@ -896,7 +894,7 @@ function renderMessage(m, author, readCount, reactions, room, msgById){
     wrap.appendChild(el("div",{class:"author"}, el("span",{class:"presence-dot"+(isOnline?" online":"")}), author));
   }
 
-  // 답장 인용 — 작성자 + 원문 미리보기 2줄 + 이동 버튼
+  // Reply quote — author + 2-line preview of the original + jump button
   if(m.reply_to_id){
     const target = msgById?.get(m.reply_to_id);
     const snippet = m.reply_to_snippet || target?.content || "";
@@ -922,7 +920,7 @@ function renderMessage(m, author, readCount, reactions, room, msgById){
 
     bubble = el("div",{class:"bubble"});
 
-    // 번역이 필요한지 먼저 판단
+    // First decide whether translation is needed
     const hasCodeBlock = /```/.test(m.content);
     const src=(m.source_lang||"").slice(0,2);
     const needsTranslate = !hasCodeBlock && src && src!==LANG;
@@ -935,7 +933,7 @@ function renderMessage(m, author, readCount, reactions, room, msgById){
     renderBubbleContent(m.content);
     wrap.appendChild(bubble);
 
-    // 더보기 버튼 (500자 초과 시)
+    // Show-more button (for messages over 500 characters)
     if(isTruncatable){
       const readMoreBtn = el("button",{class:"read-more"},`… ${t("readMore")} ▾`);
       readMoreBtn.addEventListener("click", ()=>{
@@ -972,7 +970,7 @@ function renderMessage(m, author, readCount, reactions, room, msgById){
     atts.forEach(a=>wrap.appendChild(renderFile(a)));
   }
 
-  // 호버 액션 툴바 (답장/복사/반응/수정/삭제/핀)
+  // Hover action toolbar (reply/copy/react/edit/delete/pin)
   if(!isDeleted){
     const actions = el("div",{class:"msg-actions"});
     actions.appendChild(el("button",{title:t("reply"),onclick:()=>{
@@ -982,7 +980,7 @@ function renderMessage(m, author, readCount, reactions, room, msgById){
       ctx?.composerObj.ta.focus();
     }},"↩"));
     if(m.content) actions.appendChild(el("button",{title:t("copy"),onclick:async()=>{
-      try{ await navigator.clipboard.writeText(m.content); toast(t("copied")); }catch{ toast("실패","error"); }
+      try{ await navigator.clipboard.writeText(m.content); toast(t("copied")); }catch{ toast("Copy failed","error"); }
     }},"⎘"));
     actions.appendChild(el("button",{title:"😊",onclick:e=>openEmojiPick(e.currentTarget,async(emo)=>{
       await sb.from("message_reactions").upsert({ message_id:m.id, user_id:session.user.id, emoji:emo },{ onConflict:"message_id,user_id,emoji" });
@@ -1001,12 +999,12 @@ function renderMessage(m, author, readCount, reactions, room, msgById){
     if(isMine || isOwnerOrAdmin){
       actions.appendChild(el("button",{title:t("delete"),onclick:async()=>{
         if(!confirm(t("confirmDelete"))) return;
-        // 첨부파일이 있었다면 Storage에서도 삭제 (DB row는 비우되 실제 파일은 남지 않도록)
+        // If there was an attachment, delete it from Storage too (clear the DB row so no actual file is left behind)
         const prevAtts = m.attachments||[];
         if(Array.isArray(prevAtts) && prevAtts.length){
           const paths = prevAtts.map(a=>a.path).filter(Boolean);
           if(paths.length){
-            try{ await sb.storage.from("attachments").remove(paths); }catch(e){ /* 스토리지 정리 실패는 무시하고 진행 */ }
+            try{ await sb.storage.from("attachments").remove(paths); }catch(e){ /* Ignore storage cleanup failures and continue */ }
           }
         }
         await sb.from("messages").update({ deleted_at:new Date().toISOString(), content:null, attachments:[] }).eq("id",m.id);
@@ -1093,7 +1091,7 @@ function renderFile(a){
   return box;
 }
 
-// 이미지 라이트박스 (확대/줌/드래그)
+// Image lightbox (enlarge/zoom/drag)
 function openLightbox(url, name){
   if(!url) return;
   let scale=1, tx=0, ty=0, dragging=false, sx=0, sy=0;
@@ -1101,7 +1099,7 @@ function openLightbox(url, name){
   const lb = el("div",{class:"lightbox",onclick:(e)=>{ if(e.target===lb) close(); }},
     img,
     el("button",{class:"lb-close",onclick:close},"✕"),
-    el("div",{class:"lb-hint"},"드래그로 이동 · 휠로 확대/축소 · ESC로 닫기")
+    el("div",{class:"lb-hint"},"Drag to move · Scroll to zoom in/out · ESC to close")
   );
   function applyT(){ img.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`; }
   img.addEventListener("wheel", e=>{ e.preventDefault(); scale = Math.min(5,Math.max(.5, scale + (e.deltaY<0?0.15:-0.15))); applyT(); }, {passive:false});
@@ -1134,7 +1132,7 @@ function renderMessageContent(rawText, mentionNames){
   return frag;
 }
 
-// 코드블록 줄바꿈 설정은 세션 동안 전역으로 기억 (사용자가 한번 켜면 이후 블록도 동일하게)
+// Remember the code-block wrap setting globally for the session (once the user turns it on, later blocks use the same setting)
 let __codeWrapPref = localStorage.getItem("codeWrap")==="1";
 let __cbid = 0;
 const DIFF_LANGS = new Set(["diff","patch"]);
@@ -1147,7 +1145,7 @@ function renderCodeBlock(code, lang){
   const wrapBtn = el("button",{class:"cb-wrap-toggle"+(__codeWrapPref?" active":""),title:t("wrapOn")+"/"+t("wrapOff"),onclick:()=>{
     __codeWrapPref = !__codeWrapPref;
     localStorage.setItem("codeWrap", __codeWrapPref?"1":"0");
-    // 현재 페이지의 모든 코드블록에 동일하게 적용
+    // Apply the same setting to all code blocks on the current page
     document.querySelectorAll(".code-block").forEach(cb=>{
       cb.classList.toggle("wrap-on", __codeWrapPref);
       cb.querySelector(".cb-wrap-toggle")?.classList.toggle("active", __codeWrapPref);
@@ -1167,7 +1165,7 @@ function renderCodeBlock(code, lang){
           const btn = e.currentTarget;
           btn.classList.add("copied"); btn.textContent="✓ "+t("copied");
           setTimeout(()=>{ btn.classList.remove("copied"); btn.innerHTML="⎘ "+t("copy"); },1500);
-        }catch{ toast("복사 실패", "error"); }
+        }catch{ toast("Copy failed", "error"); }
       }},"⎘ "+t("copy"))
     )
   );
@@ -1175,7 +1173,7 @@ function renderCodeBlock(code, lang){
   const pre = el("pre",{class:"line-numbers"});
   let codeEl;
   if(isDiff){
-    // diff/patch는 +,-,@@ 라인을 색칠해서 직접 렌더 (Prism diff 컴포넌트에 의존하지 않음)
+    // Render diff/patch directly by coloring +, -, and @@ lines (does not depend on the Prism diff component)
     codeEl = el("code",{class:"language-diff"});
     const lines = code.split("\n");
     lines.forEach((line,i)=>{
@@ -1193,7 +1191,7 @@ function renderCodeBlock(code, lang){
   wrap.appendChild(head);
   wrap.appendChild(pre);
 
-  // 줄수 표시 + 긴 코드 접기/펼치기 (50줄 이상이면 기본 접힘)
+  // Line count display + collapsing/expanding long code (collapsed by default when over 50 lines)
   const lineCount = code.split("\n").length;
   const COLLAPSE_THRESHOLD = 50;
   if(lineCount > COLLAPSE_THRESHOLD){
@@ -1206,7 +1204,7 @@ function renderCodeBlock(code, lang){
     wrap.appendChild(expandBtn);
   }
 
-  // Prism 하이라이팅은 DOM에 붙은 후 비동기로 실행 (diff는 자체 렌더이므로 skip)
+  // Run Prism highlighting asynchronously after attaching to the DOM (skip for diff, which renders itself)
   if(!isDiff){
     requestAnimationFrame(()=>{
       try{ window.Prism && window.Prism.highlightElement(codeEl); }catch(e){}
@@ -1218,7 +1216,7 @@ function renderCodeBlock(code, lang){
 function renderInlineMarkdown(text, mentionNames){
   const frag = document.createDocumentFragment();
   if(!text) return frag;
-  // 줄 단위로 처리하되 토큰화: `code`, **bold**, *italic*, ~~strike~~, [text](url), URL, @mention
+  // Process line by line with tokenization: `code`, **bold**, *italic*, ~~strike~~, [text](url), URL, @mention
   const tokenRe = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(~~[^~\n]+~~)|(\*[^*\n]+\*)|(\[[^\]\n]+\]\([^)\s]+\))|((?:https?:\/\/)[^\s]+)|(@[\w.\-가-힣]{2,32})/g;
   let last = 0, m;
   while((m = tokenRe.exec(text))){
@@ -1245,7 +1243,7 @@ function renderInlineMarkdown(text, mentionNames){
 }
 
 // ==================================================================
-// 컴포저 (입력창): 답장바/수정바, 코드모드, 드래그&드롭+클립보드 업로드, 이모지
+// Composer (input box): reply bar / edit bar, code mode, drag & drop + clipboard upload, emoji
 // ==================================================================
 function renderComposer(room, chatList){
   const barsWrap = el("div",{});
@@ -1348,7 +1346,7 @@ function renderComposer(room, chatList){
       payload.reply_to_snippet = replyTarget.content;
       replyTarget=null; refreshBars();
     }
-    // INSERT 후 반환된 row로 즉시 렌더 (Realtime 지연 없이 바로 표시)
+    // Render immediately from the row returned after INSERT (show right away without waiting for Realtime)
     const { data: inserted, error } = await sb.from("messages").insert(payload).select().single();
     if(error){ toast(error.message, "error"); ta.value=txt; ta.style.height="auto"; ta.style.height=Math.min(160,ta.scrollHeight)+"px"; return; }
     renderedMsgIds.add(inserted.id);
@@ -1379,7 +1377,7 @@ function renderComposer(room, chatList){
     barsWrap,
     mentionPop,
     el("div",{class:"composer"},
-      el("button",{class:"attach",onclick:()=>fileInp.click(),title:"파일 첨부"},"📎"),
+      el("button",{class:"attach",onclick:()=>fileInp.click(),title:"Attach file"},"📎"),
       codeBtn,
       el("button",{class:"attach",onclick:e=>{
         if(emojiPop){emojiPop.remove();emojiPop=null;return;}
@@ -1397,9 +1395,9 @@ function renderComposer(room, chatList){
 }
 
 async function uploadFile(room, f, chatList){
-  if(f.size>25*1024*1024){ toast("최대 25MB까지 업로드 가능합니다", "error"); return; }
+  if(f.size>25*1024*1024){ toast("You can upload files up to 25 MB", "error"); return; }
   const path=`${room.id}/${Date.now()}_${f.name}`;
-  // 업로드 진행 표시용 임시 메시지 카드
+  // Temporary message card showing upload progress
   const progressNode = el("div",{class:"file-card",style:{alignSelf:"flex-end",margin:"4px 12px"}},
     el("span",{},"📤"),
     el("div",{style:{flex:1,minWidth:0}},
@@ -1415,7 +1413,7 @@ async function uploadFile(room, f, chatList){
   const attPayload = { room_id:room.id, user_id:session.user.id, content:"", attachments:[{path,name:f.name,size:f.size,mime:f.type}] };
   const { data: inserted, error: insErr } = await sb.from("messages").insert(attPayload).select().single();
   if(insErr){ toast(insErr.message,"error"); progressNode.remove(); return; }
-  // 낙관적 렌더: 진행 카드 제거 후 실제 파일 메시지 즉시 표시
+  // Optimistic rendering: remove the progress card, then show the actual file message immediately
   renderedMsgIds.add(inserted.id);
   progressNode.remove();
   const lastDayEl = chatList.querySelector(".date-div:last-of-type");
@@ -1427,7 +1425,7 @@ async function uploadFile(room, f, chatList){
 }
 
 // ==================================================================
-// 검색 (방 내 메시지 검색)
+// Search (search messages within a room)
 // ==================================================================
 async function toggleSearch(room, chatList, forceOpen){
   const ctx = window.__currentRoomCtx;
@@ -1493,7 +1491,7 @@ async function toggleSearch(room, chatList, forceOpen){
 }
 
 // ==================================================================
-// 참여자(멤버) 모달 + presence
+// Members modal + presence
 // ==================================================================
 function openMembers(room){
   const body = el("div",{class:"col"});
@@ -1515,10 +1513,10 @@ function openMembers(room){
 function openShortcutsModal(){
   const rows = [
     ["Ctrl/⌘+Enter", t("send")],
-    ["Enter", "줄바꿈"],
+    ["Enter", "New line"],
     ["Ctrl/⌘+K", t("search")],
-    ["↑ (빈 입력창)", "마지막 메시지 수정"],
-    ["Esc", "닫기 / 취소"],
+    ["↑ (empty input)", "Edit last message"],
+    ["Esc", "Close / Cancel"],
   ];
   showModal(t("shortcuts"),
     el("div",{}, ...rows.map(([k,v])=>el("div",{class:"shortcut-row"}, el("span",{},v), el("span",{class:"kbd"},k)))),
@@ -1618,7 +1616,7 @@ function openEmojiPick(anchor, cb){
 }
 
 // ==================================================================
-// 데스크탑 알림
+// Desktop notifications
 // ==================================================================
 function maybeNotify(title, body){
   if(typeof Notification==="undefined" || notifPermission!=="granted") return;
@@ -1627,12 +1625,12 @@ function maybeNotify(title, body){
 }
 
 // ==================================================================
-// Realtime: 메시지/이벤트/반응/읽음 + presence(온라인 상태)
+// Realtime: messages/events/reactions/reads + presence (online status)
 // ==================================================================
 function setupRealtime(room, mem, chatList, typingBar, pinnedBar, composerObj){
   channel = sb.channel(`room:${room.id}`)
     .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:`room_id=eq.${room.id}`},async ({ new:m })=>{
-      // 낙관적 렌더로 이미 표시된 내 메시지는 중복 렌더 건너뜀
+      // Skip re-rendering my own messages already shown via optimistic rendering
       if(renderedMsgIds.has(m.id)){ renderedMsgIds.delete(m.id); return; }
       const { data: prof } = await sb.from("profiles").select("display_name").eq("id",m.user_id).single();
       const node = renderMessage(m, prof?.display_name||"?", 0, {}, room, new Map());
@@ -1649,8 +1647,8 @@ function setupRealtime(room, mem, chatList, typingBar, pinnedBar, composerObj){
       }
       if(m.user_id!==session.user.id){
         sb.from("message_reads").upsert({ message_id:m.id, user_id:session.user.id },{ onConflict:"message_id,user_id" });
-        maybeNotify(`${prof?.display_name||"?"} · ${room.name}`, m.content || "📎 파일을 보냈습니다");
-        // 새 메시지가 도착하면 그 발신자의 타이핑 표시는 제거
+        maybeNotify(`${prof?.display_name||"?"} · ${room.name}`, m.content || "📎 sent a file");
+        // When a new message arrives, remove that sender's typing indicator
         if(typingUsers.has(m.user_id)){
           clearTimeout(typingUsers.get(m.user_id).timeout);
           typingUsers.delete(m.user_id);
@@ -1662,7 +1660,7 @@ function setupRealtime(room, mem, chatList, typingBar, pinnedBar, composerObj){
       const node = chatList.querySelector(`[data-mid="${m.id}"]`);
       if(!node) return;
       const { data: prof } = await sb.from("profiles").select("display_name").eq("id",m.user_id).single();
-      // 읽음 수와 리액션을 실제 DB에서 다시 조회해서 손실 없이 반영
+      // Re-fetch read counts and reactions from the actual DB so nothing is lost
       const [readCount, reactions] = await Promise.all([
         fetchReadCount(m.id),
         fetchReactionsFor(m.id),
@@ -1692,7 +1690,7 @@ function setupRealtime(room, mem, chatList, typingBar, pinnedBar, composerObj){
 
   presenceChannel = sb.channel(`typing:${room.id}`,{ config:{ presence:{ key:session.user.id }, broadcast:{ self:false }}})
     .on("broadcast",{event:"typing"},({ payload })=>{
-      // 여러 명이 동시에 타이핑해도 각자 독립적으로 표시되도록 Map으로 관리
+      // Manage with a Map so multiple people typing at once each show independently
       if(typingUsers.has(payload.id)) clearTimeout(typingUsers.get(payload.id).timeout);
       const timeout = setTimeout(()=>{ typingUsers.delete(payload.id); renderTypingBar(typingBar); }, 2000);
       typingUsers.set(payload.id, { name: payload.name, timeout });
@@ -1701,7 +1699,7 @@ function setupRealtime(room, mem, chatList, typingBar, pinnedBar, composerObj){
     .on("presence",{event:"sync"},()=>{
       const state = presenceChannel.presenceState();
       onlineUserIds = new Set(Object.keys(state));
-      // 작성자 presence 점 갱신
+      // Update the author's presence dot
       chatList.querySelectorAll(".msg:not(.mine) .author .presence-dot").forEach(dot=>{
         const msgNode = dot.closest(".msg");
         const uid = msgNode?._raw?.user_id;
@@ -1713,11 +1711,11 @@ function setupRealtime(room, mem, chatList, typingBar, pinnedBar, composerObj){
     });
 }
 
-// 동시에 여러 명이 타이핑 중일 때: "A, B님이 입력 중…" 형태로 표시
+// When several people are typing at once, show it as "A, B are typing…"
 function renderTypingBar(typingBar){
   const names = [...typingUsers.values()].map(u=>u.name);
   if(!names.length){ typingBar.replaceChildren(); return; }
-  const label = names.length<=2 ? names.join(", ") : `${names.slice(0,2).join(", ")} 외 ${names.length-2}명`;
+  const label = names.length<=2 ? names.join(", ") : `${names.slice(0,2).join(", ")} and ${names.length-2} more`;
   typingBar.replaceChildren(
     document.createTextNode(`${label} ${t("typing")} `),
     el("span",{class:"dots"}, el("span",{}), el("span",{}), el("span",{}))

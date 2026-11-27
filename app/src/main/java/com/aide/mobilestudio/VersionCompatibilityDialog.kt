@@ -23,7 +23,6 @@ class VersionCompatibilityDialog(private val activity: AppCompatActivity) {
         newVersion: String,
         onConfirm: () -> Unit
     ) {
-        val isKorean = AppLanguage.isKorean(activity)
         val warnings = CompatibilityChecker.check(kind, currentVersion, newVersion)
         val hasWarnings = warnings.isNotEmpty()
         
@@ -48,7 +47,7 @@ class VersionCompatibilityDialog(private val activity: AppCompatActivity) {
 
         // Header
         val headerText = TextView(activity).apply {
-            text = if (isKorean) "${kind.displayName} 버전 변경" else "${kind.displayName} Version Change"
+            text = "${kind.displayName} Version Change"
             textSize = 16f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(StudioUi.color(StudioUi.Text))
@@ -90,7 +89,7 @@ class VersionCompatibilityDialog(private val activity: AppCompatActivity) {
         }
 
         compareRow.addView(versionBox(
-            if (isKorean) "현재" else "Current",
+            "Current",
             currentVersion,
             StudioUi.color(StudioUi.Surface2)
         ))
@@ -103,7 +102,7 @@ class VersionCompatibilityDialog(private val activity: AppCompatActivity) {
         })
 
         compareRow.addView(versionBox(
-            if (isKorean) "변경" else "Change to",
+            "Change to",
             newVersion,
             if (hasWarnings) StudioUi.color("#3D2200") else StudioUi.color("#0D2818")
         ))
@@ -113,7 +112,7 @@ class VersionCompatibilityDialog(private val activity: AppCompatActivity) {
         // Compatibility warnings
         if (hasWarnings) {
             val warnTitle = TextView(activity).apply {
-                text = if (isKorean) "\u26A0\uFE0F 호환성 경고" else "\u26A0\uFE0F Compatibility Warnings"
+                text = "\u26A0\uFE0F Compatibility Warnings"
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor("#E3B963".toColorInt())
@@ -149,7 +148,7 @@ class VersionCompatibilityDialog(private val activity: AppCompatActivity) {
             }
         } else {
             val okText = TextView(activity).apply {
-                text = if (isKorean) "\u2705 호환되는 버전입니다" else "\u2705 Versions are compatible"
+                text = "\u2705 Versions are compatible"
                 textSize = 13f
                 setTextColor("#46C07D".toColorInt())
                 setPadding(0, 16, 0, 8)
@@ -161,7 +160,7 @@ class VersionCompatibilityDialog(private val activity: AppCompatActivity) {
         if (hasRecommended) {
             gap(root, 16)
             val recTitle = TextView(activity).apply {
-                text = if (isKorean) "\u2728 권장 업데이트" else "\u2728 Recommended Updates"
+                text = "\u2728 Recommended Updates"
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor("#58A6FF".toColorInt())
@@ -189,7 +188,7 @@ class VersionCompatibilityDialog(private val activity: AppCompatActivity) {
             }
             
             val btnApplyAll = Button(activity).apply {
-                text = if (isKorean) "권장 설정 모두 적용" else "Apply Recommended Stack"
+                text = "Apply Recommended Stack"
                 textSize = 11f
                 isAllCaps = false
                 val fill = "#1F6FEB" // Bright blue
@@ -210,8 +209,8 @@ class VersionCompatibilityDialog(private val activity: AppCompatActivity) {
                 addView(root)
                 setBackgroundColor(StudioUi.color(StudioUi.Surface2))
             })
-            .setPositiveButton(if (isKorean) "변경" else "Change", null)
-            .setNegativeButton(if (isKorean) "변경하지 않기" else "Don't change", null)
+            .setPositiveButton("Change", null)
+            .setNegativeButton("Don't change", null)
             .create()
 
         dialog.setOnShowListener {

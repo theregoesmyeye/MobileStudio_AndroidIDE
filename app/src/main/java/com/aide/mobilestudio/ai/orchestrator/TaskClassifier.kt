@@ -16,19 +16,19 @@ object TaskClassifier {
     private val expertWords = listOf(
         "architecture", "migration", "concurrency", "race condition", "security",
         "performance regression", "compiler", "ndk", "native crash", "deadlock",
-        "distributed", "protocol design", "아키텍처", "마이그레이션", "동시성",
-        "경쟁 조건", "보안", "성능", "교착", "네이티브", "전체 설계",
+        "distributed", "protocol design", "Architecture", "Migration", "Concurrency",
+        "Race Condition", "Security", "Performance", "Deadlock", "Native", "Overall Design",
     )
     private val hardWords = listOf(
         "gradle", "compile error", "compilation", "refactor", "build error",
         "test failure", "stack trace", "multiple files", "debug", "analy",
-        "review", "implement", "fix", "오류", "빌드", "컴파일", "리팩터",
-        "테스트", "분석", "수정", "구현", "검증", "실패",
+        "review", "implement", "fix", "Error", "Build", "Compile", "Refactor",
+        "Test", "Analysis", "Edit", "Implement", "Verification", "Failure",
     )
     private val simpleWords = listOf(
         "summarize", "summary", "classify", "rename", "format", "list ",
-        "what is", "translate", "count ", "요약", "분류", "이름", "목록",
-        "번역", "몇 개", "간단히",
+        "what is", "translate", "count ", "Summary", "Classification", "Name", "List",
+        "Translation", "How many", "Briefly",
     )
 
     fun analyze(spec: TaskSpec, availableTools: Set<String> = emptySet()): TaskAnalysis {
@@ -71,28 +71,28 @@ object TaskClassifier {
         if (suggested != null && suggested.rank > difficulty.rank) difficulty = suggested
 
         val capabilities = linkedSetOf(ModelCapability.CHAT)
-        if (codeFences > 0 || lower.contains("code") || lower.contains("코드") ||
+        if (codeFences > 0 || lower.contains("code") || lower.contains("Code") ||
             spec.filesHint.isNotEmpty() || availableTools.isNotEmpty()
         ) {
             capabilities.add(ModelCapability.CODING)
         }
-        if (lower.contains("review") || lower.contains("리뷰") || lower.contains("검토")) {
+        if (lower.contains("review") || lower.contains("Review") || lower.contains("Review")) {
             capabilities.add(ModelCapability.CODING)
             capabilities.add(ModelCapability.REASONING)
         }
-        if (lower.contains("summar") || lower.contains("요약")) {
+        if (lower.contains("summar") || lower.contains("Summary")) {
             capabilities.add(ModelCapability.SUMMARIZATION)
         }
         if (difficulty.rank >= TaskDifficulty.HARD.rank ||
-            lower.contains("why") || lower.contains("root cause") || lower.contains("원인")
+            lower.contains("why") || lower.contains("root cause") || lower.contains("Cause")
         ) {
             capabilities.add(ModelCapability.REASONING)
         }
         val needsTools = spec.filesHint.isNotEmpty() ||
             lower.contains("build") || lower.contains("gradle") || lower.contains("test") ||
             lower.contains("file") || lower.contains("read") || lower.contains("edit") ||
-            lower.contains("write") || lower.contains("run") || lower.contains("검색") ||
-            lower.contains("파일") || lower.contains("실행")
+            lower.contains("write") || lower.contains("run") || lower.contains("Search") ||
+            lower.contains("File") || lower.contains("Run")
         if (needsTools) capabilities.add(ModelCapability.TOOL_CALLING)
         // A delegated coding agent always gets the tool bridge; a model that
         // cannot emit tool calls can only chat and would silently fail to edit

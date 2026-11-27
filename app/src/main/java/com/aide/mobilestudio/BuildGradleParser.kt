@@ -3,8 +3,8 @@ package com.aide.mobilestudio
 import java.io.File
 
 /**
- * build.gradle / build.gradle.kts ?일???싱?여 Android ?로?트 ?성 추출
- * AGP ?로그래?모델??기능???립?으??행
+ * Extracts Android project properties by parsing build.gradle / build.gradle.kts
+ * Runs independently of the AGP programmatic model
  */
 object BuildGradleParser {
 

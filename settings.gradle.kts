@@ -7,7 +7,7 @@ pluginManagement {
     }
 }
 dependencyResolutionManagement {
-    // PREFER_PROJECT로 설정하여 build.gradle에서도 주소를 찾을 수 있게 허용합니다.
+    // Set to PREFER_PROJECT so build.gradle files can also resolve repository addresses.
     repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
     repositories {
         google()

@@ -28,11 +28,11 @@ import kotlin.math.roundToInt
 /**
  * XML Visual Layout Editor
  *
- * - 실제 Android 위젯으로 렌더링되는 편집 캔버스
- * - 드래그&드롭 / 탭으로 컴포넌트 추가 (검색 포함 팔레트)
- * - 위젯 타입별 Properties 패널 (id/text/size/margin/padding/gravity/visibility...)
- * - ConstraintLayout 시각적 연결 편집 (핸들 드래그 → constraint 속성 생성)
- * - 캔버스 ↔ XML 양방향 실시간 동기화
+ * - Editing canvas rendered with real Android widgets
+ * - Add components by drag & drop / tap (palette with search)
+ * - Per-widget-type Properties panel (id/text/size/margin/padding/gravity/visibility...)
+ * - ConstraintLayout visual connection editing (drag handles → constraint attributes)
+ * - Canvas ↔ XML two-way live sync
  */
 class XmlVisualEditorActivity : AppCompatActivity() {
 
@@ -60,7 +60,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 노드 모델 (원본 XML 구조 보존)
+    // Node model (preserves the original XML structure)
     // =========================================================================
 
     private class XmlNode(
@@ -69,10 +69,10 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         val children: MutableList<XmlNode> = mutableListOf()
     ) {
         var parent: XmlNode? = null
-        var textContent: String? = null          // 텍스트 콘텐츠 (TextView 텍스트 등)
-        var commentBefore: String? = null        // 시작 태그 앞 주석
-        var rect = Rect(0, 0, 200, 60)           // 캔버스 절대 좌표
-        var view: View? = null                   // 실제 렌더링된 뷰
+        var textContent: String? = null          // Text content (TextView text, etc.)
+        var commentBefore: String? = null        // Comment before the start tag
+        var rect = Rect(0, 0, 200, 60)           // Canvas absolute coordinates
+        var view: View? = null                   // Actually rendered view
         var measuredW = 120
         var measuredH = 60
         var scale = 1f
@@ -105,7 +105,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 상태
+    // State
     // =========================================================================
 
     private var xmlFile: File? = null
@@ -130,21 +130,21 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     private val redoStack = ArrayDeque<String>()
 
     private val componentList = listOf(
-        "TextView" to "텍스트", "Button" to "버튼", "EditText" to "입력",
-        "ImageView" to "이미지", "CheckBox" to "체크", "Switch" to "스위치",
-        "RadioButton" to "라디오", "ProgressBar" to "로딩", "SeekBar" to "슬라이더",
-        "Spinner" to "드롭다운", "ToggleButton" to "토글", "RatingBar" to "별점",
-        "ImageButton" to "아이콘버튼", "Space" to "여백", "View" to "구분선",
-        "RecyclerView" to "리스트", "ScrollView" to "스크롤", "HorizontalScrollView" to "가로스크롤",
-        "NestedScrollView" to "중첩스크롤", "LinearLayout" to "선형배치", "FrameLayout" to "프레임",
-        "RelativeLayout" to "상대배치", "ConstraintLayout" to "제약배치", "CoordinatorLayout" to "코디네이터",
-        "CardView" to "카드", "MaterialCardView" to "머티리얼카드", "RadioGroup" to "라디오그룹",
-        "TableLayout" to "테이블", "GridLayout" to "그리드", "Toolbar" to "툴바",
-        "AppBarLayout" to "앱바", "TabLayout" to "탭바", "BottomNavigationView" to "하단내비"
+        "TextView" to "Text", "Button" to "Button", "EditText" to "Input",
+        "ImageView" to "Image", "CheckBox" to "Checkbox", "Switch" to "Switch",
+        "RadioButton" to "Radio", "ProgressBar" to "Loading", "SeekBar" to "Slider",
+        "Spinner" to "Dropdown", "ToggleButton" to "Toggle", "RatingBar" to "Rating",
+        "ImageButton" to "Icon Button", "Space" to "Spacer", "View" to "Divider",
+        "RecyclerView" to "List", "ScrollView" to "Scroll", "HorizontalScrollView" to "Horizontal Scroll",
+        "NestedScrollView" to "Nested Scroll", "LinearLayout" to "Linear Layout", "FrameLayout" to "Frame",
+        "RelativeLayout" to "Relative Layout", "ConstraintLayout" to "Constraint Layout", "CoordinatorLayout" to "Coordinator",
+        "CardView" to "Card", "MaterialCardView" to "Material Card", "RadioGroup" to "Radio Group",
+        "TableLayout" to "Table", "GridLayout" to "Grid", "Toolbar" to "Toolbar",
+        "AppBarLayout" to "App Bar", "TabLayout" to "Tab Bar", "BottomNavigationView" to "Bottom Navigation"
     )
 
     // =========================================================================
-    // 수명주기
+    // Lifecycle
     // =========================================================================
 
     @SuppressLint("SetTextI18n")
@@ -177,11 +177,11 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     private fun requestExit() {
         if (dirty) {
             AlertDialog.Builder(this)
-                .setTitle(if (AppLanguage.isKorean(this)) "저장하시겠습니까?" else "Save changes?")
-                .setMessage(if (AppLanguage.isKorean(this)) "변경 사항이 저장되지 않았습니다." else "You have unsaved changes.")
-                .setPositiveButton(if (AppLanguage.isKorean(this)) "저장" else "Save") { _, _ -> saveXml(); finishSafely() }
-                .setNegativeButton(if (AppLanguage.isKorean(this)) "취소" else "Cancel", null)
-                .setNeutralButton(if (AppLanguage.isKorean(this)) "저장 안 함" else "Discard") { _, _ -> finishSafely() }
+                .setTitle("Save changes?")
+                .setMessage("You have unsaved changes.")
+                .setPositiveButton("Save") { _, _ -> saveXml(); finishSafely() }
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Discard") { _, _ -> finishSafely() }
                 .show()
         } else {
             finishSafely()
@@ -191,12 +191,11 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     private fun finishSafely() = MobileStudioCrashGuard.finishSafely(this)
 
     // =========================================================================
-    // UI 구성
+    // UI composition
     // =========================================================================
 
     @SuppressLint("SetTextI18n")
     private fun buildLayout(): View {
-        val isKo = AppLanguage.isKorean(this)
         val bg = if (isDark) "#0B0E14" else "#F4F5F8"
         val surface = if (isDark) "#1E2227" else "#FFFFFF"
         val surface2 = if (isDark) "#21252B" else "#EEF0F4"
@@ -209,13 +208,13 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             setBackgroundColor(bg.toColorInt())
         }
 
-        // ---- 상단 바 ----
+        // ---- Top bar ----
         root.addView(LinearLayout(this).apply {
             setBackgroundColor(surface.toColorInt())
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(6), dp(8), dp(6))
             elevation = dp(2f)
-            addView(iconButton(android.R.drawable.ic_menu_close_clear_cancel, if (isKo) "닫기" else "Close") { requestExit() })
+            addView(iconButton(android.R.drawable.ic_menu_close_clear_cancel, "Close") { requestExit() })
             fileNameView = TextView(this@XmlVisualEditorActivity).apply {
                 text = xmlFile?.name ?: ""
                 setTextColor(textColorStr.toColorInt())
@@ -235,15 +234,15 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 visibility = View.GONE
             }
             addView(dirtyDot)
-            addView(iconButton(android.R.drawable.ic_menu_revert, if (isKo) "실행취소" else "Undo") { undo() })
-            addView(iconButton(android.R.drawable.ic_menu_edit, if (isKo) "다시실행" else "Redo") { redo() })
-            addView(textButton(if (isKo) "저장" else "Save") { saveXml() })
+            addView(iconButton(android.R.drawable.ic_menu_revert, "Undo") { undo() })
+            addView(iconButton(android.R.drawable.ic_menu_edit, "Redo") { redo() })
+            addView(textButton("Save") { saveXml() })
         })
 
-        // ---- 탭 바 ----
+        // ---- Tab bar ----
         root.addView(buildTabBar())
 
-        // ---- 콘텐츠 ----
+        // ---- Content ----
         val content = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
@@ -261,9 +260,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             onConstraintDragged = { node, dir, targetNode, targetDir -> applyConstraint(node, dir, targetNode, targetDir) }
             onCanvasTap = { selectNode(null) }
             onNodeLongPressed = { node ->
-                val options = if (AppLanguage.isKorean(this@XmlVisualEditorActivity))
-                    arrayOf("복제", "삭제", "속성")
-                else arrayOf("Duplicate", "Delete", "Properties")
+                val options = arrayOf("Duplicate", "Delete", "Properties")
                 
                 AlertDialog.Builder(this@XmlVisualEditorActivity)
                     .setTitle("<${node.tagName}> ${node.id ?: ""}")
@@ -278,7 +275,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         }
         content.addView(designCanvas)
 
-        // ---- 줌 컨트롤 (오버레이) ----
+        // ---- Zoom controls (overlay) ----
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -300,7 +297,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             }
             addView(zoomLabel)
             addView(textButton("+") { designCanvas.zoomBy(1.2f) })
-            addView(textButton(if (isKo) "맞춤" else "Fit") { designCanvas.fitToView() })
+            addView(textButton("Fit") { designCanvas.fitToView() })
         })
         designCanvas.onZoomChanged = { s ->
             zoomLabel.text = "${(s * 100).roundToInt()}%"
@@ -327,9 +324,9 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         }
         content.addView(xmlEditor)
 
-        // ---- 상태 바 ----
+        // ---- Status bar ----
         statusBar = TextView(this@XmlVisualEditorActivity).apply {
-            text = if (isKo) "위젯을 탭하여 선택 · 드래그로 이동 · 모서리로 크기 조절" else "Tap to select · drag to move · corners to resize"
+            text = "Tap to select · drag to move · corners to resize"
             setTextColor(soft.toColorInt())
             textSize = 11f
             setPadding(dp(10), dp(4), dp(10), dp(4))
@@ -339,7 +336,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         root.addView(content)
         root.addView(statusBar)
 
-        // ---- 속성 시트 ----
+        // ---- Properties sheet ----
         propertiesSheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(surface.toColorInt())
@@ -350,7 +347,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 0f
         ))
 
-        // ---- 팔레트 시트 ----
+        // ---- Palette sheet ----
         paletteSheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(surface.toColorInt())
@@ -367,7 +364,6 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     private fun buildTabBar(): View {
-        val isKo = AppLanguage.isKorean(this)
         val surface2 = if (isDark) "#21252B" else "#EEF0F4"
         val tabBar = LinearLayout(this).apply {
             setBackgroundColor(surface2.toColorInt())
@@ -375,10 +371,10 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             setPadding(dp(2), dp(2), dp(2), dp(2))
         }
         val tabs: List<Pair<String, String>> = listOf(
-            (if (isKo) "디자인" else "Design") to "design",
-            (if (isKo) "컴포넌트" else "Components") to "components",
-            (if (isKo) "속성" else "Properties") to "properties",
-            (if (isKo) "XML" else "XML") to "xml"
+            ("Design") to "design",
+            ("Components") to "components",
+            ("Properties") to "properties",
+            ("XML") to "xml"
         )
         val btns = mutableListOf<TextView>()
         tabs.forEach { (label, id) ->
@@ -405,7 +401,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         when (id) {
             "design" -> {
                 if (mode == "xml") {
-                    // XML 편집 내용을 캔버스에 반영 (양방향 동기화)
+                    // Reflect XML edits on the canvas (two-way sync)
                     rootNode = parseXml(xmlEditor.text.toString())
                     renderCanvasFromTree()
                     selectNode(rootNode)
@@ -437,18 +433,17 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // Properties 패널
+    // Properties panel
     // =========================================================================
 
     private fun buildPropertiesSheetContent() {
         propertiesSheet.removeAllViews()
-        val isKo = AppLanguage.isKorean(this)
         propertiesSheet.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(8), dp(8), dp(4))
             addView(TextView(this@XmlVisualEditorActivity).apply {
-                text = if (isKo) "속성" else "Properties"
+                text = "Properties"
                 setTextColor(textColor())
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
@@ -491,16 +486,15 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     private fun renderProperties(node: XmlNode?) {
         val container = propsBody() ?: return
         container.removeAllViews()
-        val isKo = AppLanguage.isKorean(this)
 
         if (node == null) {
-            container.addView(infoText(if (isKo) "위젯을 선택하세요" else "Select a widget"))
+            container.addView(infoText("Select a widget"))
             return
         }
 
         val v = node.view
 
-        // ---- 위젯 헤더 ----
+        // ---- Widget header ----
         container.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -514,23 +508,23 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             addView(Space(this@XmlVisualEditorActivity).apply {
                 layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
             })
-            addView(textButton(if (isKo) "삭제" else "Delete") {
+            addView(textButton("Delete") {
                 deleteNode(node)
             }.apply {
                 setTextColor("#E06C75".toColorInt())
             })
-            addView(textButton(if (isKo) "복제" else "Duplicate") { duplicateNode(node) })
+            addView(textButton("Duplicate") { duplicateNode(node) })
         })
 
         // ---- ID ----
-        propSection(if (isKo) "ID" else "ID") {
+        propSection("ID") {
             propTextField("android:id", node.attrOr("android:id", ""), node, prefix = "@+id/")
         }
 
-        // ---- 텍스트 ----
+        // ---- Text ----
         if (node.tagName in setOf("TextView", "Button", "EditText", "CheckBox", "RadioButton",
                 "Switch", "ToggleButton", "AutoCompleteTextView", "MultiAutoCompleteTextView")) {
-            propSection(if (isKo) "텍스트" else "Text") {
+            propSection("Text") {
                 propTextField("android:text", node.textAttr("text"), node)
                 if (node.tagName.contains("EditText") || node.tagName.contains("AutoComplete")) {
                     propTextField("android:hint", node.textAttr("hint"), node)
@@ -550,8 +544,8 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             }
         }
 
-        // ---- 레이아웃 ----
-        propSection(if (isKo) "레이아웃" else "Layout") {
+        // ---- Layout ----
+        propSection("Layout") {
             propEnumField("layout_width", node.attrOr("layout_width", "wrap_content"),
                 listOf("wrap_content", "match_parent", "0dp"), node)
             propEnumField("layout_height", node.attrOr("layout_height", "wrap_content"),
@@ -567,8 +561,8 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             propTextField("layout_weight", node.attrOr("layout_weight", ""), node, numeric = true)
         }
 
-        // ---- 패딩/공통 ----
-        propSection(if (isKo) "패딩 & 공통" else "Padding & Common") {
+        // ---- Padding/Common ----
+        propSection("Padding & Common") {
             propTextField("android:padding", node.textAttr("padding"), node, numeric = true)
             propTextField("android:paddingStart", node.textAttr("paddingStart"), node, numeric = true)
             propTextField("android:paddingEnd", node.textAttr("paddingEnd"), node, numeric = true)
@@ -583,9 +577,9 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             propTextField("android:contentDescription", node.textAttr("contentDescription"), node)
         }
 
-        // ---- 컨테이너 ----
+        // ---- Container ----
         if (node.tagName in setOf("LinearLayout", "RadioGroup")) {
-            propSection(if (isKo) "컨테이너" else "Container") {
+            propSection("Container") {
                 propEnumField("android:orientation", node.textAttr("orientation").ifEmpty { "vertical" },
                     listOf("vertical", "horizontal"), node)
                 propTextField("android:weightSum", node.textAttr("weightSum"), node, numeric = true)
@@ -621,15 +615,12 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                         listOf("0.0", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1.0"), node)
                 }
                 if (node.tagName == "ConstraintLayout") {
-                    infoText(if (isKo)
-                        "위젯을 선택하면 파란 연결점을 드래그해\nConstraint를 설정할 수 있습니다."
-                    else
-                        "Select a child and drag the blue anchor\npoints to create constraints.")
+                    infoText("Select a child and drag the blue anchor\npoints to create constraints.")
                 }
             }
         }
 
-        // ---- 이미지 ----
+        // ---- Image ----
         if (node.tagName in setOf("ImageView", "ImageButton")) {
             propSection("Image") {
                 propTextField("android:src", node.textAttr("src"), node)
@@ -639,7 +630,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             }
         }
 
-        // ---- 진행/체크 ----
+        // ---- Progress/Check ----
         if (node.tagName == "ProgressBar") {
             propSection("Progress") {
                 propTextField("android:progress", node.textAttr("progress"), node, numeric = true)
@@ -655,9 +646,9 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             }
         }
 
-        // ---- 요소 개수 표시 ----
+        // ---- Element count display ----
         if (node.isLayout && node.children.isNotEmpty()) {
-            infoText(if (isKo) "자식 요소 ${node.children.size}개" else "${node.children.size} child elements")
+            infoText("${node.children.size} child elements")
         }
     }
 
@@ -721,8 +712,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                     pushUndo()
                     markDirty()
                     renderCanvasFromTree()
-                    updateStatus(if (AppLanguage.isKorean(this@XmlVisualEditorActivity))
-                        "$key → $finalValue" else "$key = $finalValue")
+                    updateStatus("$key = $finalValue")
                 }
             })
         })
@@ -817,7 +807,6 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     private fun showColorPicker(onPick: (String) -> Unit) {
-        val isKo = AppLanguage.isKorean(this)
         val colors = listOf(
             "#FFFFFF", "#000000", "#FFEBEE", "#FFCDD2", "#EF9A9A", "#E57373", "#EF5350", "#F44336",
             "#E53935", "#D32F2F", "#C62828", "#B71C1C", "#FF8A80", "#FF5252", "#FF1744", "#D50000",
@@ -856,8 +845,8 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             "#BDBDBD", "#9E9E9E", "#757575", "#616161", "#424242", "#212121"
         )
         val dialog = AlertDialog.Builder(this)
-            .setTitle(if (isKo) "색상 선택" else "Pick color")
-            .setNegativeButton(if (isKo) "취소" else "Cancel", null)
+            .setTitle("Pick color")
+            .setNegativeButton("Cancel", null)
             .create()
         val grid = GridLayout(this).apply {
             columnCount = 8
@@ -887,18 +876,17 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 컴포넌트 팔레트
+    // Component palette
     // =========================================================================
 
     private fun buildPaletteSheetContent() {
         paletteSheet.removeAllViews()
-        val isKo = AppLanguage.isKorean(this)
         paletteSheet.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(8), dp(8), dp(4))
             addView(TextView(this@XmlVisualEditorActivity).apply {
-                text = if (isKo) "컴포넌트" else "Components"
+                text = "Components"
                 setTextColor(textColor())
                 textSize = 13f
                 typeface = Typeface.DEFAULT_BOLD
@@ -909,7 +897,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             addView(iconButton(android.R.drawable.ic_menu_close_clear_cancel, "Close") { hideSheets() })
         })
         paletteSearch = EditText(this).apply {
-            hint = if (isKo) "컴포넌트 검색…" else "Search components…"
+            hint = "Search components…"
             setTextColor(textColor())
             setHintTextColor(textSoftColor())
             setBackgroundColor(if (isDark) "#161B22".toColorInt() else "#E4E7EC".toColorInt())
@@ -945,7 +933,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 }
             if (grid.childCount == 0) {
                 grid.addView(TextView(this).apply {
-                    text = if (isKo) "결과 없음" else "No results"
+                    text = "No results"
                     setTextColor(textSoftColor())
                     textSize = 12f
                     setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -961,7 +949,6 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     private fun componentCell(name: String, desc: String): View {
-        val isKo = AppLanguage.isKorean(this)
         val cell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -993,7 +980,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 maxLines = 1
             })
         }
-        // 탭 → 추가, 길게 누르기 → 드래그 모드
+        // Tap → add, long press → drag mode
         cell.setOnClickListener {
             addComponent(name)
             hideSheets()
@@ -1001,7 +988,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         cell.setOnLongClickListener {
             dragComponentName = name
             hideSheets()
-            statusBar.text = if (isKo) "캔버스에서 추가할 위치를 탭하세요 (${name})" else "Tap the canvas to place $name"
+            statusBar.text = "Tap the canvas to place $name"
             designCanvas.dragInsertMode = true
             designCanvas.invalidate()
             true
@@ -1070,7 +1057,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // XML 파싱 (구조 보존)
+    // XML parsing (structure-preserving)
     // =========================================================================
 
     private fun loadXml(xml: String) {
@@ -1133,7 +1120,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 트리 → XML (양방향 동기화: 편집 결과 반영)
+    // Tree → XML (two-way sync: reflect edit results)
     // =========================================================================
 
     private fun currentXmlString(): String = rootNode?.let { buildXml(it, 0) } ?: ""
@@ -1151,7 +1138,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         }
 
         if (depth == 0) {
-            // 루트: 네임스페이스 보장
+            // Root: ensure namespace
             sb.appendLine("<?xml version=\"1.0\" encoding=\"utf-8\"?>")
             sb.append("<${node.tagName}")
             val namespaces = mutableListOf(
@@ -1192,7 +1179,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 캔버스 렌더링 (실제 위젯)
+    // Canvas rendering (actual widgets)
     // =========================================================================
 
     private fun renderCanvasFromTree() {
@@ -1216,7 +1203,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         designCanvas.invalidate()
     }
 
-    /** 트리 순회하며 실제 좌표 계산 (Layout 종류별 배치) */
+    /* Walks the tree computing real coordinates (layout-specific placement) */
     private fun computeBounds(node: XmlNode, parentRect: Rect) {
         val d = resources.displayMetrics.density
         val wResolved = resolveSize(node.attrOr("layout_width", "wrap_content"), parentRect.width(), d, defaultW(node.tagName))
@@ -1224,7 +1211,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
 
         node.rect.set(parentRect.left, parentRect.top, parentRect.left + wResolved, parentRect.top + hResolved)
 
-        // 배치 파라미터 (margin)
+        // Layout parameters (margin)
         val mL = parseDimenPx(node.attrOr("layout_marginStart", node.attrOr("layout_marginLeft", "")), d) ?: 0
         val mR = parseDimenPx(node.attrOr("layout_marginEnd", node.attrOr("layout_marginRight", "")), d) ?: 0
         val mT = parseDimenPx(node.attrOr("layout_marginTop", ""), d) ?: 0
@@ -1354,7 +1341,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 }
             }
             else -> {
-                // FrameLayout 계열: layout_gravity 기반
+                // FrameLayout family: layout_gravity-based
                 node.children.forEach { c ->
                     val cw = resolveSize(c.attrOr("layout_width", "wrap_content"), childRect.width(), d, defaultW(c.tagName))
                     val ch = resolveSize(c.attrOr("layout_height", "wrap_content"), childRect.height(), d, defaultH(c.tagName))
@@ -1371,7 +1358,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             }
         }
 
-        // 재귀
+        // Recursion
         node.children.forEach { c ->
             computeBounds(c, c.rect)
         }
@@ -1463,7 +1450,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 노드 조작
+    // Node manipulation
     // =========================================================================
 
     private fun selectNode(node: XmlNode?) {
@@ -1520,7 +1507,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
 
         when {
             parent.tagName == "ConstraintLayout" -> {
-                // 위치 → constraint + bias 로 변환
+                // Convert position → constraint + bias
                 val dx = node.rect.centerX().toFloat() / parentRect.width()
                 val dy = node.rect.centerY().toFloat() / parentRect.height()
                 node.setAttr("layout_constraintHorizontal_bias", "%.2f".format(dx.coerceIn(0.05f, 0.95f)))
@@ -1620,7 +1607,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 targetRef)
         }
         if (target.id == null) {
-            // 상대 위젯에 id가 없으면 생성
+            // Create an id for the relative widget if it has none
             target.setAttr("android:id", "@+id/${target.tagName.lowercase()}${(100..999).random()}")
         }
         pushUndo()
@@ -1636,9 +1623,9 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         node.setAttr("layout_width", "wrap_content")
         node.setAttr("layout_height", "wrap_content")
         when (tagName) {
-            "TextView" -> node.setAttr("android:text", if (AppLanguage.isKorean(this)) "새 텍스트" else "Hello World")
-            "Button" -> node.setAttr("android:text", if (AppLanguage.isKorean(this)) "버튼" else "Button")
-            "EditText" -> node.setAttr("android:hint", if (AppLanguage.isKorean(this)) "입력하세요" else "Type here")
+            "TextView" -> node.setAttr("android:text", "Hello World")
+            "Button" -> node.setAttr("android:text", "Button")
+            "EditText" -> node.setAttr("android:hint", "Type here")
             "CheckBox" -> node.setAttr("android:text", "CheckBox")
             "RadioButton" -> node.setAttr("android:text", "Radio")
             "Switch" -> node.setAttr("android:text", "Switch")
@@ -1665,7 +1652,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             }
             "Space" -> { node.setAttr("android:layout_width", "0dp"); node.setAttr("android:layout_height", "0dp") }
         }
-        // 위치: 부모 중앙에
+        // Position: centered in parent
         val d = resources.displayMetrics.density
         val pw = parent.rect.width()
         val ph = parent.rect.height()
@@ -1700,7 +1687,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         val parent = node.parent
         if (parent == null) {
             Toast.makeText(this,
-                if (AppLanguage.isKorean(this)) "루트 레이아웃은 복제할 수 없습니다" else "Root layout cannot be duplicated",
+                "Root layout cannot be duplicated",
                 Toast.LENGTH_SHORT).show()
             return
         }
@@ -1729,7 +1716,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 속성 적용 (실제 뷰 갱신)
+    // Apply properties (update the actual view)
     // =========================================================================
 
     private fun applyAttrToNode(node: XmlNode, key: String, value: String) {
@@ -1836,7 +1823,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // Undo / Redo / 저장
+    // Undo / Redo / Save
     // =========================================================================
 
     private fun pushUndo() {
@@ -1883,21 +1870,20 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 dirty = false
                 dirtyDot.visibility = View.GONE
                 Toast.makeText(this,
-                    if (AppLanguage.isKorean(this)) "저장되었습니다" else "Saved",
+                    "Saved",
                     Toast.LENGTH_SHORT).show()
             }
             .onFailure {
-                val isKo = AppLanguage.isKorean(this)
                 ErrorLogDialog.show(
                     this,
-                    if (isKo) "저장 오류" else "Save Error",
+                    "Save Error",
                     "Save failed: ${it.message}"
                 )
             }
     }
 
     // =========================================================================
-    // 캔버스 (실제 위젯 렌더링 + 편집)
+    // Canvas (actual widget rendering + editing)
     // =========================================================================
 
     private inner class DesignCanvas(context: Context) : View(context) {
@@ -1926,7 +1912,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 val focusX = detector.focusX
                 val focusY = detector.focusY
                 val k = newScale / scale
-                // 줌 포인트를 중심으로 스케일 조정 (design 좌표 유지)
+                // Scale around the zoom point (preserve design coordinates)
                 panX = focusX - (focusX - panX) * k
                 panY = focusY - (focusY - panY) * k
                 scale = newScale
@@ -1936,10 +1922,10 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             }
         })
 
-        // 터치 상태
+        // Touch state
         private var touchMode = 0          // 0 none, 1 drag, 2 resize, 3 constraint, 4 pan
         private var touchNode: XmlNode? = null
-        private var touchHandle = 0        // 1..8 리사이즈 핸들
+        private var touchHandle = 0        // 1..8 resize handles
         private var touchAnchor = 0        // ANCHOR_*
         private var lastX = 0f
         private var lastY = 0f
@@ -2067,7 +2053,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
         override fun onTouchEvent(event: MotionEvent): Boolean {
             pinchDetector.onTouchEvent(event)
             if (pinchDetector.isInProgress) return true
-            // 화면 좌표 → 디자인 좌표 변환
+            // Screen coordinates → design coordinates conversion
             val x = (event.x - panX) / scale
             val y = (event.y - panY) / scale
             when (event.action) {
@@ -2077,11 +2063,10 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                     if (dragInsertMode) {
                         placeDraggedComponent(x, y)
                         dragInsertMode = false
-                        statusBar.text = if (AppLanguage.isKorean(this@XmlVisualEditorActivity))
-                            "컴포넌트가 추가되었습니다" else "Component added"
+                        statusBar.text = "Component added"
                         return true
                     }
-                    // 앵커 히트 (ConstraintLayout 자식일 때)
+                    // Anchor hit (when a ConstraintLayout child)
                     val sel = selected
                     if (sel?.parent?.tagName == "ConstraintLayout") {
                         val a = hitAnchor(sel, x, y)
@@ -2092,7 +2077,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                             return true
                         }
                     }
-                    // 리사이즈 핸들 히트
+                    // Resize handle hit
                     if (sel != null) {
                         val h = hitResizeHandle(sel, x, y)
                         if (h != 0) {
@@ -2103,7 +2088,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                             return true
                         }
                     }
-                    // 노드 히트
+                    // Node hit
                     val hit = hitNode(x, y)
                     if (hit != null) {
                         touchMode = 1
@@ -2131,7 +2116,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                             val n = touchNode ?: return true
                             val old = Rect(n.rect)
                             n.rect.offset(dx.toInt(), dy.toInt())
-                            // 스냅
+                            // Snap
                             snapLines.clear()
                             val sx = snapX(n)
                             if (sx != null) {
@@ -2155,7 +2140,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                         }
                         3 -> {
                             val n = touchNode ?: return true
-                            // 앵커 드래그: 연결 대상 찾기
+                            // Anchor drag: find connection target
                             val target = findConstraintTarget(n, touchAnchor, x, y)
                             constraintPreview = Triple(touchAnchor, if (touchAnchor == ANCHOR_LEFT || touchAnchor == ANCHOR_RIGHT) x.toInt() else y.toInt(), target)
                             invalidate()
@@ -2250,7 +2235,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             )
 
             parent.children.add(node)
-            if (name == "TextView") node.setAttr("android:text", if (AppLanguage.isKorean(this@XmlVisualEditorActivity)) "새 텍스트" else "New Text")
+            if (name == "TextView") node.setAttr("android:text", "New Text")
             if (name == "Button") node.setAttr("android:text", "Button")
             pushUndo()
             markDirty()
@@ -2279,7 +2264,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             corners.forEach { (id, p) ->
                 if (Math.abs(x - p.first) < h && Math.abs(y - p.second) < h) return id
             }
-            // 가장자리
+            // Edge
             val edge = 16f
             if (Math.abs(y - r.top) < edge && x > r.left && x < r.right) return 5
             if (Math.abs(y - r.bottom) < edge && x > r.left && x < r.right) return 6
@@ -2383,10 +2368,10 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             val h = height
             val d = resources.displayMetrics.density
 
-            // 배경
+            // Background
             canvas.drawColor(if (isDark) StudioUi.color(StudioUi.Ink) else StudioUi.color(StudioUi.Text))
 
-            // 그리드 (화면 좌표계)
+            // Grid (screen coordinate system)
             val gridStep = 20 * d
             var gx = 0f
             while (gx < w) { canvas.drawLine(gx, 0f, gx, h.toFloat(), gridPaint); gx += gridStep }
@@ -2401,43 +2386,43 @@ class XmlVisualEditorActivity : AppCompatActivity() {
 
             drawPhoneFrame(canvas)
 
-            // 루트 컨테이너 박스
+            // Root container box
             canvas.drawRect(root.rect, nodeBgPaint)
 
-            // constraint 연결선
+            // constraint connection lines
             nodes.forEach { n ->
                 if (n.parent?.tagName == "ConstraintLayout") {
                     drawConstraints(canvas, n)
                 }
             }
 
-            // 노드 렌더링
+            // Node rendering
             val ordered = nodes.sortedBy { it.depth() }
             ordered.forEach { n ->
                 if (n.isRoot) return@forEach
                 drawNode(canvas, n)
             }
 
-            // 선택 오버레이
+            // Selection overlay
             val sel = selected
             if (sel != null && !sel.isRoot) {
                 drawSelectionOverlay(canvas, sel, d)
             }
 
-            // 드래그 인서트 모드 안내
+            // Drag-insert mode guide
             if (dragInsertMode) {
                 val p = Paint().apply {
                     color = StudioUi.color(StudioUi.Blue)
                     style = Paint.Style.FILL
                 }
                 canvas.drawText(
-                    if (AppLanguage.isKorean(this@XmlVisualEditorActivity)) "배치할 위치를 탭" else "Tap to place",
+                    "Tap to place",
                     root.rect.centerX().toFloat(), root.rect.centerY().toFloat(),
                     p.apply { textSize = 16f * d; textAlign = Paint.Align.CENTER }
                 )
             }
 
-            // 스냅 라인
+            // Snap lines
             snapLines.forEach { (pos, isV) ->
                 if (isV) canvas.drawLine(pos.toFloat(), root.rect.top.toFloat(), pos.toFloat(), root.rect.bottom.toFloat(), dashPaint)
                 else canvas.drawLine(root.rect.left.toFloat(), pos.toFloat(), root.rect.right.toFloat(), pos.toFloat(), dashPaint)
@@ -2589,7 +2574,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 canvas.restore()
             }
 
-            // 컨테이너 배경 틴트
+            // Container background tint
             if (n.isLayout) {
                 canvas.drawRoundRect(
                     RectF(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat()),
@@ -2598,7 +2583,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 )
             }
 
-            // 태그 라벨
+            // Tag label
             val lp = Paint().apply {
                 color = if (isSel) Color.parseColor("#61AFEF") else if (isHover) Color.parseColor("#61AFEF") else Color.parseColor("#5C6370")
                 textSize = 10f * d
@@ -2615,7 +2600,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             canvas.drawRect(rectF, selectFill)
             canvas.drawRect(rectF, selectPaint)
 
-            // 리사이즈 핸들 (모서리 + 가장자리)
+            // Resize handles (corners + edges)
             val hs = 7f * d
             val handles = listOf(
                 r.left to r.top, r.right to r.top, r.left to r.bottom, r.right to r.bottom,
@@ -2627,7 +2612,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 canvas.drawCircle(hx.toFloat(), hy.toFloat(), hs, handleEdgePaint)
             }
 
-            // Constraint 앵커
+            // Constraint anchors
             if (n.parent?.tagName == "ConstraintLayout") {
                 val aR = 10f * d
                 val anchors = listOf(
@@ -2642,7 +2627,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
                 }
             }
 
-            // constraint 드래그 미리보기
+            // constraint drag preview
             val cp = constraintPreview
             if (cp != null) {
                 val pos = cp.second
@@ -2658,7 +2643,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 실제 위젯 생성
+    // Create the actual widget
     // =========================================================================
 
     private fun createNodeView(node: XmlNode): View {
@@ -2717,7 +2702,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
             else -> TextView(this).apply { text = tag }
         }
 
-        // 공통 속성 적용
+        // Apply common properties
         node.textAttr("alpha").toFloatOrNull()?.let { view.alpha = it }
         node.textAttr("visibility").let {
             view.visibility = when (it) {
@@ -2768,7 +2753,7 @@ class XmlVisualEditorActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // 헬퍼
+    // Helpers
     // =========================================================================
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()

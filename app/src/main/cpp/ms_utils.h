@@ -33,10 +33,10 @@ static inline void ms_mkdir_p(const char *path) {
     mkdir(tmp, 0755);
 }
 
-/* ── fexecve 대체 (/proc/self/fd/<n> 경로로 execve) ─────── */
-/* fexecve 는 Android NDK API 28 미만 / ISO C99 모드에서 미선언.
-   /proc/self/fd/<n> 은 child 에서 "self" = child 자신이므로
-   fork 직후 exec 전에 사용하면 항상 유효함.                  */
+/* -- fexecve replacement (execve via the /proc/self/fd/<n> path) ------- */
+/* fexecve is undeclared below Android NDK API 28 / in ISO C99 mode.
+   /proc/self/fd/<n> is "self" = the child itself in the child, so
+   it is always valid when used right after fork, before exec.                  */
 static inline int ms_fexecve(int fd, char *const argv[], char *const envp[]) {
     char path[64];
     snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
@@ -44,8 +44,8 @@ static inline int ms_fexecve(int fd, char *const argv[], char *const envp[]) {
     return -1;
 }
 
-/* ── memfd_create (noexec 우회용 in-memory fd) ───────────── */
-/* MFD_CLOEXEC 없이 생성: Java 로 fd 반환 후 exec 까지 살아있어야 함 */
+/* -- memfd_create (in-memory fd for the noexec workaround) ------------- */
+/* Create without MFD_CLOEXEC: the fd must stay alive until exec after Java returns it */
 static inline int ms_memfd_open(const char *name) {
 #if defined(__NR_memfd_create)
     int fd = (int)syscall(__NR_memfd_create, name, 0);
@@ -55,7 +55,7 @@ static inline int ms_memfd_open(const char *name) {
     return -1;
 }
 
-/* ── 바이너리를 memfd 에 로드 (noexec 우회 실행 준비) ───── */
+/* -- Load a binary into a memfd (prepare for noexec-workaround execution) ----- */
 static inline int ms_load_to_memfd(const char *path) {
     int src = open(path, O_RDONLY);
     if (src < 0) return -1;
@@ -83,7 +83,7 @@ typedef struct {
     int   stdin_fd;
 } MsSessionHandle;
 
-/* ── envp 에 특정 KEY= 존재 여부 확인 ───────────────────── */
+/* -- Check whether a given KEY= exists in envp --------------------- */
 static inline int ms_envp_has_key(char **envp, const char *key) {
     if (!envp) return 0;
     size_t klen = strlen(key);

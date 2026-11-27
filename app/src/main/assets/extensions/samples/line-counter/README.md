@@ -1,47 +1,47 @@
 # Line Counter
 
-파일을 저장할 때 그 파일의 줄 수를 집계해 토스트로 보여주는 코드 확장입니다.
+A code extension that counts the lines in a file when it is saved and shows the total in a toast.
 
-MobileStudio 확장 API의 전체 생명주기를 흐르는 샘플로, 빌드 → 설치 → 실행까지
-한 번에 검증하는 데 사용하세요.
+Use it as a sample that flows through the full lifecycle of the MobileStudio extension API, to verify build → install → run
+in one pass.
 
-## 동작
+## Behavior
 
-- `onFileSave` 훅에 반응합니다.
-- 총 줄 / 코드 줄 / 주석(`//`, `/* */`, `#`) / 공백 줄을 각각 집계합니다.
-- 프로젝트 밖의 파일(예: 앱 데이터 브라우저)은 건드리지 않습니다.
+- Responds to the `onFileSave` hook.
+- Counts total lines / code lines / comment lines (`//`, `/* */`, `#`) / blank lines separately.
+- Does not touch files outside the project (e.g. the app data browser).
 
-## 요구 권한
+## Required Permissions
 
-| 권한 | 이유 |
+| Permission | Reason |
 |---|---|
-| `project.read` | 저장된 파일 내용 읽기 |
+| `project.read` | Read the saved file's contents |
 
-`showToast` 는 별도 권한을 요구하지 않습니다.
+`showToast` does not require a separate permission.
 
-## 설치와 실행
+## Install and Run
 
-앱에서 **Extensions → Build .msext** 를 누르고 이 프로젝트를 고르면
-`javac → d8 → classes.dex` 가 자동으로 수행된 뒤 패키징됩니다.
+In the app, tap **Extensions → Build .msext** and select this project;
+`javac → d8 → classes.dex` then runs automatically and the extension is packaged.
 
-설치 시 권한 승인 dialog, 검사된 SHA-256 고정, `entryPoint` ↔ `classes.dex`
-일관성 검사가 순서대로 통과해야 합니다.
+At install time, the permission approval dialog, the verified SHA-256 pin, and the `entryPoint` ↔ `classes.dex`
+consistency check must pass in order.
 
-## 생명주기 훅
+## Lifecycle Hooks
 
-이 확장은 `onFileSave` 하나만 씁니다. MobileStudio가 발화시키는 훅은
+This extension uses only `onFileSave`. The hooks MobileStudio fires are
 `onEnable`, `onDisable`, `onUninstall`, `onProjectOpen`, `onProjectClose`,
 `onBuildStart`, `onBuildFinish`, `onFileOpen`, `onFileSave`, `onShutdown`
-총 10개입니다. 모든 훅은 `ExtensionDispatch` 단일 백그라운드 스레드에서
-예외 격리와 함께 실행되므로, 확장이 죽어도 IDE는 멈추지 않습니다.
+— 10 in total. All hooks run on the single `ExtensionDispatch` background thread
+with exception isolation, so even if an extension crashes, the IDE does not stop.
 
-## 빌드 (호스트)
+## Build (Host)
 
 ```sh
 ./build.sh            # javac + d8 + zip -> examples/line-counter-v1.0.0.msext
 ```
 
-요구 도구: JDK, `android.jar`, Android SDK build-tools의 `d8`. 앱이 쓰는 확장 API
-스텁 jar(`app/src/main/assets/extensions/extension-api.jar`)를 classpath로 씁니다.
-컴파일 전용이며 런타임에는 로드되지 않습니다 — `PathClassLoader`는 항상 앱 쪽
-인터페이스를 먼저 찾습니다.
+Required tools: JDK, `android.jar`, and `d8` from the Android SDK build-tools. The extension API
+stub jar used by the app (`app/src/main/assets/extensions/extension-api.jar`) is used as the classpath.
+It is for compilation only and is not loaded at runtime — `PathClassLoader` always looks up the app-side
+interface first.

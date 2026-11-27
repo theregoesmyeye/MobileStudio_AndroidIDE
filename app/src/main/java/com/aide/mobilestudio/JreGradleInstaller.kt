@@ -709,7 +709,7 @@ exit 127
         return null
     }
 
-    /** 이전 버전에서 발견한 중첩 경로 설치 경우 백업 */
+    /** Backs up a nested-path install found in an earlier version */
     private val legacyJavaBin: File
         get() = File(javaHome, "bin/java")
 
@@ -771,7 +771,7 @@ exit 127
             ?: root
     }
 
-    // 설치 경로 진입 (최초 1회 하위 디렉토리 생성)
+    // Enter install path (create subdirectories on first run)
 
     fun install(
         jdkVersion: String? = null,
@@ -889,10 +889,10 @@ exit 127
         }.start()
     }
 
-    // JDK 설치 위치 확인 (이전 버전에서 발견한 경우 경로 이동)
+    // Check JDK install location (move path if found from a previous version)
 
     /**
-     * JDK 설치 후 필요한 런타임 라이브러리(libz.so.1 등)가 빠진 경우 보정.
+     * Corrects the case where runtime libraries (libz.so.1, etc.) needed after JDK installation are missing.
      */
     fun ensureRuntimeLibs(): Boolean {
         return runCatching {
@@ -907,7 +907,7 @@ exit 127
         }
     }
 
-    /** 이전 버전버그용: 설치 확인 로그를 위해 추가 출력 */
+    /* For an older-version bug: extra output for the install-check log */
     fun ensureRuntimeLibsOrThrow(quiet: Boolean = false) {
         check(isJdkInstalled) { "JDK not installed" }
         withQuietLogs(quiet) {
@@ -940,7 +940,7 @@ exit 127
         log("JDK install complete: ${javaHome.absolutePath}")
         log("  java: ${javaBin.exists()}")
 
-    // JDK 설치 직후 런타임 라이브러리 1차 설치 (GradleRunner에서 호출 시 사용)
+    // First install of runtime libraries right after JDK install (used when called from GradleRunner)
         installRuntimeLibs()
         runCatching { ensureJavaHomeShim() }
         runCatching { ensureRealJavaExecWrapper() }
@@ -1038,8 +1038,8 @@ exit 127
     }
 
     /**
-    // JDK 가 존재하는 런타임 라이브러리의 javaHome/lib 위치 설치.
-    // install() 또는 installJdk() 에서 호출. GradleRunner 에서 호출 시 사용.
+    // Installs the JDK's runtime libraries at the javaHome/lib location.
+    // Called from install() or installJdk(). Used when called from GradleRunner.
      */
     private fun installRuntimeLibs() {
         val libDir = File(effectiveJavaHome, "lib").also { it.mkdirs() }
@@ -1103,7 +1103,7 @@ exit 127
                 runCatching { shmem.delete() }
             }
             log("runtime lib install: libandroid-shmem.so...")
-    // APK 번들에서 복사 (jniLibs/arm64-v8a 포함 경우)
+    // Copy from APK bundle (when it includes jniLibs/arm64-v8a)
             val fromNative = File(context.applicationInfo.nativeLibraryDir, "libandroid-shmem.so")
             if (fromNative.exists()) {
                 try { fromNative.copyTo(shmem, overwrite = true) }
@@ -1441,7 +1441,7 @@ exit 127
         arFile.inputStream().buffered().use { input ->
             val magic = ByteArray(8)
             input.read(magic)
-        check(String(magic) == "!<arch>\n") { "ar 매직 불일치 ${String(magic)}" }
+        check(String(magic) == "!<arch>\n") { "ar magic mismatch ${String(magic)}" }
             val hdrBuf = ByteArray(60)
             while (true) {
                 val n = input.read(hdrBuf)
@@ -1610,7 +1610,7 @@ exit 127
         log("  extract complete: files=$fileCount symlinks=$symlinkOk/${pendingSymlinks.size}")
     }
 
-    // 설치 Gradle 위치 확인 및 경로 검증
+    // Check installed Gradle location and verify path
 
     private fun installGradle(requestedVersion: String? = null) {
         if (isGradleInstalled && requestedVersion == null) {
@@ -2353,7 +2353,7 @@ private fun patchGradleLauncherForAndroid(jarFile: File) {
 
     private fun Byte.u(): Int = toInt() and 0xff
 
-    // 설치 실행 권한 확인 및 설정
+    // Check and set install execute permissions
 
     fun applyExecPermissions(dir: File) {
         var ok = 0; var fail = 0
@@ -2370,7 +2370,7 @@ private fun patchGradleLauncherForAndroid(jarFile: File) {
         log("chmod complete: success=$ok, failed=$fail")
     }
 
-    // 설치 ZIP 압축 해제 확인
+    // Verify install ZIP extraction
 
     private fun extractZip(zipFile: File, destDir: File, stripFirstDir: Boolean = false) {
         ZipInputStream(zipFile.inputStream().buffered()).use { zis ->
@@ -2394,7 +2394,7 @@ private fun patchGradleLauncherForAndroid(jarFile: File) {
         }
     }
 
-    // 설치 HTTP 다운로드 확인
+    // Verify install HTTP download
 
     private fun downloadFile(urlStr: String, dest: File) {
         var url = urlStr

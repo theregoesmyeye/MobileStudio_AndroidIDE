@@ -48,13 +48,10 @@ class Win64ManagerActivity : AppCompatActivity() {
         com.aide.mobilestudio.UiTheme.resolve(this)
         setContentView(buildUi())
         refreshStatus()
-        appendLine(t("box64 → wine64 → .exe 체인으로 Windows 프로그램을 실행합니다 (ARM64에서 x86_64 에뮬레이션)."))
+        appendLine("Runs Windows programs through the box64 → wine64 → .exe chain (x86_64 emulation on ARM64).")
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-
-    private fun t(ko: String, en: String = ko): String =
-        if (AppLanguage.isKorean(this)) ko else en
 
     private fun buildUi(): View {
         val p = StudioUi.palette
@@ -94,7 +91,7 @@ class Win64ManagerActivity : AppCompatActivity() {
         }
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         row.addView(TextView(this).apply {
-            text = t("Wine & Box64", "Wine & Box64")
+            text = "Wine & Box64"
             setTextColor(p.text)
             textSize = 17f
             setTypeface(null, Typeface.BOLD)
@@ -109,10 +106,7 @@ class Win64ManagerActivity : AppCompatActivity() {
         })
         header.addView(row)
         header.addView(TextView(this).apply {
-            text = t(
-                "실행 체인: linker64 → box64(ARM64) → wine64(x86_64) → app.exe",
-                "Chain: linker64 → box64(ARM64) → wine64(x86_64) → app.exe",
-            )
+            text = "Chain: linker64 → box64(ARM64) → wine64(x86_64) → app.exe"
             setTextColor(p.textSoft)
             textSize = 11f
             typeface = Typeface.MONOSPACE
@@ -131,12 +125,12 @@ class Win64ManagerActivity : AppCompatActivity() {
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) },
             )
         }
-        add(row1, t("전체 설치", "Install all")) { installAll() }
-        add(row1, t("상태 새로고침", "Refresh")) { refreshStatus() }
-        add(row1, t("건강 검사", "Health check")) { healthCheck() }
-        add(row2, t("Wine prefix 초기화", "Boot prefix")) { bootPrefix() }
-        add(row2, t("체인 테스트", "Chain test")) { chainTest() }
-        add(row2, t("버전 확인", "Versions")) { showVersions() }
+        add(row1, "Install all") { installAll() }
+        add(row1, "Refresh") { refreshStatus() }
+        add(row1, "Health check") { healthCheck() }
+        add(row2, "Boot prefix") { bootPrefix() }
+        add(row2, "Chain test") { chainTest() }
+        add(row2, "Versions") { showVersions() }
         actionsRow.addView(row1, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         actionsRow.addView(row2, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
@@ -147,29 +141,29 @@ class Win64ManagerActivity : AppCompatActivity() {
             isAllCaps = false
             setTextColor(StudioUi.palette.onAccent)
             setBackgroundColor(StudioUi.palette.accent)
-            setOnClickListener { if (busy) toast(t("작업이 진행 중입니다", "A task is already running")) else onClick() }
+            setOnClickListener { if (busy) toast("A task is already running") else onClick() }
         }
 
     // ------------------------------------------------------------- rendering
 
     private fun refreshStatus() {
         statusColumn.removeAllViews()
-        statusColumn.addView(sectionTitle(t("구성 요소", "Components")))
+        statusColumn.addView(sectionTitle("Components"))
         addComponent(
-            t("box64 (x86_64 에뮬레이터)", "box64 (x86_64 emulator)"),
+            "box64 (x86_64 emulator)",
             env.effectiveBox64(),
             env.box64Kind(),
         )
-        addComponent(t("glibc loader (ld-linux-aarch64)", "glibc loader (ld-linux-aarch64)"), env.loaderPath(), null)
-        addComponent(t("wine64 (x86_64 Wine)", "wine64 (x86_64 Wine)"), env.wine64Path(), null)
+        addComponent("glibc loader (ld-linux-aarch64)", env.loaderPath(), null)
+        addComponent("wine64 (x86_64 Wine)", env.wine64Path(), null)
 
         val prefix = statusRow(
-            t("Wine prefix", "Wine prefix"),
-            if (env.isPrefixBooted) t("초기화 완료", "booted") else t("미초기화", "not booted"),
+            "Wine prefix",
+            if (env.isPrefixBooted) "booted" else "not booted",
             if (env.isPrefixBooted) StudioUi.palette.success else StudioUi.palette.warning,
         )
         statusColumn.addView(prefix)
-        statusColumn.addView(sectionTitle(t("설치 위치", "Install location")))
+        statusColumn.addView(sectionTitle("Install location"))
         statusColumn.addView(TextView(this).apply {
             text = File(filesDir, "toolchain/win64").absolutePath
             setTextColor(StudioUi.palette.muted)
@@ -210,7 +204,7 @@ class Win64ManagerActivity : AppCompatActivity() {
     private fun addComponent(name: String, file: File?, kind: String?) {
         val installed = file != null && file.exists()
         val detail = buildString {
-            append(if (installed) t("설치됨", "installed") else t("없음", "missing"))
+            append(if (installed) "installed" else "missing")
             kind?.takeIf { it.isNotBlank() && it != "missing" }?.let { append(" · $it") }
             file?.let { append(" · ${formatSize(it.length())}") }
         }
@@ -219,7 +213,7 @@ class Win64ManagerActivity : AppCompatActivity() {
             file?.absolutePath?.let { path ->
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("path", path))
-                toast(t("경로 복사됨", "Path copied"))
+                toast("Path copied")
             }
         }
         statusColumn.addView(row)
@@ -233,37 +227,37 @@ class Win64ManagerActivity : AppCompatActivity() {
 
     // -------------------------------------------------------------- actions
 
-    private fun installAll() = runTask(t("전체 설치 시작…", "Installing all components…")) { progress ->
+    private fun installAll() = runTask("Installing all components…") { progress ->
         env.ensureBox64Valid()
         env.install(progress)
     }
 
-    private fun healthCheck() = runTask(t("건강 검사…", "Health check…")) { progress ->
+    private fun healthCheck() = runTask("Health check…") { progress ->
         val repaired = env.ensureComponentHealth(progress)
-        progress(if (repaired) t("손상된 구성 요소를 재설치했습니다", "Repaired corrupted components") else t("모든 구성 요소 정상", "All components healthy"))
+        progress(if (repaired) "Repaired corrupted components" else "All components healthy")
     }
 
-    private fun bootPrefix() = runTask(t("Wine prefix 초기화…", "Booting Wine prefix…")) { progress ->
+    private fun bootPrefix() = runTask("Booting Wine prefix…") { progress ->
         if (!env.isInstalled) {
-            progress(t("먼저 전체 설치를 실행하세요", "Run 'Install all' first"))
+            progress("Run 'Install all' first")
             return@runTask
         }
         env.bootstrapPrefix(progress)
     }
 
-    private fun chainTest() = runTask(t("체인 테스트…", "Chain test…")) { line ->
+    private fun chainTest() = runTask("Chain test…") { line ->
         env.runChainTest { msg -> line(msg) }
     }
 
-    private fun showVersions() = runTask(t("버전 확인…", "Checking versions…")) { progress ->
+    private fun showVersions() = runTask("Checking versions…") { progress ->
         val wine = env.versionString()
         val box = StringBuilder().also { sb ->
             val code = env.runBox64(listOf("--version"), 60_000) { line -> sb.appendLine(line) }
-            if (code != 0) sb.append(t("(종료 코드 $code)", "(exit $code)"))
+            if (code != 0) sb.append("(exit $code)")
         }.toString().trim()
         progress(
-            t("wine64: ", "wine64: ") + (wine ?: t("설치되지 않음", "not installed")) + "\n" +
-                t("box64: ", "box64: ") + box.ifBlank { t("실행 실패", "failed") },
+            "wine64: " + (wine ?: "not installed") + "\n" +
+                "box64: " + box.ifBlank { "failed" },
         )
     }
 
@@ -273,7 +267,7 @@ class Win64ManagerActivity : AppCompatActivity() {
      */
     private fun runTask(startMessage: String, task: ((String) -> Unit) -> Unit) {
         if (busy) {
-            toast(t("작업이 진행 중입니다", "A task is already running"))
+            toast("A task is already running")
             return
         }
         busy = true
@@ -282,7 +276,7 @@ class Win64ManagerActivity : AppCompatActivity() {
             try {
                 task { msg -> appendLine(msg) }
             } catch (e: Exception) {
-                appendLine(t("오류: ${e.message}", "Error: ${e.message}"))
+                appendLine("Error: ${e.message}")
             } finally {
                 busy = false
                 runOnUiThread { refreshStatus() }

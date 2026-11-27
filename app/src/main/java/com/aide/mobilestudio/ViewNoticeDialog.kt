@@ -21,19 +21,10 @@ import java.io.InputStreamReader
 
 // VersionNoticeDialog
 //
-// 앱 실행 시 /assets/MobileStudioVersion.txt를 읽어 팝업으로 표시합니다.
+// Reads /assets/MobileStudioVersion.txt at app start and shows it as a popup.
 //
-// 소스 파일 형식 예시 (MobileStudioVersion.txt):
+// Source file format (MobileStudioVersion.txt):
 //
-//    <Korean>
-//    ## 26.6.15 Daisy
-//
-//    **26.6.15 Daisy** 버전??는 ??음 기능????함??어 ??습??다:
-//
-//    - **Gradle** ??디바이??빌드 ??스??지??
-//    - **JDK** ??장 Java ?????
-//    - **NDK (베??)** C/C++ ??이??브 빌드 지??
-//    </Korean>
 //    <English>
 //    ## 26.6.15 Daisy
 //
@@ -44,14 +35,14 @@ import java.io.InputStreamReader
 //    - **NDK (beta)** C/C++ native build support
 //    </English>
 //
-//  ??지??마크??운:
-//    # ??목        ????굵?? ??목
-//    ## ??제??    ??중간 굵?? ??목
-//    **볼드**      ??굵게 + 밝?? ??
-//    - ???        ??불릿 ??인??
-//    ????        ????락 구분
+// Supported markdown:
+//    # Heading       large bold heading
+//    ## Subheading   medium bold heading
+//    **bold**        bold + brighter text
+//    - item          bullet point
+//    (blank line)    paragraph break
 //
-//  ??MainActivity.kt onCreate() ????에 추??:
+// Add to MainActivity.kt onCreate():
 //    Handler(Looper.getMainLooper()).postDelayed({
 //        VersionNoticeDialog.showIfNeeded(this)
 //    }, 400)
@@ -67,13 +58,12 @@ object VersionNoticeDialog {
         if (System.currentTimeMillis() < prefs.getLong(KEY_HIDE_UNTIL, 0L)) return
 
         val raw      = readAsset(context) ?: defaultContent()
-        val isKorean = AppLanguage.isKorean(context)
-        val body     = parseSection(raw, isKorean)
+        val body     = parseSection(raw)
 
-        buildAndShow(context, body, isKorean, prefs)
+        buildAndShow(context, body, prefs)
     }
 
-    // ???? Assets ??기 ??????????????????????????????????????????????????????????????????????????????????????????????????????????????
+    // Version notice text comes from the MobileStudioVersion.txt asset; defaultContent() is the fallback when the asset is missing.
 
     private fun readAsset(context: Context): String? = runCatching {
         context.assets.open(ASSET_FILE).use { stream ->
@@ -81,8 +71,8 @@ object VersionNoticeDialog {
         }
     }.getOrNull()
 
-    private fun parseSection(raw: String, isKorean: Boolean): String {
-        val tag = if (isKorean) "Korean" else "English"
+    private fun parseSection(raw: String): String {
+        val tag = "English"
         return Regex("<$tag>(.*?)</$tag>", RegexOption.DOT_MATCHES_ALL)
             .find(raw)?.groupValues?.getOrNull(1)?.trim()
             ?: raw.trim()
@@ -91,7 +81,6 @@ object VersionNoticeDialog {
     private fun buildAndShow(
         context:  Context,
         body:     String,
-        isKorean: Boolean,
         prefs:    SharedPreferences
     ) {
         val dialog = Dialog(context)
@@ -124,7 +113,7 @@ object VersionNoticeDialog {
             }
         }
 
-        // 버전 배지
+        // Version badge
         header.addView(TextView(context).apply {
             text  = "v$VERSION_NAME"
             textSize = 11f
@@ -141,20 +130,17 @@ object VersionNoticeDialog {
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = px(10) })
 
-        // 메인 제목
+        // Main title
         header.addView(TextView(context).apply {
-            text = if (isKorean) "버전 출시" else "What's New"
+            text = "What's New"
             textSize = 21f
             setTypeface(null, Typeface.BOLD)
             setTextColor(StudioUi.palette.text)
         })
 
-        // 부제목
+        // Subtitle
         header.addView(TextView(context).apply {
-            text = if (isKorean)
-                "MobileStudio Android IDE. 버전 출시:"
-            else
-                "MobileStudio Android IDE. What's New"
+            text = "MobileStudio Android IDE. What's New"
             textSize = 12f
             setTextColor(StudioUi.palette.muted)
             setPadding(0, px(4), 0, 0)
@@ -202,7 +188,7 @@ object VersionNoticeDialog {
         }
 
         btnArea.addView(Button(context).apply {
-            text     = if (isKorean) "닫기" else "Close"
+            text     = "Close"
             textSize = 14f
             isAllCaps = false
             setTextColor(Color.WHITE)
@@ -223,7 +209,7 @@ object VersionNoticeDialog {
 
         fun suppressBtn(label: String, days: Long) = Button(context).apply {
             text     = label
-            textSize = if (isKorean) 10.5f else 11f
+            textSize = 11f
             isAllCaps = false
             setTextColor(StudioUi.palette.muted)
             setBackgroundColor(Color.TRANSPARENT)
@@ -244,19 +230,11 @@ object VersionNoticeDialog {
             }
         }
 
-        if (isKorean) {
-            suppressRow.addView(suppressBtn("오늘 보지 않음",      1L))
-            suppressRow.addView(vSep())
-            suppressRow.addView(suppressBtn("3일동안 보지 않음",     3L))
-            suppressRow.addView(vSep())
-            suppressRow.addView(suppressBtn("1주동안 보지 않음",  7L))
-        } else {
-            suppressRow.addView(suppressBtn("Not today",  1L))
-            suppressRow.addView(vSep())
-            suppressRow.addView(suppressBtn("3 days",     3L))
-            suppressRow.addView(vSep())
-            suppressRow.addView(suppressBtn("1 week",     7L))
-        }
+        suppressRow.addView(suppressBtn("Not today",  1L))
+        suppressRow.addView(vSep())
+        suppressRow.addView(suppressBtn("3 days",     3L))
+        suppressRow.addView(vSep())
+        suppressRow.addView(suppressBtn("1 week",     7L))
 
         btnArea.addView(suppressRow, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -276,14 +254,14 @@ object VersionNoticeDialog {
         dialog.show()
     }
 
-    // Markdown 렌더링 헬퍼
+    // Markdown rendering helper
     //
-    //  지원 문법:
-    //    # 제목      큰 글자 + 굵음 + 밝은 흰색
-    //    ## 소제목   중간 글자 + 굵음 + 밝은 흰색
-    //    **text**    굵음 + 밝은 흰색
-    //    - 불릿      "  •  " 불릿
-    //    공백        단락 구분
+    //  Supported syntax:
+    //    # Heading    large text + bold + bright white
+    //    ## Subheading medium text + bold + bright white
+    //    **text**    bold + bright white
+    //    - Bullet      "  •  " bullet
+    //    Blank line  paragraph separator
 
     private fun renderMarkdown(text: String): SpannableStringBuilder {
         val sb = SpannableStringBuilder()
@@ -316,9 +294,9 @@ object VersionNoticeDialog {
             val boldRx = Regex("""\*\*(.+?)\*\*""")
             var cursor = 0
             for (match in boldRx.findAll(line)) {
-                // ??반 ??스???????
+                // Plain text before the bold part
                 sb.append(line.substring(cursor, match.range.first))
-                // **굵게** 부??
+                // **Bold** part
                 val s = sb.length
                 sb.append(match.groupValues[1])
                 span(s,
@@ -349,51 +327,6 @@ object VersionNoticeDialog {
     }
     
     private fun defaultContent() = """
-<Korean>
-## 26.11.12 Magnolia🌸
-
-**MobileStudio 26.11.12 Magnolia🌸**
-
-### IDE 셸 개선 (신규)
-
-- **새 프로젝트 생성** 완전한 Android 프로젝트 자동 생성 (Gradle wrapper · Manifest · MainActivity · res)
-- **Kotlin 새 프로젝트** "Hello, MobileStudio" 텍스트가 표시되는 MainActivity 자동 생성 및 열기
-- **실행 파이프라인** 빌드 → APK 설치 → 앱 실행, 빌드 중지/재빌드/정리 지원
-- **Command Palette** Ctrl+Shift+P 로 모든 명령 검색, 키보드 단축키 지원
-- **로그캣 탭** 실제 logcat 출력, 레벨 필터/일시정지/복사
-- **상태바** Ln/Col · 언어 · 인코딩 · Git 브랜치 · 기기 표시
-- **테마** Light/Dracula/Monokai/Nord 등 선택 시 전체 UI 즉시 반영
-- **애니메이션** 드로어 · 하단 패널 · 오버레이 전환 애니메이션
-- **AGP Upgrade Assistant** 분석/계획/실행/롤백 실제 동작 UI
-
-### 빌드 환경
-
-- **Gradle 9.X** 최신 Gradle 9.7.0 및 이전 버전 지원
-- **AGP 9.3.0** 최신 Android Gradle Plugin 정렬 완료
-- **Windows .EXE 지원** 온디바이스 Windows 바이너리 빌드 및 실행 (Box64/Wine)
-- **KTS / Groovy** build.gradle 모든 형식 지원
-- **NDK 25~28** C/C++ 네이티브 빌드 지원 (ARM64)
-- **CMake / Ninja** 고성능 네이티브 빌드 자동 구성
-
-### JDK (Java Development Kit)
-
-- **JDK 17 (LTS)** Android 개발을 위한 가장 안정적인 버전
-- **JDK 21** Gradle 8.5+ 권장 버전. 다운로드 및 실행 오류 해결됨.
-- **JDK 22** 최신 Java 기능 지원
-- **표준 glibc 통합** OpenCode 호환성 및 실행 안정성 대폭 향상 (aarch64 표준 빌드)
-- **Fork Loader** 최신 Android에서 JDK 도구(javac 등) 실행 안정성 강화
-
-### AI 코딩 및 터미널
-
-- **OpenCode AI** 온디바이스 코딩 도우미. "Permission denied" 오류 해결.
-- **터미널 개선** `clear` 명령 지원 및 엔터 키로 명령 실행 가능.
-
-### 시각적 도구
-
-- **XML 비주얼 편집기** 실제 핸드폰 프레임 적용, 70% 줌 최적화.
-- **양방향 동기화** 시각적 편집 내용이 XML 코드에 즉시 자동 저장됩니다.
-- **영역 제한** 컴포넌트가 가상 화면 밖으로 나가지 않도록 자동 조절됩니다.
-</Korean>
 <English>
 ## 26.11.12 Magnolia🌸
 

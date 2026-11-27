@@ -21,7 +21,6 @@ class BuildCacheManager(private val activity: AppCompatActivity) {
     private val handler = Handler(Looper.getMainLooper())
 
     fun show(projectDir: File?) {
-        val isKorean = AppLanguage.isKorean(activity)
 
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -29,8 +28,8 @@ class BuildCacheManager(private val activity: AppCompatActivity) {
             setBackgroundColor(StudioUi.color(StudioUi.Surface2))
         }
 
-        // 프로젝트 빌드 캐시
-        root.addView(sectionLabel(if (isKorean) "프로젝트 빌드 캐시" else "Project Build Cache"))
+        // Project build cache
+        root.addView(sectionLabel("Project Build Cache"))
 
         val projectStats = if (projectDir != null) {
             val buildDir = File(projectDir, "app/build")
@@ -49,12 +48,12 @@ class BuildCacheManager(private val activity: AppCompatActivity) {
         }
 
         if (projectDir != null) {
-            root.addView(makeButton("\uD83D\uDDD1\uFE0F " + (if (isKorean) "빌드 캐시 정리" else "Clean Build Cache")) {
+            root.addView(makeButton("\uD83D\uDDD1\uFE0F " + ("Clean Build Cache")) {
                 cleanProjectBuildCache(projectDir)
             })
         }
 
-        // Gradle 캐시
+        // Gradle cache
         root.addView(sectionLabel("Gradle Cache"))
 
         val gradleHome = File(activity.filesDir, ".gradle")
@@ -63,24 +62,24 @@ class BuildCacheManager(private val activity: AppCompatActivity) {
 
         root.addView(infoRow("Cache", formatSize(gradleSize)))
 
-        root.addView(makeButton("\uD83D\uDDD1\uFE0F " + (if (isKorean) "Gradle 캐시 정리" else "Clean Gradle Cache")) {
+        root.addView(makeButton("\uD83D\uDDD1\uFE0F " + ("Clean Gradle Cache")) {
             cleanGradleCache(gradleCache)
         })
 
-        // 종속성 캐시
-        root.addView(sectionLabel(if (isKorean) "종속성 캐시" else "Dependency Cache"))
+        // Dependency cache
+        root.addView(sectionLabel("Dependency Cache"))
 
         val depsCache = File(gradleHome, "caches/modules-2/files-2.1")
         val depsSize = if (depsCache.exists()) getDirSize(depsCache) else 0L
 
         root.addView(infoRow("Dependencies", formatSize(depsSize)))
 
-        root.addView(makeButton("\uD83D\uDDD1\uFE0F " + (if (isKorean) "종속성 캐시 정리" else "Clean Dependencies")) {
+        root.addView(makeButton("\uD83D\uDDD1\uFE0F " + ("Clean Dependencies")) {
             cleanDependenciesCache(depsCache)
         })
 
-        // 임시 파일
-        root.addView(sectionLabel(if (isKorean) "임시 파일" else "Temporary Files"))
+        // Temporary files
+        root.addView(sectionLabel("Temporary Files"))
 
         val tmpDir = File(activity.cacheDir, "layoutlib_tmp")
         val swapDir = File(activity.filesDir, "swap")
@@ -90,13 +89,13 @@ class BuildCacheManager(private val activity: AppCompatActivity) {
         root.addView(infoRow("Temp", formatSize(tmpSize)))
         root.addView(infoRow("Swap", formatSize(swapSize)))
 
-        root.addView(makeButton("\uD83D\uDDD1\uFE0F " + (if (isKorean) "임시 파일 정리" else "Clean Temp Files")) {
+        root.addView(makeButton("\uD83D\uDDD1\uFE0F " + ("Clean Temp Files")) {
             cleanTempFiles(tmpDir, swapDir)
         })
 
-        // 전체 정리 가능량
+        // Total cleanable amount
         val totalSize = gradleSize + (tmpSize + swapSize)
-        root.addView(sectionLabel(if (isKorean) "전체 정리 가능량" else "Total Cleanable"))
+        root.addView(sectionLabel("Total Cleanable"))
         root.addView(TextView(activity).apply {
             text = formatSize(totalSize)
             textSize = 18f
@@ -106,12 +105,12 @@ class BuildCacheManager(private val activity: AppCompatActivity) {
         })
 
         val dialog = AlertDialog.Builder(activity)
-            .setTitle("\uD83E\uDDF9 " + (if (isKorean) "빌드 캐시 관리" else "Build Cache Manager"))
+            .setTitle("\uD83E\uDDF9 " + ("Build Cache Manager"))
             .setView(ScrollView(activity).apply {
                 addView(root)
                 setBackgroundColor(StudioUi.color(StudioUi.Surface2))
             })
-            .setPositiveButton(if (isKorean) "닫기" else "Close", null)
+            .setPositiveButton("Close", null)
             .create()
 
         dialog.setOnShowListener {

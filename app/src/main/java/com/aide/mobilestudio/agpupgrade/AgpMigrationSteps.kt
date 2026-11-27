@@ -6,12 +6,12 @@ import java.io.File
 import kotlin.text.Regex
 
 /**
- * 개별 마이그레이션 단계 구현체들.
- * 각 단계는 독립적으로 실행 가능하며 롤백을 지원.
+ * Individual migration step implementations.
+ * Each step can run independently and supports rollback.
  */
 object AgpMigrationSteps {
 
-    /** 마이그레이션 실행 결과 */
+    /* Migration run result */
     data class MigrationResult(
         val success: Boolean,
         val message: String,
@@ -27,7 +27,7 @@ object AgpMigrationSteps {
     }
 
     /**
-     * 1. Gradle Wrapper 업그레이드 (gradle-wrapper.properties)
+     * 1. Gradle Wrapper upgrade (gradle-wrapper.properties)
      */
     fun upgradeGradleWrapper(projectDir: File, targetGradleVersion: String): MigrationResult {
         val wrapperFile = File(projectDir, "gradle/wrapper/gradle-wrapper.properties")
@@ -61,7 +61,7 @@ object AgpMigrationSteps {
     }
 
     /**
-     * 2. AGP 버전 업그레이드 (DSL 변경: compileSdk→namespace, buildToolsVersion 제거 등)
+     * 2. AGP version upgrade (DSL changes: compileSdk→namespace, removing buildToolsVersion, etc.)
      */
     fun upgradeAgpVersion(
         projectDir: File,
@@ -71,7 +71,7 @@ object AgpMigrationSteps {
         val changedFiles = mutableListOf<File>()
         val backup = mutableMapOf<File, String>()
 
-        // libs.versions.toml 업데이트
+        // Update libs.versions.toml
         scanResult.libsTomlPath?.let { file ->
             if (file.exists()) {
                 backup[file] = file.readText()
@@ -85,19 +85,19 @@ object AgpMigrationSteps {
             }
         }
 
-        // 모듈 build.gradle.kts 업데이트
+        // Update module build.gradle.kts
         for (file in scanResult.moduleBuildGradlePaths) {
             if (file.exists()) {
                 backup[file] = file.readText()
                 var content = file.readText()
 
-                // id("com.android.application") version "x.y.z" 패턴
+                // id("com.android.application") version "x.y.z" pattern
                 content = content.replace(
                     Regex("(id\\s*[(\"']com\\.android\\.(?:application|library)[\")']\\s*(?:version\\s*)?[(\")'][^\"']*([\")'])"),
                     "\\$1$targetAgpVersion\\$2"
                 )
 
-                // classpath "com.android.tools.build:gradle:x.y.z" 패턴
+                // classpath "com.android.tools.build:gradle:x.y.z" pattern
                 content = content.replace(
                     Regex("(classpath\\s*\\(?\\s*[\"']com\\.android\\.tools\\.build:gradle:)[^\"']*([\"'])"),
                     "\\$1$targetAgpVersion\\$2"
@@ -108,7 +108,7 @@ object AgpMigrationSteps {
             }
         }
 
-        // settings.gradle.kts 업데이트
+        // Update settings.gradle.kts
         scanResult.settingsGradlePath?.let { file ->
             if (file.exists()) {
                 backup[file] = file.readText()
@@ -131,7 +131,7 @@ object AgpMigrationSteps {
     }
 
     /**
-     * 3. Kotlin 플러그인 버전 업그레이드
+     * 3. Kotlin plugin version upgrade
      */
     fun upgradeKotlinVersion(
         projectDir: File,
@@ -141,7 +141,7 @@ object AgpMigrationSteps {
         val changedFiles = mutableListOf<File>()
         val backup = mutableMapOf<File, String>()
 
-        // libs.versions.toml 업데이트
+        // Update libs.versions.toml
         scanResult.libsTomlPath?.let { file ->
             if (file.exists()) {
                 backup[file] = file.readText()
@@ -155,7 +155,7 @@ object AgpMigrationSteps {
             }
         }
 
-        // 모듈 build.gradle.kts 업데이트
+        // Update module build.gradle.kts
         for (file in scanResult.moduleBuildGradlePaths) {
             if (file.exists()) {
                 backup[file] = file.readText()
@@ -178,7 +178,7 @@ object AgpMigrationSteps {
     }
 
     /**
-     * 4. libs.versions.toml 동기화 (ToolchainSyncManager 활용)
+     * 4. libs.versions.toml sync (using ToolchainSyncManager)
      */
     fun syncLibsToml(
         projectDir: File,
@@ -197,33 +197,33 @@ object AgpMigrationSteps {
                 backup[file] = file.readText()
                 var content = file.readText()
 
-                // AGP 버전
+                // AGP version
                 content = content.replace(
                     Regex("(?m)^(\\s*agp\\s*=\\s*\")[^\"]*(\")"),
                     "\\$1$targetAgpVersion\\$2"
                 )
 
-                // Kotlin 버전
+                // Kotlin version
                 content = content.replace(
                     Regex("(?m)^(\\s*kotlin\\s*=\\s*\")[^\"]*(\")"),
                     "\\$1$targetKotlinVersion\\$2"
                 )
 
-                // Gradle 버전 (있는 경우)
+                // Gradle version (if present)
                 val gradleVer = targetGradleVersion.removePrefix("gradle-")
                 content = content.replace(
                     Regex("(?m)^(\\s*gradle\\s*=\\s*\")[^\"]*(\")"),
                     "\\$1$gradleVer\\$2"
                 )
 
-                // NDK 버전 (권장 버전으로)
+                // NDK version (to the recommended version)
                 val recommendedNdk = compatibilityInfo.recommendedNdkVersion
                 content = content.replace(
                     Regex("(?m)^(\\s*ndk\\s*=\\s*\")[^\"]*(\")"),
                     "\\$1$recommendedNdk\\$2"
                 )
 
-                // CMake 버전
+                // CMake version
                 val recommendedCmake = compatibilityInfo.recommendedCmakeVersion
                 content = content.replace(
                     Regex("(?m)^(\\s*cmake\\s*=\\s*\")[^\"]*(\")"),
@@ -235,7 +235,7 @@ object AgpMigrationSteps {
             }
         }
 
-        // ToolchainSyncManager도 호출하여 일관성 보장
+        // Also call ToolchainSyncManager to ensure consistency
         val newAgp = ToolchainSyncManager.agpVersionForGradle(targetGradleVersion)
         ToolchainSyncManager.syncGradleWrapperVersion(projectDir, targetGradleVersion)
         ToolchainSyncManager.syncAgpVersion(projectDir, newAgp)
@@ -251,7 +251,7 @@ object AgpMigrationSteps {
     }
 
     /**
-     * 5. NDK/CMake 버전 호환성 확인 및 업데이트
+     * 5. NDK/CMake version compatibility check and update
      */
     fun upgradeNdkCmake(
         projectDir: File,
@@ -270,7 +270,7 @@ object AgpMigrationSteps {
                 backup[file] = file.readText()
                 var content = file.readText()
 
-                // NDK 버전
+                // NDK version
                 content = content.replace(
                     Regex("ndkVersion\\s*=\\s*\"[^\"]+\""),
                     "ndkVersion = \"$recommendedNdk\""
@@ -280,7 +280,7 @@ object AgpMigrationSteps {
                     "ndkVersion \"$recommendedNdk\""
                 )
 
-                // CMake 버전
+                // CMake version
                 content = content.replace(
                     Regex("cmake\\s*\\{\\s*version\\s+\"[^\"]+\""),
                     "cmake { version = \"$recommendedCmake\""
@@ -295,7 +295,7 @@ object AgpMigrationSteps {
             }
         }
 
-        // gradle.properties에도 NDK 버전 동기화
+        // Also sync the NDK version in gradle.properties
         val propsFile = File(projectDir, "gradle.properties")
         if (propsFile.exists()) {
             backup[propsFile] = propsFile.readText()
@@ -317,7 +317,7 @@ object AgpMigrationSteps {
     }
 
     /**
-     * 6. 지원 중단 API 교체
+     * 6. Replace deprecated APIs
      */
     fun migrateDeprecatedApis(
         projectDir: File,
@@ -357,7 +357,7 @@ object AgpMigrationSteps {
                 migrations.add("variant.outputs → variant.outputs.all in ${file.name}")
             }
 
-            // buildToolsVersion 제거
+            // Remove buildToolsVersion
             if (content.contains("buildToolsVersion")) {
                 content = content.replace(Regex("buildToolsVersion\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
@@ -384,35 +384,35 @@ object AgpMigrationSteps {
                 migrations.add("viewBinding.enabled → buildFeatures.viewBinding in ${file.name}")
             }
 
-            // android.enableR8 제거 (AGP 8+에서 기본값)
+            // Remove android.enableR8 (default in AGP 8+)
             if (content.contains("android.enableR8")) {
                 content = content.replace(Regex("android\\.enableR8\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
                 migrations.add("Removed android.enableR8 in ${file.name}")
             }
 
-            // android.enableD8 제거
+            // Remove android.enableD8
             if (content.contains("android.enableD8")) {
                 content = content.replace(Regex("android\\.enableD8\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
                 migrations.add("Removed android.enableD8 in ${file.name}")
             }
 
-            // android.useAndroidX 제거 (기본값 true)
+            // Remove android.useAndroidX (default true)
             if (content.contains("android.useAndroidX")) {
                 content = content.replace(Regex("android\\.useAndroidX\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
                 migrations.add("Removed android.useAndroidX in ${file.name}")
             }
 
-            // android.enableJetifier 제거 (기본값 true)
+            // Remove android.enableJetifier (default true)
             if (content.contains("android.enableJetifier")) {
                 content = content.replace(Regex("android\\.enableJetifier\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
                 migrations.add("Removed android.enableJetifier in ${file.name}")
             }
 
-            // splits { } → bundle { } (주석으로 안내)
+            // splits { } → bundle { } (guide via comment)
             if (content.contains("splits {")) {
                 content = content.replace(
                     Regex("splits\\s*\\{[^}]+\\}"),
@@ -439,14 +439,14 @@ object AgpMigrationSteps {
                 migrations.add("testOptions → testOptions.unitTests in ${file.name}")
             }
 
-            // renderScriptSupportMode 제거
+            // Remove renderScriptSupportMode
             if (content.contains("renderscriptSupportMode")) {
                 content = content.replace(Regex("renderscriptSupportMode\\s*=\"[^\"]+\"\\s*\\n?"), "")
                 modified = true
                 migrations.add("Removed renderscriptSupportMode in ${file.name}")
             }
 
-            // renderScriptTargetApi 제거
+            // Remove renderScriptTargetApi
             if (content.contains("renderscriptTargetApi")) {
                 content = content.replace(Regex("renderscriptTargetApi\\s*=\\d+\\s*\\n?"), "")
                 modified = true
@@ -499,19 +499,19 @@ object AgpMigrationSteps {
     }
 
     /**
-     * 7. 빌드 캐시 정리 및 동기화
+     * 7. Clean the build cache and sync
      */
     fun cleanBuildCache(projectDir: File): MigrationResult {
         val cleaned = mutableListOf<String>()
 
-        // 프로젝트 .gradle 폴더
+        // Project .gradle folder
         val projectGradle = File(projectDir, ".gradle")
         if (projectGradle.exists()) {
             projectGradle.deleteRecursively()
             cleaned.add("Project .gradle cache")
         }
 
-        // 모듈별 build 폴더
+        // Per-module build folders
         projectDir.walkTopDown()
             .onEnter { it.name !in setOf(".gradle", ".idea", ".git", "node_modules", ".cxx", "captures", "out") }
             .filter { it.name == "build" && it.isDirectory }
@@ -520,10 +520,10 @@ object AgpMigrationSteps {
                 cleaned.add("Module build: ${buildDir.parentFile.name}")
             }
 
-        // Gradle wrapper 다운로드 캐시 (선택적)
+        // Gradle wrapper download cache (optional)
         val wrapperDists = File(projectDir, "gradle/wrapper/dists")
         if (wrapperDists.exists()) {
-            // 유지 - 다시 다운로드하지 않게 함
+            // Keep it — so it is not downloaded again
             cleaned.add("Kept wrapper dists cache")
         }
 
@@ -537,14 +537,14 @@ object AgpMigrationSteps {
     }
 
     /**
-     * 8. Namespace 마이그레이션 (AGP 8.0+ 필수)
+     * 8. Namespace migration (required for AGP 8.0+)
      */
     fun migrateNamespace(
         projectDir: File,
         targetAgpVersion: String,
         scanResult: AgpUpgradeAnalyzer.ProjectScanResult
     ): MigrationResult {
-        // AGP 8.0 미만이면 스킵
+        // Skip if below AGP 8.0
         val majorVersion = targetAgpVersion.split(".").first().toIntOrNull() ?: 0
         if (majorVersion < 8) {
             return MigrationResult(
@@ -558,7 +558,7 @@ object AgpMigrationSteps {
         val changedFiles = mutableListOf<File>()
         val backup = mutableMapOf<File, String>()
 
-        // applicationId로부터 namespace 유추
+        // Infer namespace from applicationId
         var namespace = scanResult.namespace
         if (namespace == null) {
             for (file in scanResult.moduleBuildGradlePaths) {
@@ -577,7 +577,7 @@ object AgpMigrationSteps {
                     backup[file] = file.readText()
                     var content = file.readText()
 
-                    // android { } 블록 내에 namespace 추가 (이미 없으면)
+                    // Add namespace inside the android { } block (if not already present)
                     if (!content.contains("namespace")) {
                         content = content.replace(
                             Regex("(android\\s*\\{)"),
@@ -599,7 +599,7 @@ object AgpMigrationSteps {
     }
 
     /**
-     * 9. buildToolsVersion 제거 (AGP 8.0+에서 불필요)
+     * 9. Remove buildToolsVersion (unnecessary in AGP 8.0+)
      */
     fun removeBuildToolsVersion(
         projectDir: File,

@@ -9,8 +9,8 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * AGP 업그레이드 안전한 적용 (백업, 트랜잭션, 롤백).
- * .agp-upgrade-backup/ 디렉토리에 타임스탬프별 백업 저장.
+ * Safe AGP upgrade application (backup, transactions, rollback).
+ * Stores timestamped backups in the .agp-upgrade-backup/ directory.
  */
 class AgpUpgradeExecutor(
     private val projectDir: File,
@@ -47,12 +47,12 @@ class AgpUpgradeExecutor(
 
     init {
         backupRoot.mkdirs()
-        // 오래된 백업 정리 (30일 이상)
+        // Clean up old backups (older than 30 days)
         cleanOldBackups()
     }
 
     /**
-     * 전체 업그레이드 계획 실행 (트랜잭션 방식).
+     * Executes the full upgrade plan (transactional).
      */
     fun executePlan(
         plan: AgpUpgradePlan,
@@ -63,7 +63,7 @@ class AgpUpgradeExecutor(
         backupDir.mkdirs()
 
         val planResult = plan.executeAll { step, result ->
-            // 백업 저장
+            // Save backup
             if (result.success && result.backupFiles.isNotEmpty()) {
                 val executedStep = ExecutedStep(
                     stepId = step.id,
@@ -73,7 +73,7 @@ class AgpUpgradeExecutor(
                 )
                 executedSteps.add(executedStep)
                 
-                // 백업 파일을 백업 디렉토리에 저장
+                // Save the backup files to the backup directory
                 for ((file, content) in result.backupFiles) {
                     saveBackupToDir(backupDir, file, content)
                     fileBackups[file] = content
@@ -83,7 +83,7 @@ class AgpUpgradeExecutor(
         }
 
         if (planResult.success) {
-            // 성공 시 백업 메타데이터 저장
+            // Save backup metadata on success
             saveBackupMetadata(backupDir, planResult.completedSteps)
             return ExecutionResult.success(
                 "Upgrade completed successfully. Backup saved to ${backupDir.name}",
@@ -91,7 +91,7 @@ class AgpUpgradeExecutor(
                 executedSteps,
             )
         } else {
-            // 실패 시 자동 롤백
+            // Auto-rollback on failure
             rollbackAll(backupDir)
             val failedExecutedStep = planResult.failedStep?.let { step ->
                 ExecutedStep(
@@ -112,14 +112,14 @@ class AgpUpgradeExecutor(
     }
 
     /**
-     * 특정 단계부터 롤백.
+     * Rolls back from a specific step.
      */
     fun rollbackFrom(stepId: Int, backupDir: File, onProgress: (AgpUpgradePlan.UpgradeStep, AgpUpgradePlan.StepResult) -> Unit): List<AgpUpgradePlan.StepResult> {
         val results = mutableListOf<AgpUpgradePlan.StepResult>()
         val toRollback = executedSteps.filter { it.stepId >= stepId }.reversed()
 
         for (executedStep in toRollback) {
-            // 백업에서 복원
+            // Restore from backup
             for ((file, content) in executedStep.backupFiles) {
                 if (file.exists()) {
                     file.writeText(content)
@@ -128,7 +128,7 @@ class AgpUpgradeExecutor(
             
             executedStep.changedFiles.forEach { file ->
                 if (!executedStep.backupFiles.containsKey(file)) {
-                    // 백업이 없는 경우 (새로 생성된 파일) 삭제
+                    // If there is no backup (newly created file), delete it
                     if (file.exists()) file.delete()
                 }
             }
@@ -152,7 +152,7 @@ class AgpUpgradeExecutor(
     }
 
     /**
-     * 전체 롤백.
+     * Full rollback.
      */
     fun rollbackAll(backupDir: File? = null): Boolean {
         val targetBackupDir = backupDir ?: findLatestBackup()
@@ -161,13 +161,13 @@ class AgpUpgradeExecutor(
             return false
         }
 
-        // 메타데이터에서 복원할 파일 목록 읽기
+        // Read the list of files to restore from metadata
         val metadataFile = File(targetBackupDir, "backup_metadata.json")
         if (metadataFile.exists()) {
-            // JSON 파싱하여 복원 (간단한 구현)
+            // Parse JSON and restore (simple implementation)
             restoreFromBackupDir(targetBackupDir)
         } else {
-            // 실행된 단계 역순으로 롤백
+            // Roll back the executed steps in reverse order
             for (executedStep in executedSteps.reversed()) {
                 for ((file, content) in executedStep.backupFiles) {
                     if (file.exists()) {
@@ -187,12 +187,12 @@ class AgpUpgradeExecutor(
     }
 
     /**
-     * 백업 디렉토리에서 복원.
+     * Restores from the backup directory.
      */
     private fun restoreFromBackupDir(backupDir: File) {
         val originalProject = File(backupDir, "project")
         if (originalProject.exists()) {
-            // 백업된 프로젝트 파일들을 원래 위치로 복사
+            // Copy the backed-up project files back to their original locations
             copyRecursively(originalProject, projectDir)
         }
     }
@@ -210,7 +210,7 @@ class AgpUpgradeExecutor(
     }
 
     /**
-     * 백업 디렉토리에 파일 저장.
+     * Saves a file to the backup directory.
      */
     private fun saveBackupToDir(backupDir: File, file: File, content: String) {
         val relativePath = projectDir.toPath().relativize(file.toPath()).toString()
@@ -220,7 +220,7 @@ class AgpUpgradeExecutor(
     }
 
     /**
-     * 백업 메타데이터 저장.
+     * Saves backup metadata.
      */
     private fun saveBackupMetadata(backupDir: File, completedSteps: List<AgpUpgradePlan.UpgradeStep>) {
         val metadata = StringBuilder()
@@ -243,7 +243,7 @@ class AgpUpgradeExecutor(
     }
 
     /**
-     * 30일 이상 된 백업 정리.
+     * Cleans up backups older than 30 days.
      */
     private fun cleanOldBackups() {
         val cutoffTime = System.currentTimeMillis() - (30L * 24 * 60 * 60 * 1000)
@@ -256,7 +256,7 @@ class AgpUpgradeExecutor(
     }
 
     /**
-     * 가장 최근 백업 찾기.
+     * Finds the most recent backup.
      */
     private fun findLatestBackup(): File? {
         return backupRoot.listFiles()
@@ -265,7 +265,7 @@ class AgpUpgradeExecutor(
     }
 
     /**
-     * 백업 목록 조회.
+     * Lists backups.
      */
     fun getAvailableBackups(): List<BackupInfo> {
         return backupRoot.listFiles()
@@ -292,7 +292,7 @@ class AgpUpgradeExecutor(
     }
 
     /**
-     * 특정 백업으로 복원.
+     * Restores to a specific backup.
      */
     fun restoreBackup(backupInfo: BackupInfo): Boolean {
         return try {
@@ -305,7 +305,7 @@ class AgpUpgradeExecutor(
     }
 
     /**
-     * 백업 삭제.
+     * Deletes a backup.
      */
     fun deleteBackup(backupInfo: BackupInfo): Boolean {
         return backupInfo.dir.deleteRecursively()

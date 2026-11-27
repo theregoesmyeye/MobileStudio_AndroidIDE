@@ -80,9 +80,9 @@ object ExtensionInstallGate {
         // ------------------------------------------------------------ trust
         if (suspended) {
             errors += if (suspendedReason.isNotBlank()) {
-                "다운로드가 차단된 확장입니다 — $suspendedReason"
+                "This extension's downloads are blocked — $suspendedReason"
             } else {
-                "다운로드가 차단된 확장입니다 (신고 누적 또는 관리자 차단)"
+                "This extension's downloads are blocked (accumulated reports or admin block)"
             }
         }
 
@@ -90,23 +90,23 @@ object ExtensionInstallGate {
         // Without this a .msext can be swapped under a trusted id and still
         // install, because the id the UI showed is never re-checked.
         if (manifest == null) {
-            errors += "extension.json 없음 또는 손상"
+            errors += "extension.json missing or corrupted"
             return Verdict(errors, warnings, emptyList(), emptyList())
         }
         if (registryId.isNotBlank() && manifest.id != registryId) {
-            errors += "패키지 ID가 레지스트리 항목과 다릅니다 (표시: $registryId, 실제: ${manifest.id})"
+            errors += "Package ID differs from the registry entry (shown: $registryId, actual: ${manifest.id})"
         }
 
         // ------------------------------------------------------------ bytes
         if (pkg.sizeBytes > host.maxPackageBytes) {
-            errors += "패키지가 너무 큽니다 (${pkg.sizeBytes} bytes > ${host.maxPackageBytes})"
+            errors += "Package is too large (${pkg.sizeBytes} bytes > ${host.maxPackageBytes})"
         }
         if (pkg.extractedBytes > host.maxExtractedBytes) {
-            errors += "압축 해제 크기가 너무 큽니다 (${pkg.extractedBytes} bytes > ${host.maxExtractedBytes})"
+            errors += "Extracted size is too large (${pkg.extractedBytes} bytes > ${host.maxExtractedBytes})"
         }
         val ratio = if (pkg.sizeBytes > 0) pkg.extractedBytes.toDouble() / pkg.sizeBytes else 0.0
         if (ratio > host.maxCompressionRatio) {
-            errors += "압축 비율이 비정상입니다 (${String.format(java.util.Locale.US, "%.0f", ratio)}:1 > ${"%.0f".format(host.maxCompressionRatio)}:1) — 압축 폭탄 가능성"
+            errors += "Compression ratio is abnormal (${String.format(java.util.Locale.US, "%.0f", ratio)}:1 > ${"%.0f".format(host.maxCompressionRatio)}:1) — possible compression bomb"
         }
 
         // ---------------------------------------------------------- integrity
@@ -116,24 +116,24 @@ object ExtensionInstallGate {
         if (registrySha256.isNotBlank() &&
             !pkg.downloadedSha256.equals(registrySha256, ignoreCase = true)
         ) {
-            errors += "SHA-256 불일치 — 스캔된 파일과 다릅니다 (기대 ${registrySha256.take(12)}…, 실제 ${pkg.downloadedSha256.take(12)}…)"
+            errors += "SHA-256 mismatch — differs from the scanned file (expected ${registrySha256.take(12)}…, actual ${pkg.downloadedSha256.take(12)}…)"
         }
 
         // -------------------------------------------------------- compatibility
         if (manifest.extensionApiVersion > host.apiVersion) {
-            errors += "Extension API ${manifest.extensionApiVersion} 필요 (이 앱은 API ${host.apiVersion})"
+            errors += "Extension API ${manifest.extensionApiVersion} required (this app is API ${host.apiVersion})"
         }
         if (host.appVersionName.isNotBlank() &&
             ExtensionManager.isNewerVersion(manifest.minStudioVersion, host.appVersionName)
         ) {
-            errors += "이 확장은 MobileStudio ${manifest.minStudioVersion} 이상이 필요합니다 (현재 ${host.appVersionName})"
+            errors += "This extension requires MobileStudio ${manifest.minStudioVersion} or later (current ${host.appVersionName})"
         }
         val maxAllowed = manifest.maxStudioVersion
         if (maxAllowed.isNotBlank() && maxAllowed != "*" &&
             host.appVersionName.isNotBlank() &&
             ExtensionManager.isNewerVersion(host.appVersionName, maxAllowed)
         ) {
-            errors += "이 확장은 MobileStudio ${maxAllowed} 이하에서만 동작합니다 (현재 ${host.appVersionName})"
+            errors += "This extension only works on MobileStudio ${maxAllowed} or earlier (current ${host.appVersionName})"
         }
 
         // ------------------------------------------------------- code payload
@@ -144,11 +144,11 @@ object ExtensionInstallGate {
         val entryPoint = manifest.entryPoint.trim()
         when {
             entryPoint.isNotEmpty() && !pkg.hasDex ->
-                errors += "entryPoint '$entryPoint'이 선언되었지만 classes.dex가 없습니다"
+                errors += "entryPoint '$entryPoint' is declared but there is no classes.dex"
             entryPoint.isEmpty() && pkg.hasDex ->
-                errors += "classes.dex가 포함되어 있지만 entryPoint가 비어 있습니다"
+                errors += "classes.dex is included but entryPoint is empty"
             entryPoint.isEmpty() ->
-                warnings += "코드가 없는 메타데이터 전용 확장입니다"
+                warnings += "Metadata-only extension with no code"
         }
 
         // ---------------------------------------------------------- permissions

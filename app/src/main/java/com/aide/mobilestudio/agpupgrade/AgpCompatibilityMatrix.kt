@@ -5,12 +5,12 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * AGP-Gradle-JDK-Kotlin-NDK-CMake 호환성 매트릭스.
- * Android Studio의 AGP Upgrade Assistant와 동일한 호환성 규칙을 구현.
+ * AGP-Gradle-JDK-Kotlin-NDK-CMake compatibility matrix.
+ * Implements the same compatibility rules as Android Studio's AGP Upgrade Assistant.
  */
 object AgpCompatibilityMatrix {
 
-    // AGP별 최소/권장 Gradle 버전 매핑
+    // Minimum/recommended Gradle version mapping per AGP
     private val agpToGradle = mapOf(
         "9.3" to "9.0",
         "9.2" to "8.11",
@@ -38,7 +38,7 @@ object AgpCompatibilityMatrix {
         "7.0" to "7.0",
     )
 
-    // AGP별 최소/권장 JDK 버전 매핑
+    // Minimum/recommended JDK version mapping per AGP
     private val agpToJdk = mapOf(
         "9.3" to "21",
         "9.2" to "21",
@@ -66,7 +66,7 @@ object AgpCompatibilityMatrix {
         "7.0" to "11",
     )
 
-    // AGP별 권장 Kotlin 버전 매핑
+    // Recommended Kotlin version mapping per AGP
     private val agpToKotlin = mapOf(
         "9.3" to "2.1.0",
         "9.2" to "2.0.20",
@@ -94,7 +94,7 @@ object AgpCompatibilityMatrix {
         "7.0" to "1.5.30",
     )
 
-    // AGP별 권장 NDK 버전 매핑
+    // Recommended NDK version mapping per AGP
     private val agpToNdk = mapOf(
         "9.3" to "27.0.12077973",
         "9.2" to "27.0.12077973",
@@ -117,7 +117,7 @@ object AgpCompatibilityMatrix {
         "8.0" to "23.1.7779620",
     )
 
-    // AGP별 권장 CMake 버전 매핑
+    // Recommended CMake version mapping per AGP
     private val agpToCmake = mapOf(
         "9.3" to "3.22.1",
         "9.2" to "3.22.1",
@@ -140,7 +140,7 @@ object AgpCompatibilityMatrix {
         "8.0" to "3.22.1",
     )
 
-    // Gradle별 최소 JDK 버전 매핑
+    // Minimum JDK version mapping per Gradle
     private val gradleToMinJdk = mapOf(
         "9.0" to 21,
         "8.14" to 17,
@@ -167,7 +167,7 @@ object AgpCompatibilityMatrix {
         "7.0" to 11,
     )
 
-    // NDK별 권장 CMake 버전 매핑
+    // Recommended CMake version mapping per NDK
     private val ndkToCmake = mapOf(
         "27" to "3.22.1",
         "26" to "3.22.1",
@@ -207,7 +207,7 @@ object AgpCompatibilityMatrix {
     private val cache = ConcurrentHashMap<String, CompatibilityInfo>()
 
     /**
-     * AGP 버전에 대한 전체 호환성 정보를 반환.
+     * Returns the full compatibility information for an AGP version.
      */
     fun getCompatibilityInfo(agpVersion: String): CompatibilityInfo {
         return cache.computeIfAbsent(agpVersion) {
@@ -249,7 +249,7 @@ object AgpCompatibilityMatrix {
     }
 
     /**
-     * Gradle 버전에 대한 최소 JDK 버전 반환.
+     * Returns the minimum JDK version for a Gradle version.
      */
     fun getMinJdkForGradle(gradleVersion: String): Int {
         val majorMinor = gradleVersion.removePrefix("gradle-").take(gradleVersion.lastIndexOf('.')).takeIf { it.contains('.') } ?: gradleVersion
@@ -257,7 +257,7 @@ object AgpCompatibilityMatrix {
     }
 
     /**
-     * NDK 버전에 대한 권장 CMake 버전 반환.
+     * Returns the recommended CMake version for an NDK version.
      */
     fun getRecommendedCmakeForNdk(ndkVersion: String): String {
         val major = ndkVersion.split(".").firstOrNull() ?: "27"
@@ -265,7 +265,7 @@ object AgpCompatibilityMatrix {
     }
 
     /**
-     * 현재 프로젝트 설정과 목표 AGP 버전 간의 호환성 검사.
+     * Checks compatibility between the current project settings and the target AGP version.
      */
     fun checkCompatibility(
         currentAgp: String,
@@ -280,7 +280,7 @@ object AgpCompatibilityMatrix {
         val targetInfo = getCompatibilityInfo(targetAgp)
         val currentInfo = getCompatibilityInfo(currentAgp)
 
-        // Gradle 호환성
+        // Gradle compatibility
         val currentGradleVer = currentGradle.removePrefix("gradle-")
         val minGradleVer = targetInfo.minGradleVersion
         if (compareVersions(currentGradleVer, minGradleVer) < 0) {
@@ -305,7 +305,7 @@ object AgpCompatibilityMatrix {
             ))
         }
 
-        // JDK 호환성
+        // JDK compatibility
         if (currentJdk < targetInfo.minJdkVersion) {
             issues.add(CompatibilityIssue(
                 type = IssueType.JDK_VERSION,
@@ -328,7 +328,7 @@ object AgpCompatibilityMatrix {
             ))
         }
 
-        // Kotlin 호환성
+        // Kotlin compatibility
         if (compareVersions(currentKotlin, targetInfo.recommendedKotlinVersion) < 0) {
             issues.add(CompatibilityIssue(
                 type = IssueType.KOTLIN_VERSION,
@@ -341,7 +341,7 @@ object AgpCompatibilityMatrix {
             ))
         }
 
-        // NDK 호환성
+        // NDK compatibility
         val recommendedNdkMajor = targetInfo.recommendedNdkVersion.split(".").first().toIntOrNull() ?: 27
         val currentNdkMajor = currentNdk.split(".").first().toIntOrNull() ?: 0
         if (currentNdkMajor < recommendedNdkMajor - 1) {
@@ -356,7 +356,7 @@ object AgpCompatibilityMatrix {
             ))
         }
 
-        // CMake 호환성
+        // CMake compatibility
         if (compareVersions(currentCmake, targetInfo.recommendedCmakeVersion) < 0) {
             issues.add(CompatibilityIssue(
                 type = IssueType.CMAKE_VERSION,
@@ -369,7 +369,7 @@ object AgpCompatibilityMatrix {
             ))
         }
 
-        // AGP 메이저 버전 변경 시 경고
+        // Warn on AGP major version change
         val currentMajor = currentAgp.split(".").first().toIntOrNull() ?: 0
         val targetMajor = targetAgp.split(".").first().toIntOrNull() ?: 0
         if (targetMajor > currentMajor) {
@@ -384,7 +384,7 @@ object AgpCompatibilityMatrix {
             ))
         }
 
-        // EOL AGP 경고
+        // EOL AGP warning
         if (targetInfo.isEol) {
             issues.add(CompatibilityIssue(
                 type = IssueType.AGP_EOL,
@@ -401,7 +401,7 @@ object AgpCompatibilityMatrix {
     }
 
     /**
-     * 사용 가능한 AGP 버전 목록 반환 (최신순).
+     * Returns the list of available AGP versions (newest first).
      */
     fun getAvailableAgpVersions(): List<String> {
         return listOf(
@@ -413,7 +413,7 @@ object AgpCompatibilityMatrix {
     }
 
     /**
-     * 사용 가능한 Gradle 버전 목록 반환.
+     * Returns the list of available Gradle versions.
      */
     fun getAvailableGradleVersions(): List<String> {
         return listOf(
@@ -461,7 +461,7 @@ object AgpCompatibilityMatrix {
         val autoFixable: Boolean,
     )
 
-    /** AGP 버전별 권장 도구 세트 */
+    /* Recommended tool set per AGP version */
     data class RecommendedSet(
         val agpVersion: String,
         val gradleVersion: String,

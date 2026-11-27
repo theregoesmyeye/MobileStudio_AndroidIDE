@@ -7,8 +7,8 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 프로젝트 전체 스캔하여 AGP 업그레이드에 필요한 모든 정보를 수집.
- * build.gradle.kts, libs.versions.toml, settings.gradle.kts, gradle.properties 분석.
+ * Scans the whole project to collect all information needed for an AGP upgrade.
+ * Analyzes build.gradle.kts, libs.versions.toml, settings.gradle.kts, gradle.properties.
  */
 class AgpUpgradeAnalyzer(private val projectDir: File) {
 
@@ -49,7 +49,7 @@ class AgpUpgradeAnalyzer(private val projectDir: File) {
     )
 
     /**
-     * 프로젝트 전체 스캔 수행.
+     * Performs the full project scan.
      */
     fun scanProject(): ProjectScanResult {
         val agpVersion = detectAgpVersion()
@@ -106,7 +106,7 @@ class AgpUpgradeAnalyzer(private val projectDir: File) {
 
     private fun detectAgpVersion(): String {
         return cache.computeIfAbsent("agpVersion") {
-            // 1. libs.versions.toml 확인
+            // 1. Check libs.versions.toml
             val libsToml = File(projectDir, "gradle/libs.versions.toml")
             if (libsToml.exists()) {
                 val content = libsToml.readText()
@@ -114,7 +114,7 @@ class AgpUpgradeAnalyzer(private val projectDir: File) {
                 if (match != null) return@computeIfAbsent match.groupValues[1]
             }
 
-            // 2. settings.gradle.kts / settings.gradle 확인
+            // 2. Check settings.gradle.kts / settings.gradle
             for (name in listOf("settings.gradle.kts", "settings.gradle")) {
                 val file = File(projectDir, name)
                 if (file.exists()) {
@@ -126,7 +126,7 @@ class AgpUpgradeAnalyzer(private val projectDir: File) {
                 }
             }
 
-            // 3. 모듈 build.gradle.kts 확인
+            // 3. Check the module build.gradle.kts
             for (moduleFile in findModuleBuildFiles()) {
                 val content = moduleFile.readText()
                 val match = Regex("""id\(\s*"com\.android\.(?:application|library)"\s*\)\s*version\s*"([^"]+)"""").find(content)
@@ -151,7 +151,7 @@ class AgpUpgradeAnalyzer(private val projectDir: File) {
 
     private fun detectKotlinVersion(): String {
         return cache.computeIfAbsent("kotlinVersion") {
-            // 1. libs.versions.toml 확인
+            // 1. Check libs.versions.toml
             val libsToml = File(projectDir, "gradle/libs.versions.toml")
             if (libsToml.exists()) {
                 val content = libsToml.readText()
@@ -159,7 +159,7 @@ class AgpUpgradeAnalyzer(private val projectDir: File) {
                 if (match != null) return@computeIfAbsent match.groupValues[1]
             }
 
-            // 2. build.gradle.kts / build.gradle 확인
+            // 2. Check build.gradle.kts / build.gradle
             val rootBuildGradle = findFile("build.gradle.kts") ?: findFile("build.gradle")
             for (file in findModuleBuildFiles() + (rootBuildGradle?.let { listOf(it) } ?: emptyList())) {
                 val content = file.readText()
@@ -179,7 +179,7 @@ class AgpUpgradeAnalyzer(private val projectDir: File) {
                 match = Regex("""ndkVersion\s*"([^"]+)"""").find(content)
                 if (match != null) return@computeIfAbsent match.groupValues[1]
             }
-            // gradle.properties 확인
+            // Check gradle.properties
             val propsFile = File(projectDir, "gradle.properties")
             if (propsFile.exists()) {
                 val content = propsFile.readText()
@@ -205,14 +205,14 @@ class AgpUpgradeAnalyzer(private val projectDir: File) {
 
     private fun detectJdkVersion(): Int {
         return cache.computeIfAbsent("jdkVersion") {
-            // gradle.properties에서 javaHome 또는 org.gradle.java.home 확인
+            // Check javaHome or org.gradle.java.home in gradle.properties
             val propsFile = File(projectDir, "gradle.properties")
             if (propsFile.exists()) {
                 val content = propsFile.readText()
                 val match = Regex("""org\.gradle\.java\.home\s*=\s*.*?jdk[_-]?(\d+)""").find(content)
                 if (match != null) return@computeIfAbsent match.groupValues[1].toIntOrNull() ?: 17
             }
-            // ToolchainManager의 기본 JDK 사용
+            // Use ToolchainManager's default JDK
             ToolchainManager.DEFAULT_JDK.removePrefix("jdk-").toIntOrNull() ?: 17
         } as Int
     }
@@ -284,9 +284,9 @@ class AgpUpgradeAnalyzer(private val projectDir: File) {
             Regex("""\.outputs\s*(?:\{|\[)""") to "variant.outputs.all { }",
             // android.testOptions -> android.testOptions.unitTests
             Regex("""android\s*\{\s*testOptions\s*\{""") to "android { testOptions { unitTests { } } }",
-            // buildToolsVersion 제거
+            // Remove buildToolsVersion
             Regex("""buildToolsVersion\s*="[^"]+" """) to "Remove buildToolsVersion (no longer needed)",
-            // compileSdk -> namespace 마이그레이션 필요
+            // compileSdk -> namespace migration needed
             Regex("""compileSdk\s*=\s*\d+""") to "Ensure namespace is declared",
             // variant.outputs.each -> variant.outputs.all
             Regex("""variant\.outputs\.each\s*\{""") to "variant.outputs.all { }",

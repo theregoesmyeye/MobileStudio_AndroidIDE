@@ -20,9 +20,9 @@ import androidx.appcompat.widget.AppCompatEditText
 import java.util.LinkedList
 
 /**
- * ?번호 + Undo/Redo ?택???장???디?? * - ?번호 gutter (1..N)
- * - ?재 ??이?이?? * - Undo/Redo (최? 200 ?텝)
- * - ??괄호 ?동 ?기 (?? ???으??킵)
+ * Line numbers + Undo/Redo + extended editor features — line number gutter (1..N)
+ * - Current line highlight — Undo/Redo (max 200 steps)
+ * - Auto-closing brackets (kept even when ...)
  */
 class LineNumberEditText @JvmOverloads constructor(
     context: Context,

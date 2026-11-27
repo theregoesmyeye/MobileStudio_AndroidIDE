@@ -14,15 +14,15 @@ import java.io.File
 import java.util.zip.ZipFile
 
 /**
- * Kotlin ??동??성
+ * Kotlin auto-completion
  *
- * 제공하는 제안 목록:
- *  1. Kotlin 키워드 + 내장 라이브러리 멤버
- *  2. 현재 파일에서 선언된 변수/함수/클래스명
- *  3. import된 클래스의 멤버 (프로젝트 소스 파싱)
- *  4. 타입 추론: val/var 선언 시 타입 제안
+ * Suggestions provided:
+ *  1. Kotlin keywords + built-in library members
+ *  2. Variable/function/class names declared in the current file
+ *  3. Members of imported classes (project source parsing)
+ *  4. Type inference: type suggestions for val/var declarations
  *
- * 동작: EditText 커서 위치 근처 팝업으로 표시
+ * Behavior: shown as a popup near the EditText cursor position
  */
 class KotlinAutoComplete(
     private val context: Context,
@@ -46,7 +46,7 @@ class KotlinAutoComplete(
     @Volatile private var projectSuggestions: List<Suggestion> = emptyList()
     @Volatile private var gradleSyncManager: GradleSyncManager? = null
 
-    // ???? ??업 ??????????????????????????????????????????????????????????????????????????????????????????????????????????????????????
+    // Autocomplete popup
 
     private val popup = PopupWindow(context).apply {
         width  = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -147,7 +147,7 @@ class KotlinAutoComplete(
         }
     }
 
-    // ???? TextWatcher ??결 ????????????????????????????????????????????????????????????????????????????????????????????????????
+    // Attach TextWatcher
 
     private fun attachWatcher() {
         editText.addTextChangedListener(object : TextWatcher {
@@ -199,7 +199,7 @@ class KotlinAutoComplete(
         })
     }
 
-    // ???? ??동??성 목록 구성 ????????????????????????????????????????????????????????????????????????????????????????????????
+    // Build autocomplete suggestion list
 
     private fun buildSuggestions(
         fullText: String,
@@ -222,7 +222,7 @@ class KotlinAutoComplete(
         projectSuggestions.filter { it.label.startsWith(prefix) }.forEach { results += it }
         languageBuiltIns(prefix).forEach { results += it }
 
-        // 4. import된 클래스 패키지 기반 제안
+        // 4. Suggest based on imported class packages
         val imports = parseImports(fullText)
         imports.flatMap { suggestionsForImport(it) }
             .filter { it.label.startsWith(prefix) }
@@ -233,8 +233,8 @@ class KotlinAutoComplete(
             results += Suggestion(kw, kw, kind = Suggestion.Kind.KEYWORD)
         }
 
-        // 5. 점(.) 뒤 멤버 제안
-        // 타입 제안 (val/var 뒤)
+        // 5. Suggest members after a dot (.)
+        // Type suggestions (after val/var)
         if (isAfterColon(fullText, cursor)) {
             ALL_TYPES.filter { it.startsWith(prefix) }.forEach { t ->
                 results += Suggestion(t, t, "type", Suggestion.Kind.CLASS)
@@ -247,7 +247,7 @@ class KotlinAutoComplete(
             .take(5)
     }
 
-    // ???? ??일 ??언 ??싱 ????????????????????????????????????????????????????????????????????????????????????????????????????????
+    // Index source file declarations
 
     private fun indexSourceSymbols(root: File): List<Suggestion> {
         val results = mutableListOf<Suggestion>()
@@ -638,21 +638,21 @@ class KotlinAutoComplete(
     private fun parseDeclarations(src: String): List<Suggestion> {
         val list = mutableListOf<Suggestion>()
 
-        // fun ??언
+        // fun declaration
         Regex("\\bfun\\s+(\\w+)\\s*\\(([^)]*)\\)").findAll(src).forEach { m ->
             val name   = m.groupValues[1]
             val params = m.groupValues[2]
             list += Suggestion("$name()", "$name()", "fun ($params)", Suggestion.Kind.FUNCTION)
         }
 
-        // val/var ??언
+        // val/var declaration
         Regex("\\b(val|var)\\s+(\\w+)\\s*[=:]").findAll(src).forEach { m ->
             val name = m.groupValues[2]
             val kind = m.groupValues[1]
             list += Suggestion(name, name, kind, Suggestion.Kind.VARIABLE)
         }
 
-        // class/object ??언
+        // class/object declaration
         Regex("\\b(class|object|interface)\\s+(\\w+)").findAll(src).forEach { m ->
             val name = m.groupValues[2]
             list += Suggestion(name, name, m.groupValues[1], Suggestion.Kind.CLASS)
@@ -712,7 +712,7 @@ class KotlinAutoComplete(
     }
 
     private fun getMembersForReceiver(receiver: String, src: String): List<Suggestion> {
-        // 변수 타입 추론 (간단한)
+        // Infer variable types (simple)
         val explicitType = Regex("\\b(?:val|var)\\s+${Regex.escape(receiver)}\\s*:\\s*([\\w.<>]+)")
             .find(src)?.groupValues?.get(1)?.substringBefore('<')?.substringAfterLast('.')
         val inferredType = inferReceiverType(receiver, src)
@@ -757,7 +757,7 @@ class KotlinAutoComplete(
         return before.endsWith(":")
     }
 
-    // ???? ??업 ??시 ??????????????????????????????????????????????????????????????????????????????????????????????????????????????????
+    // Show popup
 
     private fun showPopup(suggestions: List<Suggestion>, prefix: String) {
         listView.adapter = SuggestionAdapter(suggestions)
@@ -799,7 +799,7 @@ class KotlinAutoComplete(
         val textBefore = editText.text.toString().substring(0, start)
         val prefixStart = start - prefix.length
         editText.text.replace(prefixStart, start, s.insert)
-        // ??수??괄호 ??에 커서
+        // Place cursor inside function-call parentheses
         if (s.insert.endsWith("()")) {
             editText.setSelection(prefixStart + s.insert.length - 1)
         }
@@ -820,7 +820,7 @@ class KotlinAutoComplete(
             setStroke((1 * context.resources.displayMetrics.density).toInt(), stroke)
         }
 
-    // 어댑터 클래스?
+    // Adapter class?
 
     private inner class SuggestionAdapter(val items: List<Suggestion>) :
         ArrayAdapter<Suggestion>(context, 0, items) {
@@ -874,7 +874,7 @@ class KotlinAutoComplete(
         }
     }
 
-    // 보조 함수들?
+    // Helper functions?
 
     companion object {
 
@@ -1222,7 +1222,7 @@ class KotlinAutoComplete(
         private fun s(label: String, insert: String = label, detail: String = "", kind: Suggestion.Kind = Suggestion.Kind.FUNCTION) =
             Suggestion(label, insert, detail, kind)
 
-        // ??주 ??는 ??래????이브러??멤버 ??트
+        // Frequently used library member list
         val STDLIB_MEMBERS: Map<String, List<Suggestion>> = mapOf(
             "String" to listOf(
                 Suggestion("length", "length", "Int", Suggestion.Kind.VARIABLE),

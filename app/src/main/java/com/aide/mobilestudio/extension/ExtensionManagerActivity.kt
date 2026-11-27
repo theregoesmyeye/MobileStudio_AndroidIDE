@@ -106,12 +106,12 @@ class ExtensionManagerActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundColor(StudioUi.palette.surface)
             setPadding(StudioUi.SpacingLg, dp(12), StudioUi.SpacingSm, dp(12))
-            // 가로 스크롤 뷰 안에서 내용 폭만큼만 차지해야 스크롤이 동작한다
+            // Inside a horizontal scroll view, it must only take up as much width as its content for scrolling to work
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         header.addView(headerText("Extensions", 17f, StudioUi.palette.text, true))
         header.addView(textButton("Refresh") {
-            Toast.makeText(this, "registry 새로고침 중…", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Refreshing registry…", Toast.LENGTH_SHORT).show()
             ExtensionManager.get(this).refreshRepo(force = true) { _, err ->
                 runOnUiThread {
                     if (err != null) Toast.makeText(this, "registry: $err", Toast.LENGTH_LONG).show()
@@ -129,17 +129,17 @@ class ExtensionManagerActivity : Activity() {
         loginBtn = login
         header.addView(login)
         refreshLoginButton()
-        header.addView(textButton("기기에서 설치") { showLocalPackagesDialog() })
+        header.addView(textButton("Install on Device") { showLocalPackagesDialog() })
         header.addView(textButton("Build .msext") { startBuildMsext() })
-        header.addView(textButton("샘플 설치") { installSampleExtension() })
+        header.addView(textButton("Install sample") { installSampleExtension() })
         translateBtn = textButton(translateLabel()) { toggleAutoTranslate() }
         header.addView(translateBtn)
         header.addView(textButton("Developer") { showDeveloperDialog() })
         header.addView(textButton("Error Log") { showErrorLog() })
         header.addView(textButton("Close") { finish() })
-        // 버튼이 화면 폭을 넘어 잘리지 않도록 가로 스크롤로 감싼다.
-        // HorizontalScrollView는 FrameLayout이므로 layoutParams를 주지 않으면
-        // MATCH_PARENT가 되어 스크롤이 아예 동작하지 않는다 — 폭은 콘텐츠만큼만.
+        // Wrap in a horizontal scroll so buttons are not clipped beyond the screen width.
+        // HorizontalScrollView is a FrameLayout, so if no layoutParams are given
+        // it becomes MATCH_PARENT and scrolling stops working entirely — width should match the content only.
         val headerScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             setBackgroundColor(StudioUi.palette.surface)
@@ -172,7 +172,7 @@ class ExtensionManagerActivity : Activity() {
     }
 
     private fun translateLabel() =
-        if (ExtensionI18n.isEnabled(this)) "자동 번역 ON" else "자동 번역 OFF"
+        if (ExtensionI18n.isEnabled(this)) "Auto-translate ON" else "Auto-translate OFF"
 
     /** Extension metadata auto-translation: default ON, one tap to disable. */
     private fun toggleAutoTranslate() {
@@ -181,7 +181,7 @@ class ExtensionManagerActivity : Activity() {
         translateBtn?.text = translateLabel()
         Toast.makeText(
             this,
-            if (next) "확장 이름/설명을 앱 언어로 자동 번역합니다" else "자동 번역을 끔 — 원문만 표시합니다",
+            if (next) "Auto-translates extension names/descriptions into the app language" else "Auto-translate off — shows the original text only",
             Toast.LENGTH_SHORT
         ).show()
         refresh()
@@ -193,17 +193,17 @@ class ExtensionManagerActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        // Android 10+ 클립보드는 포커스 회복 후에만 읽을 수 있다
+        // On Android 10+, the clipboard can only be read after focus is restored
         if (hasFocus) autofillTokenFromClipboard()
     }
 
-    /** 브라우저에서 토큰을 복사하고 돌아오면 → 로그인 필드에 자동 채움한다. */
+    /* When the user copies a token from the browser and returns → it is auto-filled into the login field. */
     private fun autofillTokenFromClipboard() {
         val field = patField
         if (field == null || loginDialog?.isShowing != true || !field.text.isNullOrBlank()) return
         GitHubAuth.clipToken(this)?.let { t ->
             field.setText(t)
-            Toast.makeText(this, "클립보드의 GitHub 토큰을 붙여넣었습니다 — 로그인을 누르세요", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Pasted the GitHub token from the clipboard — tap Sign in", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -270,7 +270,7 @@ class ExtensionManagerActivity : Activity() {
         when (currentTab) {
             0 -> {
                 val items = manager.installed().filter { query.isEmpty() || it.manifest.name.lowercase().contains(query) || it.manifest.id.contains(query) }
-                if (items.isEmpty()) listHost.addView(emptyView("설치된 Extension이 없습니다.\nAvailable 탭에서 설치하세요."))
+                if (items.isEmpty()) listHost.addView(emptyView("No extensions installed.\nInstall them from the Available tab."))
                 items.forEach { listHost.addView(extensionCardInstalled(it)) }
             }
             1 -> {
@@ -279,7 +279,7 @@ class ExtensionManagerActivity : Activity() {
                 val items = manager.cachedRepo()
                     .filter { query.isEmpty() || it.name.lowercase().contains(query) || it.id.contains(query) || it.description.lowercase().contains(query) }
                 if (items.isEmpty()) {
-                    listHost.addView(emptyView("registry에서 확장을 가져올 수 없거나 등록된 확장이 없습니다.\nRefresh 버튼으로 다시 시도하세요."))
+                    listHost.addView(emptyView("Could not fetch extensions from the registry, or no extensions are registered.\nTry again with the Refresh button."))
                 }
                 items.forEach { entry ->
                     val inst = manager.installed().firstOrNull { it.manifest.id == entry.id }
@@ -288,7 +288,7 @@ class ExtensionManagerActivity : Activity() {
             }
             2 -> {
                 val updates = manager.updates()
-                if (updates.isEmpty()) listHost.addView(emptyView("업데이트가 없습니다."))
+                if (updates.isEmpty()) listHost.addView(emptyView("No updates."))
                 updates.forEach { (inst, entry) -> listHost.addView(extensionCardUpdate(inst, entry)) }
             }
         }
@@ -324,7 +324,7 @@ class ExtensionManagerActivity : Activity() {
         })
         actions.addView(textButton("Uninstall", danger = true) {
             val ok = ExtensionManager.get(this).uninstall(it.manifest.id)
-            Toast.makeText(this, if (ok) "제거됨" else "제거 실패", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, if (ok) "Removed" else "Removal failed", Toast.LENGTH_SHORT).show()
             ExtensionBridge.notifyBannersChanged()
             refresh()
         })
@@ -346,22 +346,22 @@ class ExtensionManagerActivity : Activity() {
         val useServer = ExtensionServerClient.hasSession(this)
         val hasPat = GitHubPublisher.hasToken(this)
         if (ghToken == null && !useServer && !hasPat) {
-            Toast.makeText(this, "GitHub 로그인이 필요합니다 — 로그인 후 바로 업로드됩니다", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "GitHub sign-in is required — it will upload right after you sign in", Toast.LENGTH_LONG).show()
             showLoginDialog()
             return
         }
         if (ghToken != null && !GitHubAuth.canPublish(this)) {
-            Toast.makeText(this, "토큰에 ‘repo’ 권한이 없습니다 — 토큰을 다시 만들어 로그인하세요", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Token does not have the ‘repo’ permission — create a new token and sign in again", Toast.LENGTH_LONG).show()
             showLoginDialog()
             return
         }
-        Toast.makeText(this, "패키징 후 게시합니다…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Publishing after packaging…", Toast.LENGTH_SHORT).show()
         Thread {
             try {
                 val packed = ExtensionManager.get(this).packMsext(inst.dir, File(cacheDir, "publish")) { msg ->
                     runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_SHORT).show() }
                 } ?: run {
-                    runOnUiThread { Toast.makeText(this, "패키징 실패", Toast.LENGTH_LONG).show() }
+                    runOnUiThread { Toast.makeText(this, "Packaging failed", Toast.LENGTH_LONG).show() }
                     return@Thread
                 }
                 fun progress(p: String) = runOnUiThread { Toast.makeText(this, p, Toast.LENGTH_SHORT).show() }
@@ -371,20 +371,20 @@ class ExtensionManagerActivity : Activity() {
                         runCatching { GitHubPublisher.whoAmI(this).message }.getOrDefault("")
                     }
                     if (owner.isBlank()) {
-                        runOnUiThread { Toast.makeText(this, "GitHub 계정 확인 실패 — 다시 로그인하세요", Toast.LENGTH_LONG).show() }
+                        runOnUiThread { Toast.makeText(this, "GitHub account check failed — sign in again", Toast.LENGTH_LONG).show() }
                         return@Thread
                     }
                     GitHubPublisher.publishToUserRepo(this, owner, EXT_REPO, packed.first, packed.second, ::progress) { r ->
-                        runOnUiThread { Toast.makeText(this, "내 계정 게시: ${r.message}", Toast.LENGTH_LONG).show() }
+                        runOnUiThread { Toast.makeText(this, "Publish to my account: ${r.message}", Toast.LENGTH_LONG).show() }
                     }
                     if (useServer) {
                         ExtensionServerClient.upload(this, packed.first, inst.manifest.id,
                             onProgress = ::progress,
-                            onDone = { r -> runOnUiThread { Toast.makeText(this, "공용 마켓: ${r.message}", Toast.LENGTH_LONG).show() } })
+                            onDone = { r -> runOnUiThread { Toast.makeText(this, "Public marketplace: ${r.message}", Toast.LENGTH_LONG).show() } })
                     } else {
 
                         runOnUiThread {
-                            Toast.makeText(this, "공용 마켓 게시는 서버 로그인이 필요합니다 (내 계정에는 게시됨)", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this, "Publishing to the public marketplace requires a server sign-in (published to my account)", Toast.LENGTH_LONG).show()
                         }
                     }
                 } else if (useServer) {
@@ -397,7 +397,7 @@ class ExtensionManagerActivity : Activity() {
                     }
                 }
             } catch (e: Exception) {
-                runOnUiThread { Toast.makeText(this, "게시 실패: ${e.message}", Toast.LENGTH_LONG).show() }
+                runOnUiThread { Toast.makeText(this, "Publish failed: ${e.message}", Toast.LENGTH_LONG).show() }
             }
         }.start()
     }
@@ -409,7 +409,7 @@ class ExtensionManagerActivity : Activity() {
             setPadding(dp(20), dp(12), dp(20), dp(8))
         }
         container.addView(TextView(this).apply {
-            text = "개발자 등록 — 확장 생성/업로드 시 사용되며 이후에도 재사용됩니다"
+            text = "Developer registration — used when creating/uploading extensions and reused afterwards"
             textSize = 13f
             setTextColor(StudioUi.palette.textSoft)
         })
@@ -426,8 +426,8 @@ class ExtensionManagerActivity : Activity() {
         }
 
         val profile = DeveloperProfile.get(this)
-        val nameField = field("개발자 이름 (20자 이내, 영어+()._ )", profile?.name ?: "")
-        val emailField = field("이메일 (gmail)", profile?.email ?: "")
+        val nameField = field("Developer name (20 characters or less, English + ()._ )", profile?.name ?: "")
+        val emailField = field("Email (gmail)", profile?.email ?: "")
         val tokenField = field("GitHub Personal Access Token (repo scope)")
         container.addView(nameField)
         container.addView(emailField)
@@ -436,10 +436,10 @@ class ExtensionManagerActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Developer")
             .setView(container)
-            .setPositiveButton("등록") { _, _ ->
+            .setPositiveButton("Register") { _, _ ->
                 val token = tokenField.text.toString().trim()
                 if (token.isNotBlank()) {
-                    // 검증을 통과해야 세션(GitHubAuth) + 게시 자격증명(GitHubPublisher)이 저장된다
+                    // The session (GitHubAuth) + publishing credentials (GitHubPublisher) are only saved after validation passes
                     GitHubAuth.loginWithToken(this, token) { ok, msg ->
                         runOnUiThread {
                             refreshLoginButton()
@@ -454,20 +454,20 @@ class ExtensionManagerActivity : Activity() {
                     }
                 }
             }
-            .setNeutralButton("저장소 생성") { _, _ ->
+            .setNeutralButton("Create repository") { _, _ ->
                 val token = tokenField.text.toString().trim()
                 if (token.isNotBlank()) GitHubPublisher.setToken(this, token)
                 if (!GitHubPublisher.hasToken(this)) {
-                    Toast.makeText(this, "GitHub 토큰 필요", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "GitHub token required", Toast.LENGTH_LONG).show()
                     return@setNeutralButton
                 }
-                Toast.makeText(this, "저장소 생성 중…", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Creating repository…", Toast.LENGTH_SHORT).show()
                 Thread {
                     val result = GitHubPublisher.createRepo(this, "MobileStudio-Extensions", "MobileStudio Extension Repository")
                     runOnUiThread { Toast.makeText(this, result.message, Toast.LENGTH_LONG).show() }
                 }.start()
             }
-            .setNegativeButton("닫기", null)
+            .setNegativeButton("Close", null)
             .show()
     }
 
@@ -478,7 +478,7 @@ class ExtensionManagerActivity : Activity() {
         if (entry.description.isNotBlank()) card.addView(desc(localize(entry.description, entry.languages, inst?.dir)))
         card.addView(metaRow(entry))
         card.addView(permissionRow(entry.permissions))
-        // 신고 누적/관리자 차단 → Extension Hub에 "Under review" 표시
+        // Accumulated reports / admin block → show "Under review" in Extension Hub
         if (marketplace.isDownloadSuspended(entry.id)) {
             card.addView(TextView(this).apply {
                 text = "⚠ Under review — ${marketplace.suspensionReason(entry.id)}"
@@ -487,7 +487,7 @@ class ExtensionManagerActivity : Activity() {
                 setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
             })
         }
-        // 좋아요 수 표시
+        // Show like count
         card.addView(TextView(this).apply {
             text = "♥ ${marketplace.likeCount(entry.id)}  ·  ${marketplace.reviews(entry.id).size} reviews  ·  ${marketplace.reportCount(entry.id)} reports"
             textSize = 11f
@@ -502,20 +502,20 @@ class ExtensionManagerActivity : Activity() {
         } else {
             actions.addView(textButton("Install") { installOfficial(entry) })
         }
-        // 좋아요 (계정당 1회 토글, 로그인 필요)
+        // Like (one toggle per account, login required)
         actions.addView(textButton(if (ExtensionAccount.get(this).likedExtensions().contains(entry.id)) "♥ Liked" else "♥ Like") {
             val err = marketplace.toggleLike(entry.id)
             if (err != null) Toast.makeText(this, err, Toast.LENGTH_SHORT).show() else refresh()
         })
-        // 신고 (하루 1회/확장, 로그인 필요)
+        // Report (once per day / extension, login required)
         actions.addView(textButton("Report") { showReportDialog(entry) })
-        // 상세 정보
+        // Details
         actions.addView(textButton("Details") { showExtensionDetail(entry) })
         card.addView(hScrollActions(actions))
         return LinearLayout(this).apply { setPadding(dp(6), dp(6), dp(6), dp(6)); setBackgroundColor(Color.TRANSPARENT); addView(card); background = StudioUi.cardBg(this@ExtensionManagerActivity) }
     }
 
-    /** GitHub 로그인 — PAT(기본, 서버 불필요) + Device Flow(고급) + Gmail. */
+    /* GitHub login — PAT (default, no server needed) + Device Flow (advanced) + Gmail. */
     private fun showLoginDialog() {
         val account = ExtensionAccount.get(this)
         val hasGoogle = ExtensionAccount.isGoogleSignInAvailable(this) && ExtensionAccount.clientId(this).isNotBlank()
@@ -530,20 +530,20 @@ class ExtensionManagerActivity : Activity() {
         fun statusText(): String = buildString {
             if (ghLoggedIn) {
                 val scope = GitHubAuth.scopes(this@ExtensionManagerActivity)
-                append("GitHub: ${GitHubAuth.login(this@ExtensionManagerActivity).ifBlank { "로그인됨" }} — 내 계정에 공개 게시")
+                append("GitHub: ${GitHubAuth.login(this@ExtensionManagerActivity).ifBlank { "Signed in" }} — Publish publicly to my account")
                 if (scope.isNotBlank()) append("  [$scope]")
                 append("\n")
                 if (scope.isNotBlank() && !GitHubAuth.hasRepoScope(scope)) {
-                    append("⚠ ‘repo’ 권한이 없는 토큰입니다 — 게시에 실패할 수 있습니다\n")
+                    append("⚠ This token does not have the ‘repo’ permission — publishing may fail\n")
                 }
             }
             if (serverSession) {
-                val login = ExtensionServerClient.loginName(this@ExtensionManagerActivity).ifBlank { "로그인됨" }
-                append("GitHub (서버 세션): $login — 공용 마켓\n")
+                val login = ExtensionServerClient.loginName(this@ExtensionManagerActivity).ifBlank { "Signed in" }
+                append("GitHub (server session): $login — public marketplace\n")
             }
-            if (!ghLoggedIn && GitHubPublisher.hasToken(this@ExtensionManagerActivity)) append("GitHub (직접 토큰): 로그인됨\n")
-            if (account.isLoggedIn()) append("Gmail: ${account.current()?.displayName ?: "로그인됨"}\n")
-            if (profile != null) append("개발자: ${profile.name}")
+            if (!ghLoggedIn && GitHubPublisher.hasToken(this@ExtensionManagerActivity)) append("GitHub (direct token): signed in\n")
+            if (account.isLoggedIn()) append("Gmail: ${account.current()?.displayName ?: "Signed in"}\n")
+            if (profile != null) append("Developer: ${profile.name}")
         }
         val statusView = TextView(this).apply {
             textSize = 13f
@@ -552,15 +552,15 @@ class ExtensionManagerActivity : Activity() {
         fun renderStatus() {
             val s = statusText()
             statusView.text = if (s.isBlank()) {
-                "서버 없이 바로 로그인합니다.\n① 브라우저에서 토큰 만들기 → ② 복사 → ③ 앱으로 돌아와 로그인"
+                "Sign in directly without a server.\n① Create a token in the browser → ② Copy it → ③ Return to the app and sign in"
             } else s
         }
         renderStatus()
         container.addView(statusView)
 
-        // ① 브라우저에서 토큰 생성 (scope=repo 미리 선택됨)
+        // ① Create a token in the browser (scope=repo pre-selected)
         container.addView(TextView(this).apply {
-            text = "① 브라우저에서 토큰 만들기  ▸"
+            text = "① Create a token in the browser  ▸"
             textSize = 12f
             setTextColor(StudioUi.palette.accent)
             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
@@ -568,9 +568,9 @@ class ExtensionManagerActivity : Activity() {
             setOnClickListener { openTokenPage() }
         })
 
-        // ② 붙여넣기 — 클립보드에 토큰이 있으면 미리 채워둔다
+        // ② Paste — pre-fill it if a token is on the clipboard
         val tokenField = EditText(this).apply {
-            hint = "② 토큰 붙여넣기 (ghp_…)"
+            hint = "② Paste token (ghp_…)"
             setSingleLine(true)
             textSize = 13f
             setTextColor(StudioUi.palette.text)
@@ -584,20 +584,20 @@ class ExtensionManagerActivity : Activity() {
 
         if (ghLoggedIn) {
             container.addView(TextView(this).apply {
-                text = "▸ 로그아웃"
+                text = "▸ Sign out"
                 textSize = 12f
                 setTextColor(StudioUi.palette.error)
                 setPadding(0, dp(10), 0, 0)
                 setOnClickListener {
                     GitHubAuth.signOut(this@ExtensionManagerActivity)
-                    Toast.makeText(this@ExtensionManagerActivity, "GitHub 로그아웃", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ExtensionManagerActivity, "GitHub sign-out", Toast.LENGTH_SHORT).show()
                     refreshLoginButton()
                     dialog?.dismiss()
                 }
             })
         } else if (GitHubAuth.isConfigured(this)) {
             container.addView(TextView(this).apply {
-                text = "▸ Device Flow로 로그인 (client_id 설정됨)"
+                text = "▸ Sign in with Device Flow (client_id set)"
                 textSize = 12f
                 setTextColor(StudioUi.palette.accent)
                 setPadding(0, dp(10), 0, 0)
@@ -606,7 +606,7 @@ class ExtensionManagerActivity : Activity() {
         }
 
         val clientField = EditText(this).apply {
-            hint = "고급: GitHub OAuth client_id (Device Flow, 선택)"
+            hint = "Advanced: GitHub OAuth client_id (Device Flow, optional)"
             setSingleLine(true)
             textSize = 13f
             setTextColor(StudioUi.palette.text)
@@ -621,21 +621,21 @@ class ExtensionManagerActivity : Activity() {
         val builder = AlertDialog.Builder(this)
             .setTitle("Login")
             .setView(container)
-            .setPositiveButton("로그인") { _, _ ->
+            .setPositiveButton("Sign in") { _, _ ->
                 val client = clientField.text.toString().trim()
                 if (client.isNotBlank()) GitHubAuth.setClientId(this, client)
                 val token = GitHubAuth.normalizeToken(tokenField.text.toString())
                 if (token.isBlank()) {
-                    Toast.makeText(this, "브라우저에서 토큰을 만들고 복사한 뒤 붙여넣으세요", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Create a token in the browser, copy it, then paste it here", Toast.LENGTH_LONG).show()
                     openTokenPage()
                     return@setPositiveButton
                 }
                 if (!GitHubAuth.looksLikeToken(token)) {
-                    Toast.makeText(this, "GitHub 토큰 형식이 아닙니다 (ghp_…)", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Not a GitHub token format (ghp_…)", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 val checking = AlertDialog.Builder(this)
-                    .setMessage("토큰 확인 중…")
+                    .setMessage("Checking token…")
                     .show()
                 GitHubAuth.loginWithToken(this, token) { ok, msg ->
                     runOnUiThread {
@@ -650,21 +650,21 @@ class ExtensionManagerActivity : Activity() {
                     }
                 }
             }
-            .setNegativeButton("닫기") { _, _ -> loginDialog = null }
+            .setNegativeButton("Close") { _, _ -> loginDialog = null }
         if (hasGoogle) {
             builder.setNeutralButton("Gmail") { _, _ ->
                 try {
                     val intent = account.googleSignInClient().signInIntent
                     startActivityForResult(intent, 0x5101)
                 } catch (e: Exception) {
-                    Toast.makeText(this, "로그인 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Sign-in failed: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
         loginDialog = builder.show()
         dialog = loginDialog
         refreshLoginButton()
-        // scope이 아직 기록되지 않은 세션은 한 번 더 확인해 권한 경고를 정확하게
+        // For sessions whose scope has not been recorded yet, check once more so the permission warning is accurate
         if (ghLoggedIn && GitHubAuth.scopes(this).isBlank()) {
             GitHubAuth.refreshScopes(this) { _ ->
                 runOnUiThread {
@@ -680,16 +680,16 @@ class ExtensionManagerActivity : Activity() {
         runCatching {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GitHubAuth.NEW_TOKEN_URL)))
         }.onFailure {
-            Toast.makeText(this, "브라우저를 열 수 없습니다", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Could not open the browser", Toast.LENGTH_LONG).show()
         }
     }
 
     /** Runs the GitHub Device Flow and shows the user code + live status. */
     private fun startGitHubDeviceLogin() {
         val statusDialog = AlertDialog.Builder(this)
-            .setTitle("GitHub 로그인")
-            .setMessage("기기 코드를 요청하는 중…")
-            .setNegativeButton("닫기", null)
+            .setTitle("GitHub sign-in")
+            .setMessage("Requesting device code…")
+            .setNegativeButton("Close", null)
             .show()
         val msgView = statusDialog.findViewById<TextView>(android.R.id.message)
         var codeText = ""
@@ -699,8 +699,8 @@ class ExtensionManagerActivity : Activity() {
         GitHubAuth.startLogin(
             this,
             onCode = { code ->
-                codeText = "브라우저에서 아래 코드를 입력하세요:\n\n${code.userCode}\n\n${code.verificationUri}"
-                render("브라우저 자동 실행됨 — 승인을 기다리는 중…")
+                codeText = "Enter the code below in the browser:\n\n${code.userCode}\n\n${code.verificationUri}"
+                render("Browser launched automatically — waiting for approval…")
             },
             onStatus = { s -> runOnUiThread { render(s) } },
             onDone = { ok, msg ->
@@ -721,17 +721,17 @@ class ExtensionManagerActivity : Activity() {
         if (requestCode == 0x5101) {
             val profile = ExtensionAccount.get(this).handleSignInResult(data)
             if (profile != null) {
-                Toast.makeText(this, "로그인됨: ${profile.displayName}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Signed in: ${profile.displayName}", Toast.LENGTH_SHORT).show()
                 refresh()
             } else {
-                Toast.makeText(this, "로그인 취소됨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Sign-in cancelled", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    /** 신고 다이얼로그 — 사유 선택 + 메시지. */
+    /* Report dialog — pick a reason + message. */
     private fun showReportDialog(entry: ExtensionManager.RepoEntry) {
-        ExtensionAccount.get(this).requireLogin("신고")?.let {
+        ExtensionAccount.get(this).requireLogin("Report")?.let {
             Toast.makeText(this, it, Toast.LENGTH_LONG).show()
             return
         }
@@ -742,14 +742,14 @@ class ExtensionManagerActivity : Activity() {
                 val reason = reasons[which]
                 val ok = ExtensionMarketplace.get(this).addReport(entry.id, reason, "")
                 if (ok != null) Toast.makeText(this, ok, Toast.LENGTH_LONG).show()
-                else Toast.makeText(this, "신고가 접수되었습니다: $reason", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(this, "Report submitted: $reason", Toast.LENGTH_SHORT).show()
                 refresh()
             }
             .setNegativeButton("Cancel", null)
             .show()
     }
 
-    /** 확장 상세 페이지 — 상세 정보 + 후기 + 보안 검사 상태. */
+    /* Extension details page — details + reviews + security check status. */
     private fun showExtensionDetail(entry: ExtensionManager.RepoEntry) {
         val marketplace = ExtensionMarketplace.get(this)
         val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(16), dp(20), dp(8)) }
@@ -774,7 +774,7 @@ class ExtensionManagerActivity : Activity() {
         row("Permissions", entry.permissions.joinToString(", ").ifBlank { "-" })
         row("Security scan", if (marketplace.isDownloadSuspended(entry.id)) "Under review" else "Passed (automated)")
         container.addView(TextView(this).apply {
-            text = "자동 검사 통과가 악성코드 부재를 보장하지는 않습니다"
+            text = "Passing automated checks does not guarantee there is no malware"
             textSize = 10f
             setTextColor(StudioUi.palette.textSoft)
         })
@@ -788,7 +788,7 @@ class ExtensionManagerActivity : Activity() {
         })
         val reviews = marketplace.reviews(entry.id)
         if (reviews.isEmpty()) {
-            container.addView(TextView(this).apply { text = "아직 후기가 없습니다"; textSize = 11f; setTextColor(StudioUi.palette.textSoft) })
+            container.addView(TextView(this).apply { text = "No reviews yet"; textSize = 11f; setTextColor(StudioUi.palette.textSoft) })
         } else {
             for (r in reviews.take(10)) {
                 container.addView(TextView(this).apply {
@@ -896,12 +896,12 @@ class ExtensionManagerActivity : Activity() {
     private fun permissionRow(perms: List<String>): View {
         val row = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, 0) }
         if (perms.isEmpty()) return TextView(this).apply {
-            text = "권한: 없음"
+            text = "Permissions: none"
             textSize = 11f
             setTextColor(StudioUi.palette.textSoft)
         }
         row.addView(TextView(this).apply {
-            text = "권한:"
+            text = "Permissions:"
             textSize = 11f
             setTextColor(StudioUi.palette.textSoft)
             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
@@ -924,7 +924,7 @@ class ExtensionManagerActivity : Activity() {
     private fun installOfficial(entry: ExtensionManager.RepoEntry) {
         if (entry.download.isBlank()) {
             Toast.makeText(this,
-                "이 확장은 아직 배포 파일이 등록되지 않았습니다 (download URL 없음)",
+                "No distribution file has been registered for this extension yet (no download URL)",
                 Toast.LENGTH_LONG).show()
             return
         }
@@ -966,41 +966,41 @@ class ExtensionManagerActivity : Activity() {
                 text = buildString {
                     append(manifest.name).append(" ").append(manifest.version)
                     append(" (").append(manifest.author).append(")\n\n")
-                    append("이 확장은 다음 권한을 요구합니다:\n\n")
+                    append("This extension requests the following permissions:\n\n")
                     newPermissions.forEach { append("  • ").append(permissionLabel(it)).append('\n') }
                     append("\n")
                     append(permissionExplanation(newPermissions))
-                    append("\n\n허용하면 확장이 이 권한으로 작업을 수행할 수 있습니다. ")
-                    append("거부하면 설치가 취소됩니다.")
+                    append("\n\nIf you allow it, the extension can perform actions with these permissions. ")
+                    append("If you decline, installation will be cancelled.")
                 }
                 textSize = 13f
                 setTextColor(StudioUi.palette.text)
             })
         }
         AlertDialog.Builder(this)
-            .setTitle("권한 승인")
+            .setTitle("Approve permissions")
             .setView(body)
             .setCancelable(false)
-            .setPositiveButton("허용") { _, _ -> proceed(true) }
-            .setNegativeButton("거부") { _, _ -> proceed(false) }
+            .setPositiveButton("Allow") { _, _ -> proceed(true) }
+            .setNegativeButton("Deny") { _, _ -> proceed(false) }
             .setOnCancelListener { proceed(false) }
             .show()
     }
 
     private fun permissionLabel(id: String): String = when (id) {
-        "editor" -> "editor — 현재 파일 읽기/쓰기, 커서·선택 영역 제어"
-        "project" -> "project — 프로젝트 파일 읽기/쓰기"
-        "terminal" -> "terminal — 빌드 명령 실행"
-        "storage" -> "storage — 확장 전용 데이터/캐시 디렉터리"
-        "network" -> "network — 외부 네트워크 접근"
-        "notifications" -> "notifications — 알림 표시"
-        else -> "$id — 확장이 선언한 권한"
+        "editor" -> "editor — read/write the current file, control cursor and selection"
+        "project" -> "project — read/write project files"
+        "terminal" -> "terminal — run build commands"
+        "storage" -> "storage — extension-only data/cache directory"
+        "network" -> "network — external network access"
+        "notifications" -> "notifications — show notifications"
+        else -> "$id — permission declared by the extension"
     }
 
     private fun permissionExplanation(perms: List<String>): String = buildList {
-        if ("network" in perms) add("네트워크 권한은 확장이 기기 밖으로 데이터를 보낼 수 있음을 의미합니다.")
-        if ("terminal" in perms) add("터미널 권한은 확장이 쉘 명령을 실행할 수 있음을 의미합니다.")
-        if ("project" in perms || "editor" in perms) add("파일 권한은 확장이 프로젝트 내용을 읽고 수정할 수 있음을 의미합니다.")
+        if ("network" in perms) add("Network permission means the extension can send data off the device.")
+        if ("terminal" in perms) add("Terminal permission means the extension can run shell commands.")
+        if ("project" in perms || "editor" in perms) add("File permission means the extension can read and modify project contents.")
     }.joinToString("\n")
 
     /** Human-readable byte size: 8.1 KB / 1.2 MB. */
@@ -1017,12 +1017,12 @@ class ExtensionManagerActivity : Activity() {
      */
     private fun showLocalPackagesDialog() {
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        list.addView(headerText("검색 중…", 13f, StudioUi.palette.textSoft))
+        list.addView(headerText("Searching…", 13f, StudioUi.palette.textSoft))
         val scroller = ScrollView(this).apply { addView(list) }
         AlertDialog.Builder(this)
-            .setTitle("기기에서 설치 (.msext)")
+            .setTitle("Install from device (.msext)")
             .setView(scroller)
-            .setNegativeButton("닫기", null)
+            .setNegativeButton("Close", null)
             .show()
 
         Thread {
@@ -1032,10 +1032,10 @@ class ExtensionManagerActivity : Activity() {
             runOnUiThread {
                 list.removeAllViews()
                 if (rows.isEmpty()) {
-                    list.addView(emptyView("기기에서 .msext 파일을 찾지 못했습니다.\nDownload 폴더에 .msext를 넣고 다시 시도하세요."))
+                    list.addView(emptyView("Could not find a .msext file on the device.\nPut a .msext file in the Download folder and try again."))
                     return@runOnUiThread
                 }
-                list.addView(headerText("${rows.size}개 발견", 13f, StudioUi.palette.textSoft))
+                list.addView(headerText("Found ${rows.size}", 13f, StudioUi.palette.textSoft))
                 rows.forEach { (pkg, manifest) -> list.addView(localPackageRow(pkg, manifest)) }
             }
         }.start()
@@ -1058,7 +1058,7 @@ class ExtensionManagerActivity : Activity() {
                 StudioUi.palette.textSoft
             )
         )
-        // 경로는 사용자가 확인·복사할 수 있어야 한다
+        // The path must be something the user can verify and copy
         card.addView(TextView(this).apply {
             text = pkg.path
             textSize = 11f
@@ -1068,7 +1068,7 @@ class ExtensionManagerActivity : Activity() {
         })
         if (manifest == null) {
             card.addView(TextView(this).apply {
-                text = "⚠ extension.json 없음 — 설치할 수 없는 패키지"
+                text = "⚠ No extension.json — package cannot be installed"
                 textSize = 12f
                 setTextColor(StudioUi.palette.error)
                 setPadding(0, dp(4), 0, 0)
@@ -1076,7 +1076,7 @@ class ExtensionManagerActivity : Activity() {
         } else {
             if (manifest.description.isNotBlank()) card.addView(desc(manifest.description))
             val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(6), 0, 0) }
-            actions.addView(textButton("설치") {
+            actions.addView(textButton("Install") {
                 ExtensionManager.get(this).installFromFile(
                     pkg.file,
                     onProgress = { msg ->
@@ -1142,7 +1142,7 @@ class ExtensionManagerActivity : Activity() {
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    Toast.makeText(this, "샘플 설치 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Sample install failed: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
@@ -1160,14 +1160,14 @@ class ExtensionManagerActivity : Activity() {
             ?.forEach { if (!candidates.contains(it)) candidates.add(it) }
 
         if (candidates.isEmpty()) {
-            Toast.makeText(this, "확장 프로젝트(extension.json)를 찾지 못했습니다", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Could not find an extension project (extension.json)", Toast.LENGTH_LONG).show()
             return
         }
         val names = candidates.map { it.name }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("Build .msext — 프로젝트 선택")
+            .setTitle("Build .msext — select project")
             .setItems(names) { _, which -> packProject(candidates[which]) }
-            .setNegativeButton("취소", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
@@ -1196,12 +1196,12 @@ class ExtensionManagerActivity : Activity() {
                 }
                 runOnUiThread {
                     if (result == null) {
-                        Toast.makeText(this, "패키징 실패", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this, "Packaging failed", Toast.LENGTH_LONG).show()
                     } else {
                         val (msext, _) = result
                         Toast.makeText(
                             this,
-                            "생성됨: ${msext.name} (${formatSize(msext.length())})\n${msext.absolutePath}",
+                            "Created: ${msext.name} (${formatSize(msext.length())})\n${msext.absolutePath}",
                             Toast.LENGTH_LONG
                         ).show()
                         ExtensionBridge.notifyBannersChanged()
@@ -1209,7 +1209,7 @@ class ExtensionManagerActivity : Activity() {
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    Toast.makeText(this, "패키징 실패: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Packaging failed: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }.start()
@@ -1227,9 +1227,9 @@ class ExtensionManagerActivity : Activity() {
         }
         val scroll = ScrollView(this).apply { addView(text) }
         AlertDialog.Builder(this)
-            .setTitle("빌드 실패 — $projectName")
+            .setTitle("Build failed — $projectName")
             .setView(scroll)
-            .setPositiveButton("닫기", null)
+            .setPositiveButton("Close", null)
             .show()
     }
 
@@ -1258,7 +1258,7 @@ class ExtensionManagerActivity : Activity() {
         text = label
         textSize = 12f
         setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
-        // 테두리를 주지 않으면 밝은 테마에서 surface2 위 accent 글자가 "비활성"처럼 보인다.
+        // Without a border, accent text on surface2 looks "inactive" in the light theme.
         setTextColor(if (danger) StudioUi.palette.error else StudioUi.palette.accent)
         background = StudioUi.ripple(
             this@ExtensionManagerActivity,

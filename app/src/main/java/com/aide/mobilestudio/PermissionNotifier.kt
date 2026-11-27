@@ -17,7 +17,7 @@ import androidx.core.app.NotificationManagerCompat
  * 
  * Vibration pattern for "Permission Required":
  *   50ms on, 50ms off, 50ms on, 50ms off, 100ms on
- *   = "징 · 징 · 지이잉"
+ *   = "buzz · buzz · bzzzz"
  */
 object PermissionNotifier {
     

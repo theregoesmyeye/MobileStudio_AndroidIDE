@@ -15,12 +15,12 @@ import com.aide.mobilestudio.StudioUi
 import java.io.File
 
 /**
- * AdminDashboardActivity — 관리자 전용 Extension Management.
+ * AdminDashboardActivity — admin-only Extension Management.
  *
- * 관리자만 접근한다 (isAdmin()). 기능:
- *  - 전체 확장 / 신고가 많은 확장 보기
- *  - Restore / Keep blocked / Remove (audit log 기록)
- *  - abuse/audit 로그 보기
+ * Only admins can access it (isAdmin()). Features:
+ *  - View all extensions / extensions with many reports
+ *  - Restore / Keep blocked / Remove (records an audit log)
+ *  - View abuse/audit logs
  */
 class AdminDashboardActivity : Activity() {
     companion object {
@@ -74,7 +74,7 @@ class AdminDashboardActivity : Activity() {
         val marketplace = ExtensionMarketplace.get(this)
         if (!marketplace.isAdmin()) {
             listHost.addView(TextView(this).apply {
-                text = "관리자 권한이 필요합니다"
+                text = "Administrator privileges required"
                 textSize = 13f
                 setTextColor(StudioUi.palette.error)
                 setPadding(StudioUi.SpacingLg, dp(16), StudioUi.SpacingLg, dp(16))
@@ -82,12 +82,12 @@ class AdminDashboardActivity : Activity() {
             return
         }
 
-        // 신고가 많은 / 차단된 확장
+        // Extensions with many reports / blocked extensions
         listHost.addView(sectionText("Reported / Suspended Extensions"))
         val repo = ExtensionManager.get(this).cachedRepo()
         val flagged = repo.filter { marketplace.reportCount(it.id) > 0 || marketplace.isDownloadSuspended(it.id) }
         if (flagged.isEmpty()) {
-            listHost.addView(note("플래그된 확장이 없습니다"))
+            listHost.addView(note("No flagged extensions"))
         }
         for (entry in flagged) {
             val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(StudioUi.SpacingLg, dp(12), StudioUi.SpacingLg, dp(12)) }

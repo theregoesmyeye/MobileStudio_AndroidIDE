@@ -16,19 +16,19 @@ import kotlin.math.sin
 import kotlin.math.floor
 
 /**
- * NativeLuaRuntime ??LÖVE-compatible Lua game runtime backed by the embedded
+ * NativeLuaRuntime — LÖVE-compatible Lua game runtime backed by the embedded
  * OFFICIAL Lua 5.4.9 VM (liblua_game.so, arm64-v8a, JNI via LuaNativeBridge).
  *
  * Execution flow:
   * MobileStudio documentation.
- *   ??main.lua 로드 ??lua_pcall() ??게임 루프 (love.load ??love.update(dt) ??love.draw)
+ *   Loads main.lua, calls lua_pcall(), then the game loop (love.load → love.update(dt) → love.draw)
  *
   * MobileStudio documentation.
   * MobileStudio documentation.
  *
  * Strict error policy (same as LoveRuntime):
  *  - Syntax errors are reported BEFORE execution (line/column/message)
- *  - Unsupported APIs raise proper Lua errors ??never silently ignored
+ *  - Unsupported APIs raise proper Lua errors, never silently ignored
  *  - Sandbox-restricted libs (io/os) are replaced with clear errors
  *
  * Step-by-step logs so main.lua execution can be verified before the renderer:

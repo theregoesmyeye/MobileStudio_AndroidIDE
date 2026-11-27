@@ -37,7 +37,6 @@ class DependencySearchDialog(private val activity: AppCompatActivity) {
     }
 
     fun show(projectDir: File) {
-        val isKorean = AppLanguage.isKorean(activity)
 
         val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
@@ -47,7 +46,7 @@ class DependencySearchDialog(private val activity: AppCompatActivity) {
 
         // Search input
         val searchInput = EditText(activity).apply {
-            hint = if (isKorean) "라이브러리 검색(예시: retrofit, room, coil)" else "Search libraries (e.g. retrofit, room, coil)"
+            hint = "Search libraries (e.g. retrofit, room, coil)"
             setTextColor(Color.WHITE)
             setHintTextColor("#555E6B".toColorInt())
             textSize = 14f
@@ -63,7 +62,7 @@ class DependencySearchDialog(private val activity: AppCompatActivity) {
 
         // Search button
         val searchBtn = Button(activity).apply {
-            text = if (isKorean) "검색" else "Search"
+            text = "Search"
             textSize = 12f
             setTextColor(Color.WHITE)
             setBackgroundColor("#3E4451".toColorInt())
@@ -94,7 +93,7 @@ class DependencySearchDialog(private val activity: AppCompatActivity) {
         root.addView(resultsScroll)
 
         // Quick categories
-        root.addView(sectionLabel(if (isKorean) "인기 라이브러리" else "Popular Libraries"))
+        root.addView(sectionLabel("Popular Libraries"))
         val categories = listOf(
             "Retrofit" to "com.squareup.retrofit2",
             "Room" to "androidx.room",
@@ -135,12 +134,12 @@ class DependencySearchDialog(private val activity: AppCompatActivity) {
         }
 
         val dialog = AlertDialog.Builder(activity)
-            .setTitle("\uD83D\uDD0D " + (if (isKorean) "의존성 검색" else "Dependency Search"))
+            .setTitle("\uD83D\uDD0D " + ("Dependency Search"))
             .setView(ScrollView(activity).apply {
                 addView(root)
                 setBackgroundColor(StudioUi.color(StudioUi.Surface2))
             })
-            .setPositiveButton(if (isKorean) "닫기" else "Close", null)
+            .setPositiveButton("Close", null)
             .create()
 
         dialog.setOnShowListener {
@@ -207,7 +206,6 @@ class DependencySearchDialog(private val activity: AppCompatActivity) {
     }
 
     private fun buildResultRow(dep: Dependency, projectDir: File): View {
-        val isKorean = AppLanguage.isKorean(activity)
         val row = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(StudioUi.color(StudioUi.Surface2))
@@ -237,7 +235,7 @@ class DependencySearchDialog(private val activity: AppCompatActivity) {
         }
 
         btnRow.addView(Button(activity).apply {
-            text = if (isKorean) "build.gradle에 추가" else "Add to build.gradle"
+            text = "Add to build.gradle"
             textSize = 10f
             setTextColor(Color.WHITE)
             setBackgroundColor("#3E4451".toColorInt())

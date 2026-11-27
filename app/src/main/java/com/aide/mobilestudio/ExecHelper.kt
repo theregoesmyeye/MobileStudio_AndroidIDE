@@ -9,7 +9,7 @@ import java.io.File
  * Exec Helper - provides unified process execution for ARM64 ELF binaries
  * on Android. App-data binaries cannot be execve()d directly by untrusted_app
  * (EACCES), so bionic ELFs under the app data dir are launched through
- * /system/bin/linker64 (the "JRE 방식"); system and native-lib binaries are
+ * /system/bin/linker64 (the "JRE approach"); system and native-lib binaries are
  * exec'd directly by the kernel.
  */
 object ExecHelper {

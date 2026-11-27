@@ -14,7 +14,7 @@ enum class QuantFamily(val label: String, val bytesPerWeight: Double) {
     Q5("Q5", 0.72),
     Q6("Q6", 0.85),
     Q8("Q8", 1.05),
-    OTHER("기타", 0.70),
+    OTHER("Other", 0.70),
     ;
 
     /** Q4/Q5/Q6 are the families worth offering for a phone download. */

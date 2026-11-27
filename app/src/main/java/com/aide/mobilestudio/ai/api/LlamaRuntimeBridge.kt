@@ -16,9 +16,9 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * GPU offload ([loadModelWithFallback]):
  *   CPU <====|=============|===========|===> GPU
- *   n_gpu_layers=0 (CPU 위주) ←→ 가능한 최대 n_gpu_layers (GPU 최대 offload)
- *   모델이 GPU 메모리에 안 들어가면 자동으로 offload를 낮춰 재시도한다.
- *   무한 재시도하지 않는다 (최대 [MAX_FALLBACK_RETRIES]회 후 CPU로 폴백).
+ *   n_gpu_layers=0 (mostly CPU) ←→ maximum possible n_gpu_layers (maximum GPU offload)
+ *   If the model does not fit in GPU memory, it automatically lowers the offload and retries.
+ *   It does not retry forever (falls back to CPU after at most [MAX_FALLBACK_RETRIES] retries).
  */
 class LlamaRuntimeBridge {
     companion object {
@@ -104,8 +104,8 @@ class LlamaRuntimeBridge {
 
     /**
      * Loads a model with automatic GPU offload fallback:
-     * load 실패 시 n_gpu_layers를 낮춰 재시도하고, 최대 [MAX_FALLBACK_RETRIES]회
-     * 후 CPU(0 layers)로 폴백한다. 무한 재시도하지 않는다.
+     * On load failure, retries with a lower n_gpu_layers, and after at most [MAX_FALLBACK_RETRIES] retries
+     * falls back to CPU (0 layers). It does not retry forever.
      */
     fun loadModelWithFallback(
         modelPath: String,

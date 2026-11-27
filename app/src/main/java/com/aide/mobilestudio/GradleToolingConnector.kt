@@ -9,8 +9,8 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * GradleToolingConnector - Gradle Tooling API를 사용한 프로젝트 모델 수집
- * Android Studio와 동일하게 Gradle 데몬과 통신하여 정확한 프로젝트 정보를 가져옵니다.
+ * GradleToolingConnector - Collects the project model using the Gradle Tooling API
+ * Communicates with the Gradle daemon, just like Android Studio, to fetch accurate project information.
  */
 class GradleToolingConnector(private val context: Context) {
 
@@ -27,7 +27,7 @@ class GradleToolingConnector(private val context: Context) {
     )
 
     /**
-     * Gradle Tooling API를 사용하여 프로젝트 모델 수집
+     * Collects the project model using the Gradle Tooling API
      */
     suspend fun fetchProjectModel(
         projectDir: File,
@@ -39,11 +39,11 @@ class GradleToolingConnector(private val context: Context) {
         try {
             onProgress("Preparing Gradle Tooling API...")
 
-            // 1. init script 생성
+            // 1. Create init script
             val initScript = createInitScript(projectDir)
             onProgress("Generated Tooling API init script")
 
-            // 2. Gradle 모델 수집 태스크 실행
+            // 2. Run Gradle model collection task
             onProgress("Running Gradle model collection...")
             val modelOutput = collectGradleModel(projectDir, gradleRunner, initScript)
 
@@ -56,11 +56,11 @@ class GradleToolingConnector(private val context: Context) {
                 )
             }
 
-            // 3. JSON 파싱
+            // 3. Parse JSON
             onProgress("Parsing Gradle model...")
             val model = parseGradleModel(modelOutput, projectDir)
 
-            // 4. init script 정리
+            // 4. Clean up init script
             initScript.delete()
 
             val duration = System.currentTimeMillis() - startTime
@@ -84,7 +84,7 @@ class GradleToolingConnector(private val context: Context) {
     }
 
     /**
-     * Gradle init script 생성 - 프로젝트 모델을 JSON으로 출력
+     * Creates a Gradle init script - outputs the project model as JSON
      */
     private fun createInitScript(projectDir: File): File {
         val initScript = File(projectDir, ".gradle/$INIT_SCRIPT_NAME")
@@ -469,7 +469,7 @@ gradle.projectsLoaded {
     }
 
     /**
-     * Gradle 모델 수집 실행
+     * Runs Gradle model collection
      */
     private suspend fun collectGradleModel(
         projectDir: File,
@@ -514,7 +514,7 @@ gradle.projectsLoaded {
     }
 
     /**
-     * Gradle 모델 JSON 파싱
+     * Parses the Gradle model JSON
      */
     private fun parseGradleModel(jsonOutput: String, projectDir: File): AndroidProjectModel? {
         return try {
