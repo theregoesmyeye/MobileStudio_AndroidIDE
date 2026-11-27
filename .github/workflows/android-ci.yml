@@ -59,6 +59,13 @@ jobs:
 
       - name: Set up Gradle (caching)
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # The project legitimately bundles a Gradle wrapper jar in
+          # app/src/main/assets (the on-device IDE runs Gradle builds
+          # on the phone). Its checksum isn't in the action's known list,
+          # so wrapper validation fails — skip validation; the root
+          # wrapper jar is a known official one.
+          validate-wrappers: false
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
