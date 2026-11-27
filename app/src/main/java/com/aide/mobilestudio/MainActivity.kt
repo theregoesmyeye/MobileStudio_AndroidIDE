@@ -866,7 +866,11 @@ class MainActivity : AppCompatActivity(), ContextMenuUtils.FileContextMenuHandle
             }
         }
         val filter = IntentFilter("com.aide.mobilestudio.SETTINGS_CHANGED")
-        registerReceiver(settingsChangeReceiver, filter)
+        // Android 14+ (app targets SDK 34) requires an exported flag when
+        // registering a receiver; without it the system throws and the app
+        // dies in onCreate (black screen on launch). This broadcast is
+        // app-internal (sent by our own SettingsActivity), so not exported.
+        registerReceiver(settingsChangeReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
     }
 
     private var settingsChangeReceiver: BroadcastReceiver? = null
