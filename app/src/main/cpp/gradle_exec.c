@@ -224,7 +224,7 @@ static int do_fork_exec(int exec_fd, const char *exec_path,
         return -1;
     }
 
-    /* Sync pipe for reporting exec success/failure */
+    /* Sync pipe for reporting exec success/failure
      * On exec success, CLOEXEC closes it automatically, so the parent receives EOF and knows it succeeded.
      * On exec failure, the child sends errno through it, so the parent knows it failed. */
     int syncfd[2];
