@@ -1024,7 +1024,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeStart(
 
     int ret = -1;
 
-    /* Strategy 0: nativeLibraryDir/libjava_launcher.so */
+    /* Strategy 0: nativeLibraryDir/libjava_launcher.so
      * APK install location: the native library in /data/app/.../lib/arm64/ is placed where exec is allowed.
      *
      * When libjava_launcher.so (the java binary) runs, the linker must find:
@@ -1034,7 +1034,7 @@ Java_com_aide_mobilestudio_NativeExec_nativeStart(
      * libshmem.so, libspawn.so, and so on.
      *
      * execve takes the child process's LD_LIBRARY_PATH from envp, so
-     * nativeLibraryDir must be included in LD_LIBRARY_PATH.    */
+     * nativeLibraryDir must be included in LD_LIBRARY_PATH. */
     char launcher_path[512];
     snprintf(launcher_path, sizeof(launcher_path),
              "%s/libjava_launcher.so", native_lib_dir);
