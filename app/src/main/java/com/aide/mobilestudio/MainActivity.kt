@@ -7889,7 +7889,8 @@ Long press: Toggle Shell panel"""
     // MobileStudio comment
 
     internal fun showNewProjectDialog() {
-        NewProjectDialog.show(this, generator) { dir, _ -> openProject(dir) }
+        // One picker for every entry point — the old View-based dialog is gone.
+        studioNewProjectDialogVisible = true
     }
 
     internal fun launchAiAssistant() {

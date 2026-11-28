@@ -324,7 +324,7 @@ fun StudioApp(host: StudioHost) {
     fun performAction(action: String) {
         when (action) {
             "new_tab" -> newFileDialog()
-            "new_project" -> FileManagerActivity.start(context, projectMode = true, isNewProject = true)
+            "new_project" -> showNewProjectDialog(host)
             "new_file" -> showNewFileDialog(activity)
             "new_folder" -> showNewFolderDialog(activity)
             "open_project" -> openProjectViaFileManager()
@@ -2562,7 +2562,73 @@ fun showNewProjectDialog(host: StudioHost) {
     host.studioNewProjectDialogVisible = true 
 }
 
-private data class NewProjectType(val label: String, val description: String)
+// One template picker to rule them all: every "new project" entry point in the
+// app lands on this dialog, so there is exactly one place where templates live.
+// (The old View-based dialog had the templates; the old Compose dialog had the
+// looks. This one has both, because maintaining two dialogs was clearly too
+// much fun for everyone involved.)
+private data class TemplateChoice(
+    val template: ProjectTemplateGenerator.Template,
+    val name: String,
+    val description: String,
+    /** True for the 20 templates that build a real Android app. */
+    val android: Boolean,
+)
+
+private val TEMPLATE_SECTIONS: List<Pair<String, List<TemplateChoice>>> = listOf(
+    "Android apps" to listOf(
+        TemplateChoice(ProjectTemplateGenerator.Template.EMPTY_ACTIVITY, "Empty Activity (Kotlin)", "A blank Kotlin app with one empty screen. The simplest starting point.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.EMPTY_COMPOSE_ACTIVITY, "Empty Compose Activity", "A blank app using Jetpack Compose, the modern UI toolkit.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.EMPTY_JAVA_ACTIVITY, "Empty Activity (Java + XML)", "A blank app written in Java with XML layouts.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.BASIC_ACTIVITY, "Basic Activity (Material + FAB)", "An app with a toolbar and a floating action button.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.NAVIGATION_DRAWER, "Navigation Drawer Activity", "An app with a slide-out side menu and multiple screens.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.BOTTOM_NAVIGATION, "Bottom Navigation Activity", "An app with tabs along the bottom.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.SETTINGS_ACTIVITY, "Settings Activity", "An app with a ready-made settings screen.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.NATIVE_CPP, "Native C/C++ (Kotlin + NDK)", "An Android app with a native C++ layer through JNI.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.JAR_APP, "JAR App (Java)", "A plain Java program that builds into a .jar file. Not an Android app.", true),
+    ),
+    "Games" to listOf(
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_2D_PONG, "Game: Pong (OpenGL ES 3.0)", "A Pong clone rendered with OpenGL. A good first game.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_2D_SNAKE, "Game: Snake (OpenGL ES 3.0)", "A Snake clone rendered with OpenGL.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_3D_SCENE, "Game: 3D Scene (OpenGL ES 3.0)", "A small 3D scene rendered with OpenGL.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_VOXEL_WORLD, "Game: Voxel World (OpenGL ES 3.0)", "A blocky Minecraft-style voxel world.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_LUA_2D, "Game: Lua 2D (LuaJ + Canvas)", "A 2D game written in Lua.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_VULKAN, "Game: Vulkan 3D (Vulkan API)", "A 3D game using the low-level Vulkan graphics API.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_JS_2D, "Game: JavaScript 2D (Rhino)", "A 2D game written in JavaScript.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_JAVA_2D, "Game: Java 2D (Canvas)", "A 2D game written in Java using Canvas.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_PYTHON_2D, "Game: Python 2D (Chaquopy)", "A 2D game written in Python.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_GDSCRIPT, "Game: GDScript (Canvas)", "A 2D game written in GDScript, Godot's language.", true),
+        TemplateChoice(ProjectTemplateGenerator.Template.GAME_CSHARP_2D, "Game: C# (MonoGame-style)", "A 2D game written in C#.", true),
+    ),
+    "Other" to listOf(
+        TemplateChoice(ProjectTemplateGenerator.Template.PYTHON_SCRIPT, "Python Script", "A plain Python script project.", false),
+        TemplateChoice(ProjectTemplateGenerator.Template.WINDOWS_EXE, "Windows .exe", "A C program that builds a Windows executable.", false),
+        TemplateChoice(ProjectTemplateGenerator.Template.GODOT_PROJECT, "Godot Project", "A Godot engine project.", false),
+        TemplateChoice(ProjectTemplateGenerator.Template.MINGW_GAME, "MINGW Game", "A Windows obstacle-avoidance game built with mingw-w64.", false),
+    ),
+)
+
+/** Templates that go through the standard Android skeleton path. */
+private val STANDARD_ANDROID_TEMPLATES = setOf(
+    ProjectTemplateGenerator.Template.EMPTY_ACTIVITY,
+    ProjectTemplateGenerator.Template.EMPTY_COMPOSE_ACTIVITY,
+    ProjectTemplateGenerator.Template.EMPTY_JAVA_ACTIVITY,
+    ProjectTemplateGenerator.Template.BASIC_ACTIVITY,
+    ProjectTemplateGenerator.Template.NAVIGATION_DRAWER,
+    ProjectTemplateGenerator.Template.BOTTOM_NAVIGATION,
+    ProjectTemplateGenerator.Template.SETTINGS_ACTIVITY,
+    ProjectTemplateGenerator.Template.NATIVE_CPP,
+)
+
+private val MIN_SDK_OPTIONS = listOf(
+    21 to "21 (Android 5.0)",
+    24 to "24 (Android 7.0)",
+    26 to "26 (Android 8.0)",
+    28 to "28 (Android 9.0)",
+    29 to "29 (Android 10)",
+    31 to "31 (Android 12)",
+    33 to "33 (Android 13)",
+)
 
 @Composable
 private fun NewProjectDialog(
@@ -2571,11 +2637,15 @@ private fun NewProjectDialog(
 ) {
     val host = activity as StudioHost
     val ide = LocalIdeColors.current
-    var selectedType by remember { mutableStateOf(0) }  // 0=Android, 1=Java, 2=Kotlin, 3=EXE(Native), 4=MINGW Game
+    var selected by remember { mutableStateOf(TEMPLATE_SECTIONS[0].second[0]) }
     var projectName by remember { mutableStateOf("") }
+    var packageName by remember { mutableStateOf("com.example.") }
     // Default to the projects root, NOT the last opened project folder —
     // otherwise the new project is created *inside* the last project.
     var projectLocation by remember { mutableStateOf(StorageHelper.projectsRoot(activity).absolutePath) }
+    var minSdk by remember { mutableStateOf(24) }
+    var useKts by remember { mutableStateOf(true) }
+    var viewBinding by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(host) {
@@ -2583,15 +2653,6 @@ private fun NewProjectDialog(
         onDispose { host.studioOnNewProjectDirPicked = null }
     }
 
-    val projectTypes = remember {
-        listOf(
-            NewProjectType(AppLanguage.string(activity, R.string.newproject_type_android), AppLanguage.string(activity, R.string.newproject_type_android_desc)),
-            NewProjectType(AppLanguage.string(activity, R.string.newproject_type_java), AppLanguage.string(activity, R.string.newproject_type_java_desc)),
-            NewProjectType(AppLanguage.string(activity, R.string.newproject_type_kotlin), AppLanguage.string(activity, R.string.newproject_type_kotlin_desc)),
-            NewProjectType(AppLanguage.string(activity, R.string.newproject_type_exe), AppLanguage.string(activity, R.string.newproject_type_exe_desc)),
-            NewProjectType(AppLanguage.string(activity, R.string.newproject_type_mingw), AppLanguage.string(activity, R.string.newproject_type_mingw_desc)),
-        )
-    }
     val previewPath = remember(projectLocation, projectName) {
         val location = projectLocation.trim()
         val name = projectName.trim()
@@ -2607,65 +2668,80 @@ private fun NewProjectDialog(
         val location = projectLocation.trim()
         errorMessage = when {
             name.isEmpty() -> AppLanguage.string(activity, R.string.projects_app_name_empty)
+            name.contains(Regex("[^a-zA-Z0-9_ ]")) -> AppLanguage.string(activity, R.string.projects_app_name_invalid)
             location.isEmpty() -> AppLanguage.string(activity, R.string.newproject_enter_location)
+            File(location, name).exists() -> AppLanguage.string(activity, R.string.projects_already_exists).replace("%s", name)
             else -> null
         }
         if (errorMessage != null) return
-        // Validate project name: must be a valid identifier for package/derivePackage
-        if (!name.matches(Regex("^[A-Za-z][A-Za-z0-9_ -]*$"))) {
-            errorMessage = AppLanguage.string(activity, R.string.projects_create_failed).replace("%s", "Invalid project name")
-            return
+        val safe = name.replace(Regex("[^a-zA-Z0-9]"), "").lowercase().ifEmpty { "myapp" }
+        val pkg = if (selected.android) {
+            val entered = packageName.trim()
+            if (!entered.matches(Regex("[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+"))) {
+                errorMessage = AppLanguage.string(activity, R.string.projects_package_invalid)
+                return
+            }
+            entered
+        } else when (selected.template) {
+            ProjectTemplateGenerator.Template.PYTHON_SCRIPT -> "python.$safe"
+            ProjectTemplateGenerator.Template.WINDOWS_EXE -> "win.$safe"
+            ProjectTemplateGenerator.Template.GODOT_PROJECT -> "godot.$safe"
+            else -> "com.example.$safe"
         }
         val generator = ProjectTemplateGenerator(activity)
-        // Every option produces a complete, buildable Android project skeleton
-        // (settings.gradle.kts, root/app build files, Gradle wrapper, manifest,
-        // MainActivity, resources). The selected type only changes the source
-        // language / native layer:
-        //   0 Android (Kotlin) -> EMPTY_ACTIVITY
-        //   1 Java source      -> EMPTY_JAVA_ACTIVITY
-        //   2 Kotlin source    -> EMPTY_ACTIVITY
-        //   3 Native (C++/JNI) -> NATIVE_CPP (Android skeleton + native layer)
-        //   4 MINGW Game       -> MINGW_GAME (mingw-w64 dodger game, no Android skeleton)
-        val template = when (selectedType) {
-            1 -> ProjectTemplateGenerator.Template.EMPTY_JAVA_ACTIVITY
-            3 -> ProjectTemplateGenerator.Template.NATIVE_CPP
-            4 -> ProjectTemplateGenerator.Template.MINGW_GAME
-            else -> ProjectTemplateGenerator.Template.EMPTY_ACTIVITY
-        }
-        val safePkg = name.lowercase()
-            .replace(Regex("[^a-z0-9]"), "")
-            .ifEmpty { "myapp" }
+        // The NDK version only matters for the native template; asking the
+        // toolchain manager about it for a Python script would be silly.
+        val ndkVersion = if (selected.template == ProjectTemplateGenerator.Template.NATIVE_CPP) {
+            ToolchainManager(activity).activeDir(ToolchainManager.Kind.NDK)?.let { ndkDir ->
+                val props = File(ndkDir, "source.properties")
+                if (props.exists()) {
+                    props.readText().lines()
+                        .firstOrNull { it.startsWith("Pkg.Revision") }
+                        ?.substringAfter("=")?.trim()
+                } else null
+            } ?: ""
+        } else ""
         val config = ProjectTemplateGenerator.ProjectConfig(
             appName = name,
-            packageName = "com.example.$safePkg",
-            template = template,
+            packageName = pkg,
+            minSdk = if (selected.android) minSdk else 21,
+            template = selected.template,
+            useViewBinding = if (selected.android) viewBinding else true,
             projectRoot = File(location),
+            buildDsl = if (useKts) ProjectTemplateGenerator.BuildDsl.KTS else ProjectTemplateGenerator.BuildDsl.GROOVY,
+            ndkVersion = ndkVersion,
         )
         try {
             val projectDir = generator.create(config)
-            val useJava = template == ProjectTemplateGenerator.Template.EMPTY_JAVA_ACTIVITY
-            val isMingw = template == ProjectTemplateGenerator.Template.MINGW_GAME
-            if (!isMingw) {
-                // Ensure the essential Android skeleton is present even if a
-                // template path skipped a file — guarantees a basic Android project.
-                ensureAndroidSkeleton(projectDir, name, "com.example.$safePkg", useJava = useJava)
+            if (selected.template in STANDARD_ANDROID_TEMPLATES) {
+                // Fill in any skeleton files the template path skipped, so a
+                // basic Android project is guaranteed. Never runs for games,
+                // scripts or anything else — they have their own layout and
+                // would not appreciate a surprise AndroidManifest.
+                ensureAndroidSkeleton(projectDir, name, pkg, useJava = selected.template == ProjectTemplateGenerator.Template.EMPTY_JAVA_ACTIVITY)
             }
-            // Kotlin projects always get the canonical "Hello, MobileStudio" MainActivity.
-            if (!useJava && template != ProjectTemplateGenerator.Template.NATIVE_CPP && !isMingw) {
-                writeHelloMainActivity(projectDir, "com.example.$safePkg")
-            }
+            // Every template writes its own MainActivity; the old dialog used
+            // to overwrite it with a generic "Hello" one, which is exactly
+            // how you lose a navigation drawer. Not doing that anymore.
             activity.studioOpenProject(projectDir)
             activity.studioPutLastProject(projectDir.absolutePath)
-            // Open the generated MainActivity right away so the user lands in
+            // Open the project's entry file right away so the user lands in
             // the editor instead of an empty "No file selected" pane.
-            val mainActivityFile = if (useJava) {
-                File(projectDir, "app/src/main/java/${"com.example.$safePkg".replace('.', '/')}/MainActivity.java")
-            } else if (isMingw) {
-                File(projectDir, "dodger.c")
-            } else {
-                File(projectDir, "app/src/main/kotlin/${"com.example.$safePkg".replace('.', '/')}/MainActivity.kt")
-            }
-            if (mainActivityFile.exists()) activity.studioOpenFileAt(mainActivityFile, 1)
+            val pkgPath = pkg.replace('.', '/')
+            val entryFile = listOf(
+                "app/src/main/kotlin/$pkgPath/MainActivity.kt",
+                "app/src/main/java/$pkgPath/MainActivity.java",
+                "app/src/main/java/$pkgPath/MainActivity.kt",
+                "src/main/java/$pkgPath/Main.java",
+                "main.py",
+                "main.lua",
+                "game.js",
+                "dodger.c",
+                "main.c",
+                "main.gd",
+                "project.godot",
+            ).map { File(projectDir, it) }.firstOrNull { it.exists() }
+            if (entryFile != null) activity.studioOpenFileAt(entryFile, 1)
             onDismiss()
             Toast.makeText(activity, AppLanguage.string(activity, R.string.projects_created).replace("%s", projectDir.toString()), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
@@ -2679,7 +2755,7 @@ private fun NewProjectDialog(
     Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.58f)), contentAlignment = Alignment.Center) {
         Box(modifier = Modifier.fillMaxSize().clickable(onClick = onDismiss))
         Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(max = 680.dp).clip(RoundedCornerShape(6.dp)).background(Color(ide.p.card)).border(1.dp, Color(ide.p.border), RoundedCornerShape(6.dp)),
+            modifier = Modifier.fillMaxSize().padding(12.dp).clip(RoundedCornerShape(8.dp)).background(Color(ide.p.card)).border(1.dp, Color(ide.p.border), RoundedCornerShape(8.dp)),
         ) {
             Row(modifier = Modifier.fillMaxWidth().height(52.dp).background(Color(ide.p.surface)), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
@@ -2689,36 +2765,51 @@ private fun NewProjectDialog(
                 Box(modifier = Modifier.size(44.dp).clickable(onClick = onDismiss).semantics { contentDescription = "Close" }, contentAlignment = Alignment.Center) { Text("×", color = ide.textSoft, fontSize = 20.sp) }
             }
             IdeDivider()
-            Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(16.dp)) {
-                Text(text = AppLanguage.string(activity, R.string.newproject_project_type_label), color = ide.muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+            Column(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
+                Text(text = "Choose a template", color = ide.muted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(8.dp))
-                projectTypes.chunked(2).forEachIndexed { rowIdx, rowTypes ->
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rowTypes.forEachIndexed { colIdx, type ->
-                            val idx = rowIdx * 2 + colIdx
-                            NewProjectTypeOption(
-                                type = type,
-                                selected = selectedType == idx,
-                                onClick = { selectedType = idx; errorMessage = null },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        if (rowTypes.size == 1) Spacer(modifier = Modifier.weight(1f))
+                TEMPLATE_SECTIONS.forEachIndexed { sectionIdx, (sectionName, choices) ->
+                    if (sectionIdx > 0) Spacer(modifier = Modifier.height(12.dp))
+                    Text(text = sectionName, color = ide.textSoft, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    choices.forEach { choice ->
+                        TemplateCard(
+                            choice = choice,
+                            selected = selected == choice,
+                            onClick = { selected = choice; errorMessage = null },
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(text = AppLanguage.string(activity, R.string.projects_app_name), color = ide.textSoft, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 Spacer(modifier = Modifier.height(6.dp))
                 IdeFilterField(
                     value = projectName,
-                    onValueChange = { projectName = it; errorMessage = null },
+                    onValueChange = {
+                        projectName = it
+                        packageName = ProjectTemplateGenerator.ProjectConfig.derivePackage(it)
+                        errorMessage = null
+                    },
                     placeholder = AppLanguage.string(activity, R.string.newproject_placeholder_app),
                     modifier = Modifier.fillMaxWidth(),
                     imeAction = ImeAction.Next,
                 )
+                if (selected.android) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(text = AppLanguage.string(activity, R.string.projects_package_name), color = ide.textSoft, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    IdeFilterField(
+                        value = packageName,
+                        onValueChange = { packageName = it; errorMessage = null },
+                        placeholder = "com.example.myapp",
+                        modifier = Modifier.fillMaxWidth(),
+                        imeAction = ImeAction.Next,
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 Text(text = AppLanguage.string(activity, R.string.newproject_path_label), color = ide.textSoft, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IdeFilterField(
                         value = projectLocation,
@@ -2741,6 +2832,34 @@ private fun NewProjectDialog(
                     Spacer(Modifier.height(6.dp))
                     Text(text = previewPath, color = ide.muted, style = IdeMono.path, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
+                if (selected.android) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(text = AppLanguage.string(activity, R.string.newproject_minimum_sdk), color = ide.textSoft, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        MIN_SDK_OPTIONS.forEach { (value, label) ->
+                            PickerChip(text = label, selected = minSdk == value, onClick = { minSdk = value })
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(text = AppLanguage.string(activity, R.string.newproject_build_script), color = ide.textSoft, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PickerChip(text = AppLanguage.string(activity, R.string.newproject_build_dsl_kts), selected = useKts, onClick = { useKts = true }, modifier = Modifier.weight(1f))
+                        PickerChip(text = AppLanguage.string(activity, R.string.newproject_build_dsl_groovy), selected = !useKts, onClick = { useKts = false }, modifier = Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(modifier = Modifier.fillMaxWidth().clickable { viewBinding = !viewBinding }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier.size(16.dp).border(1.dp, if (viewBinding) Color(ide.p.accent) else Color(ide.p.muted), RoundedCornerShape(3.dp)).background(if (viewBinding) Color(ide.p.accent) else Color.Transparent, RoundedCornerShape(3.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (viewBinding) Text("✓", color = Color(ide.p.onAccent), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(text = AppLanguage.string(activity, R.string.newproject_enable_view_binding), color = ide.textSoft, fontSize = 11.sp)
+                    }
+                }
                 if (errorMessage != null) {
                     Spacer(Modifier.height(10.dp))
                     Text(text = errorMessage.orEmpty(), color = ide.error, fontSize = 11.sp)
@@ -2757,10 +2876,10 @@ private fun NewProjectDialog(
 }
 
 @Composable
-private fun NewProjectTypeOption(type: NewProjectType, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TemplateCard(choice: TemplateChoice, selected: Boolean, onClick: () -> Unit) {
     val ide = LocalIdeColors.current
     Column(
-        modifier = modifier.heightIn(min = 66.dp).background(if (selected) Color(ide.p.selectedBg) else Color.Transparent).border(if (selected) 1.dp else 0.5.dp, if (selected) Color(ide.p.accent) else Color(ide.p.divider), RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(10.dp),
+        modifier = Modifier.fillMaxWidth().background(if (selected) Color(ide.p.selectedBg) else Color.Transparent).border(if (selected) 1.dp else 0.5.dp, if (selected) Color(ide.p.accent) else Color(ide.p.divider), RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -2770,10 +2889,21 @@ private fun NewProjectTypeOption(type: NewProjectType, selected: Boolean, onClic
                 if (selected) Box(modifier = Modifier.size(6.dp).background(Color(ide.p.onAccent), RoundedCornerShape(3.dp)))
             }
             Spacer(Modifier.width(7.dp))
-            Text(text = type.label, color = ide.text, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = choice.name, color = ide.text, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.height(5.dp))
-        Text(text = type.description, color = ide.textSoft, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(4.dp))
+        Text(text = choice.description, color = ide.textSoft, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun PickerChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val ide = LocalIdeColors.current
+    Box(
+        modifier = modifier.background(if (selected) Color(ide.p.selectedBg) else Color.Transparent).border(if (selected) 1.dp else 0.5.dp, if (selected) Color(ide.p.accent) else Color(ide.p.divider), RoundedCornerShape(4.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = text, color = if (selected) ide.text else ide.textSoft, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal)
     }
 }
 
