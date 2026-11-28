@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.aide.mobilestudio.analytics.AnalyticsManager
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -92,10 +91,8 @@ class GradleRunner(private val context: Context, private val installer: JreGradl
             if (generation != runGeneration.get()) return@submit
             cancelRequested = false
             val start = System.currentTimeMillis()
-            AnalyticsManager.trackBuildStarted()
             val errors = mutableListOf<String>()
             fun emitDone(result: BuildResult) {
-                AnalyticsManager.trackBuildCompleted(result.success, result.durationMs)
                 emit(onDone, result)
             }
             try {

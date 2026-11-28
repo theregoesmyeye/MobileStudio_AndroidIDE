@@ -172,10 +172,6 @@ dependencies {
     implementation("org.ow2.asm:asm-util:9.7.1")
     implementation(files("libs/d8.jar"))
 
-    // PostHog analytics backend (official Android SDK). Project API key + host are
-    // centralized in com.aide.mobilestudio.analytics.AnalyticsConfig.
-    implementation("com.posthog:posthog-android:4.0.1")
-
     implementation("org.apache.commons:commons-compress:1.27.1")
     // zstd-jni removed — using pure Kotlin ZstdDecompressor instead
     implementation(files("libs/luaj-jse-3.0.2.jar"))
