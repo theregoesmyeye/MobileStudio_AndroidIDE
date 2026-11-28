@@ -336,7 +336,8 @@
 
         <service
             android:name=".AIBackgroundService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <activity
             android:name=".MTManagerActivity"

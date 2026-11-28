@@ -48,7 +48,37 @@ class AIBackgroundService : Service() {
         runningFlag = true
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification("Background AI ready", "AI and shell commands are running"))
+        // Android 12+ refuses a foreground start when the app happens to be
+        // backgrounded or idle at this exact moment, and Android 14+ wants a
+        // declared service type on top of that. Either refusal used to take the
+        // whole app down with it, which is a lot of drama for a button that
+        // just says "Start". So: try to go foreground, and if the system says
+        // no, log it and quietly stop instead of crashing. The service simply
+        // doesn't run; the app lives to be tapped another day.
+        try {
+            val notification = buildNotification("Background AI ready", "AI and shell commands are running")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        } catch (e: android.app.ForegroundServiceStartNotAllowedException) {
+            appendToBackgroundLog("[START_REFused] ${e.message}")
+            runningFlag = false
+            instance = null
+            stopSelf()
+        } catch (e: SecurityException) {
+            // Same story, different exception: missing type, missing permission,
+            // system in a mood. Still not worth crashing over.
+            appendToBackgroundLog("[START_REFused] ${e.message}")
+            runningFlag = false
+            instance = null
+            stopSelf()
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
