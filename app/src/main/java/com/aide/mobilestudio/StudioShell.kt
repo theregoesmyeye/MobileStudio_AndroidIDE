@@ -1849,7 +1849,7 @@ private fun installJdkVersionsSequentially(activity: MainActivity, versions: Lis
         }
 
         try {
-            DownloadTask.downloadAndExtract(url, targetDir, ToolchainDownloadService.MODE_TOOLCHAIN, ToolchainManager.Kind.JDK, ver) { progress, text ->
+            DownloadTask.downloadAndExtract(activity, url, targetDir, ToolchainDownloadService.MODE_TOOLCHAIN, ToolchainManager.Kind.JDK, ver) { progress, text ->
                 activity.runOnUiThread {
                     val downloaded = if (totalBytes > 0) (progress.toLong() * totalBytes / 100).coerceAtLeast(0L) else progress.toLong()
                     DownloadCenter.progress(downloaded, totalBytes)

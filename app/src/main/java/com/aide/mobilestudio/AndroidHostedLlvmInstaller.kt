@@ -3,11 +3,8 @@ package com.aide.mobilestudio
 import android.content.Context
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Locale
 import java.util.zip.GZIPInputStream
-import javax.net.ssl.SSLException
 
 object AndroidHostedLlvmInstaller {
     const val DEFAULT_URL: String =
@@ -438,71 +435,31 @@ object AndroidHostedLlvmInstaller {
         onLine: (String, LineLevel) -> Unit,
         onBytes: ((Long, Long) -> Unit)? = null
     ) {
-        output.parentFile?.mkdirs()
-        val conn = openHttpsConnection(urlText)
-        val total = conn.contentLengthLong
-        var done = 0L
+        // Resumable: [output] doubles as the part file, so a stalled or
+        // interrupted download retries from its current length instead of
+        // restarting the ~1.1 GB file. HTTPS-only policy preserved via
+        // requireHttps (the old openHttpsConnection refused non-HTTPS
+        // redirects the same way).
         var lastEmit = 0L
         var lastBytesAt = 0L
-        conn.inputStream.use { input ->
-            output.outputStream().use { out ->
-                val buffer = ByteArray(256 * 1024)
-                while (true) {
-                    if (BuildCancellation.isCancelled) throw ProvisioningCancelled()
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    out.write(buffer, 0, read)
-                    done += read
-                    val now = System.currentTimeMillis()
-                    if (now - lastBytesAt >= 250L) {
-                        lastBytesAt = now
-                        onBytes?.invoke(done, total)
-                    }
-                    if (now - lastEmit > 3_000L) {
-                        lastEmit = now
-                        val pct = if (total > 0) (done * 100 / total).coerceIn(0, 100) else -1
-                        val percent = if (pct >= 0) "$pct%" else "..."
-                        onLine("> Android LLVM download: $percent (${formatBytes(done)}${if (total > 0) " / ${formatBytes(total)}" else ""})", LineLevel.INFO)
-                    }
+        ResumableDownloader.download(
+            url = urlText,
+            partFile = output,
+            requireHttps = true,
+            onProgress = { done, total ->
+                val now = System.currentTimeMillis()
+                if (now - lastBytesAt >= 250L) {
+                    lastBytesAt = now
+                    onBytes?.invoke(done, total)
+                }
+                if (now - lastEmit > 3_000L) {
+                    lastEmit = now
+                    val pct = if (total > 0) (done * 100 / total).coerceIn(0, 100) else -1
+                    val percent = if (pct >= 0) "$pct%" else "..."
+                    onLine("> Android LLVM download: $percent (${formatBytes(done)}${if (total > 0) " / ${formatBytes(total)}" else ""})", LineLevel.INFO)
                 }
             }
-        }
-        if (total > 0) onBytes?.invoke(done, total)
-    }
-
-    private fun openHttpsConnection(urlText: String): HttpURLConnection {
-        var current = urlText
-        repeat(5) {
-            val url = URL(current)
-            require(url.protocol == "https") { "Android LLVM download must use HTTPS: $current" }
-            val conn = (url.openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = false
-                connectTimeout = 20_000
-                readTimeout = 60_000
-                setRequestProperty("User-Agent", "MobileStudio")
-            }
-            val code = try {
-                conn.responseCode
-            } catch (e: SSLException) {
-                conn.disconnect()
-                error(
-                    "Android LLVM download TLS verification failed for $current. " +
-                        "Refusing unsafe compiler download. Set a verified HTTPS URL in Build Tools > NDK > Android LLVM URL. " +
-                        "Details: ${e.message.orEmpty()}"
-                )
-            }
-            if (code in 300..399) {
-                val location = conn.getHeaderField("Location")
-                require(!location.isNullOrBlank()) { "Android LLVM download redirect had no Location header." }
-                val next = URL(url, location).toString()
-                require(next.startsWith("https://")) { "Refusing non-HTTPS Android LLVM redirect: $next" }
-                current = next
-                return@repeat
-            }
-            require(code in 200..299) { "Android LLVM download failed ($code): $current" }
-            return conn
-        }
-        error("Too many Android LLVM download redirects.")
+        )
     }
 
     private fun extractTarGz(archive: File, outputDir: File) {

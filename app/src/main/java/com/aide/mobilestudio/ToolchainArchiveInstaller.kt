@@ -4,7 +4,6 @@ import android.util.Log
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
@@ -30,35 +29,21 @@ object ToolchainArchiveInstaller {
      * Downloads [url] (HTTPS only) into [dest] with progress reporting.
      * dest is written atomically enough: callers download to a .tmp path and
      * verify before extracting, so an interrupted download is never used.
+     *
+     * Resumable via [ResumableDownloader]: [dest] doubles as the part file,
+     * so a stalled download retries from its current length instead of
+     * restarting. Callers still delete [dest] on failure when their policy
+     * says so (CMake/llama treat a partial as damaged); SHA-256
+     * verification after download still guards against corruption.
      */
     fun download(dest: File, url: URL, onProgress: (bytesRead: Long, totalBytes: Long) -> Unit) {
         if (url.protocol != "https") throw SecurityException("HTTPS downloads only")
-        val conn = url.openConnection() as HttpURLConnection
-        conn.instanceFollowRedirects = true
-        conn.connectTimeout = 30_000
-        conn.readTimeout = 60_000
-        try {
-            conn.connect()
-            val code = conn.responseCode
-            if (code !in 200..299) throw RuntimeException("HTTP $code while downloading ${url.file}")
-            val total = conn.contentLengthLong
-            dest.parentFile?.mkdirs()
-            conn.inputStream.use { input ->
-                FileOutputStream(dest).use { out ->
-                    val buffer = ByteArray(256 * 1024)
-                    var downloaded = 0L
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read <= 0) break
-                        out.write(buffer, 0, read)
-                        downloaded += read
-                        onProgress(downloaded, if (total > 0) total else downloaded)
-                    }
-                }
-            }
-        } finally {
-            conn.disconnect()
-        }
+        ResumableDownloader.download(
+            url = url.toString(),
+            partFile = dest,
+            requireHttps = true,
+            onProgress = { downloaded, total -> onProgress(downloaded, total) }
+        )
     }
 
     fun sha256(file: File): String {

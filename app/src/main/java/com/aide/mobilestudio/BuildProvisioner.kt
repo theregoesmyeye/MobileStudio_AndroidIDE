@@ -267,6 +267,7 @@ object BuildProvisioner {
             val totalBytes = DownloadCenter.probeContentLength(url)
             try {
                 DownloadTask.downloadAndExtract(
+                    context,
                     url = url,
                     targetDir = dir,
                     mode = ToolchainDownloadService.MODE_TOOLCHAIN,

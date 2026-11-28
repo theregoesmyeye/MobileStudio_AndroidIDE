@@ -4,7 +4,6 @@ import android.content.Context
 import android.system.Os
 import android.util.Log
 import java.io.File
-import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
@@ -224,47 +223,17 @@ object ClangToolsDownloader {
     // ---------- private helpers ----------
 
     private fun downloadFile(urlStr: String, target: File, onLog: ((String) -> Unit)?) {
-        val url = URL(urlStr)
-        val conn = url.openConnection() as HttpURLConnection
-        conn.connectTimeout = 30_000
-        conn.readTimeout = 60_000
-        conn.instanceFollowRedirects = true
-
-        var connection = conn
-        var redirects = 0
-        while (redirects < 5) {
-            val code = connection.responseCode
-            if (code in 301..308) {
-                val location = connection.getHeaderField("Location") ?: break
-                connection.disconnect()
-                connection = URL(location).openConnection() as HttpURLConnection
-                connection.connectTimeout = 30_000
-                connection.readTimeout = 60_000
-                redirects++
-            } else {
-                break
+        // Resumable: [target] doubles as the part file, so a stalled or
+        // interrupted download retries from its current length instead of
+        // restarting. Redirects and HTTPS handling are the same as before
+        // (ResumableDownloader follows 301/302/303/307/308, HTTPS only).
+        ResumableDownloader.download(
+            url = urlStr,
+            partFile = target,
+            onProgress = { downloaded, total ->
+                onLog?.invoke("  ${downloaded / 1024}KB / ${total / 1024}KB")
             }
-        }
-
-        if (connection.responseCode != 200) {
-            throw Exception("HTTP ${connection.responseCode} for $urlStr")
-        }
-
-        val totalBytes = connection.contentLength
-        connection.inputStream.use { input ->
-            FileOutputStream(target).use { output ->
-                val buffer = ByteArray(8192)
-                var bytesRead: Int
-                var totalRead = 0L
-                while (input.read(buffer).also { bytesRead = it } != -1) {
-                    output.write(buffer, 0, bytesRead)
-                    totalRead += bytesRead
-                    onLog?.invoke("  ${totalRead / 1024}KB / ${totalBytes / 1024}KB")
-                }
-                output.flush()
-            }
-        }
-        connection.disconnect()
+        )
     }
 
     private fun isArm64Elf(file: File): Boolean {
