@@ -14,7 +14,10 @@ import org.json.JSONArray
 
 object AppUpdateManager {
     private const val TAG = "AppUpdateManager"
-    private const val GITHUB_REPO = "MobileStudio-AndroidIDE/MobileStudio_AndroidIDE"
+    // Amy's fork — the English-only build. The updater must NEVER offer
+    // upstream's copy: all version checks and APK downloads come from
+    // this fork's GitHub Releases.
+    private const val GITHUB_REPO = "theregoesmyeye/MobileStudio_AndroidIDE"
     private const val GITHUB_API = "https://api.github.com/repos/$GITHUB_REPO/releases?per_page=100"
 
     private val mainHandler = Handler(Looper.getMainLooper())
